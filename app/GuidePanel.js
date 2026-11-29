@@ -135,7 +135,7 @@ export default function GuidePanel() {
     clearInterval(r.bgTimer); r.bgTimer = 0;
     if (r.spk === my) { r.speaking = false; if (r.open && r.voice) svListen(); }
   };
-  const resume = () => { if (R.current.sv) svListen(); else startHear(); };
+  const resume = () => { if (R.current.rt) return; if (R.current.sv) svListen(); else startHear(); };
   const speak = (t) => {
     const r = R.current;
     try {
@@ -156,6 +156,11 @@ export default function GuidePanel() {
     const t = String(raw || '').trim();
     const r = R.current;
     if (!t || r.busy) return;
+    if (r.rt && r.rt.dc && r.rt.dc.readyState === 'open') {
+      setMsgs((p) => [...p, { role: 'user', content: t }]); setText(''); setPick(-1);
+      try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
+      return;
+    }
     const next = [...r.msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
@@ -171,7 +176,7 @@ export default function GuidePanel() {
   }
   const close = () => {
     const r = R.current; r.open = false;
-    stopHear(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     r.speaking = false; r.voice = false; setVoice(false); setOpen(false);
   };
   const INTRO = {
@@ -180,11 +185,72 @@ export default function GuidePanel() {
     es: 'Hola, soy Sina, tu asistente de IA. Vamos a conversar. Cuando lo veas necesario, dime «ve y hazlo». Hasta que lo digas, no hago nada.',
     zh: '你好，我是Sina，你的AI助手。我们先聊聊。需要时对我说“去做吧”。你没说之前，我不会动手。',
   };
+
+  // Live voice (OpenAI Realtime over WebRTC): the model listens and talks directly; real work is handed to Claude through /api/guide.
+  const stopRt = () => {
+    const r = R.current; const x = r.rt; r.rt = null; if (!x) return;
+    try { x.dc && x.dc.close(); } catch (e) { /* ignore */ }
+    try { x.pc && x.pc.close(); } catch (e) { /* ignore */ }
+    try { x.stm && x.stm.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+    try { if (x.au) { x.au.pause(); x.au.srcObject = null; } } catch (e) { /* ignore */ }
+  };
+  const rtTool = async (name, args) => {
+    const r = R.current;
+    const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
+    try {
+      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: [{ role: 'user', content: q.slice(0, 500) }] }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) return { result: j.error || 'Could not do that' };
+      if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      const ch = Array.isArray(j.choices) ? j.choices : [];
+      if (j.open || ch.length) { setPick(-1); setMsgs((m) => [...m, { role: 'assistant', content: j.reply || '', open: j.open || null, choices: ch }]); }
+      return { result: j.reply || '', options_shown_on_screen: ch.length > 0, open_button_shown: !!j.open, issue_filled: !!j.issue };
+    } catch (e) { return { result: 'No connection' }; }
+  };
+  const startRt = async (stm, au) => {
+    const r = R.current;
+    const sres = await fetch('/api/guide/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang }) });
+    const sj = await sres.json().catch(() => ({}));
+    if (!sres.ok || !sj.secret) throw new Error(sj.error || 'Live voice not available');
+    const pc = new RTCPeerConnection();
+    pc.ontrack = (e) => { try { au.removeAttribute('src'); au.srcObject = e.streams[0]; const p = au.play(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* ignore */ } };
+    stm.getTracks().forEach((t) => pc.addTrack(t, stm));
+    const dc = pc.createDataChannel('oai-events');
+    r.rt = { pc, dc, stm, au };
+    dc.onopen = () => { if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word, nothing else: ' + sj.intro } })); } };
+    dc.onmessage = async (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
+      else if (m.type === 'response.output_audio_transcript.done' && m.transcript) setMsgs((p) => [...p, { role: 'assistant', content: String(m.transcript) }]);
+      else if (m.type === 'response.function_call_arguments.done') {
+        let a = {}; try { a = JSON.parse(m.arguments || '{}'); } catch (x) { a = {}; }
+        const out = await rtTool(m.name, a);
+        try {
+          dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: m.call_id, output: JSON.stringify(out) } }));
+          dc.send(JSON.stringify({ type: 'response.create' }));
+        } catch (x) { /* ignore */ }
+      }
+    };
+    dc.onclose = () => { const cur = R.current; if (cur.rt && cur.rt.dc === dc && cur.voice) { cur.rt = null; cur.voice = false; setVoice(false); } };
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    const res = await fetch('https://api.openai.com/v1/realtime/calls', { method: 'POST', body: offer.sdp, headers: { Authorization: 'Bearer ' + sj.secret, 'Content-Type': 'application/sdp' } });
+    if (!res.ok) throw new Error('Live voice could not connect (' + res.status + ')');
+    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+  };
   const toggleVoice = () => {
     const r = R.current;
-    if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
+    if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
     if (r.on === false) return;
     setErr('');
+    if (r.svOk && !r.noRt && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      r.voice = true; setVoice(true); r.sv = false;
+      const au = new Audio();
+      try { au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+        .then((stm) => startRt(stm, au).catch((e) => { try { stm.getTracks().forEach((t) => t.stop()); } catch (x) { /* ignore */ } throw e; }))
+        .catch((e) => { stopRt(); r.noRt = true; r.voice = false; setVoice(false); setErr(String((e && e.message) || 'Live voice failed') + '. Tap the wave again to use the classic voice.'); });
+      return;
+    }
     if (r.svOk && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
       // server voice: unlock the sound player and open the microphone inside this tap
       r.voice = true; setVoice(true); r.sv = true;
@@ -214,7 +280,7 @@ export default function GuidePanel() {
       fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; if (j.on === false) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } } }).catch(() => {});
     };
     window.addEventListener('ss-guide', f);
-    return () => { window.removeEventListener('ss-guide', f); stopHear(); stopSv(true); };
+    return () => { window.removeEventListener('ss-guide', f); stopHear(); stopRt(); stopSv(true); };
   }, []);
   useEffect(() => { try { sessionStorage.setItem('sina-chat', JSON.stringify({ open, msgs: msgs.slice(-20) })); } catch (e) { /* ignore */ } }, [open, msgs]);
   const [bot, setBot] = useState(0);
