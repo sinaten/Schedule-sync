@@ -175,7 +175,7 @@ export default function GuidePanel() {
     r.speaking = false; r.voice = false; setVoice(false); setOpen(false);
   };
   const INTRO = {
-    fa: 'سلام، من سینا هستم، دستیار هوش مصنوعی. ما با هم گفتگو می‌کنیم. هر وقت لازم دیدی بگو «برو و بساز». تا نگویی، کاری انجام نمی‌دهم.',
+    fa: 'سلام! من سینا هستم، دستیار هوش مصنوعی تو. هر کاری بخواهی قدم به قدم کنارت هستم. فقط بگو چه کاری داری، من توضیح می‌دهم و راهنمایی می‌کنم. هر وقت آماده بودی، بگو «برو و بساز» تا من کار را انجام بدهم. تا آن موقع فقط با هم حرف می‌زنیم.',
     en: "Hi, I'm Sina, your AI assistant. We'll just talk. Whenever you're ready, say \"go and build it\". Until you say that, I won't do anything.",
     es: 'Hola, soy Sina, tu asistente de IA. Vamos a conversar. Cuando lo veas necesario, dime «ve y hazlo». Hasta que lo digas, no hago nada.',
     zh: '你好，我是Sina，你的AI助手。我们先聊聊。需要时对我说“去做吧”。你没说之前，我不会动手。',
