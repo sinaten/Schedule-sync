@@ -175,6 +175,14 @@ export default function GuidePanel() {
     setBusy(false); r.busy = false;
     if (R.current.open && R.current.voice) { if (reply) { if (R.current.sv) svSpeak(reply); else speak(reply); } else resume(); }
   }
+  const clearChat = () => {
+    const r = R.current;
+    stopHear(); stopSv(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (r.rt) { stopRt(); r.voice = false; setVoice(false); }
+    r.spk = (r.spk || 0) + 1; r.speaking = false;
+    setMsgs([]); setPick(-1); setText(''); setErr('');
+    try { sessionStorage.removeItem('sina-chat'); } catch (e) { /* ignore */ }
+  };
   const close = () => {
     const r = R.current; r.open = false;
     stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -312,6 +320,7 @@ export default function GuidePanel() {
           <select value={lang} onChange={(e) => chLang(e.target.value)} aria-label="Language" style={{ fontSize: 12, border: '1px solid #e5e2d8', borderRadius: 8, padding: '3px 4px', background: '#fff' }}>
             <option value="en">EN</option><option value="fa">FA</option><option value="es">ES</option><option value="zh">ZH</option>
           </select>
+          <button type="button" onClick={clearChat} disabled={!msgs.length} style={{ fontSize: 12, border: '1px solid #e5e2d8', background: '#fff', borderRadius: 8, padding: '4px 9px', cursor: msgs.length ? 'pointer' : 'default', opacity: msgs.length ? 1 : 0.5 }}>Clear</button>
           {st && st.admin && <button type="button" onClick={flip} style={{ fontSize: 12, border: '1px solid #e5e2d8', background: '#fff', borderRadius: 8, padding: '4px 9px', cursor: 'pointer' }}>{st.on ? 'Turn off' : 'Turn on'}</button>}
           <button type="button" onClick={() => setSize(size === 'min' ? 'norm' : 'min')} aria-label="Minimize" title="Minimize" style={{ border: 0, background: 'none', width: 28, height: 28, cursor: 'pointer', color: '#6b675c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2 11h10" /></svg></button>
           <button type="button" onClick={() => setSize(size === 'norm' ? 'max' : 'norm')} aria-label={size === 'max' ? 'Restore' : 'Maximize'} title={size === 'max' ? 'Restore' : 'Maximize'} style={{ border: 0, background: 'none', width: 28, height: 28, cursor: 'pointer', color: '#6b675c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{size === 'max' ? <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2.5" y="4.5" width="7" height="7" rx="1" /><path d="M4.5 4.5V3a1 1 0 0 1 1-1H11a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H9.5" /></svg> : <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" rx="1" /></svg>}</button>
