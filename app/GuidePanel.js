@@ -23,6 +23,7 @@ export default function GuidePanel() {
   const [hear, setHear] = useState(false);
   const [voice, setVoice] = useState(false);
   const [pick, setPick] = useState(-1);
+  const [size, setSize] = useState('norm');
   const router = useRouter();
   const end = useRef(null);
   const R = useRef({ open: false, on: null, busy: false, speaking: false, msgs: [], lang: 'en', rec: null, hearing: false, timer: 0, voice: false, sv: false, svOk: false, stream: null, mr: null, ctx: null, audio: null, svTimer: 0, svAbort: false });
@@ -276,7 +277,7 @@ export default function GuidePanel() {
     const f = () => {
       const r = R.current;
       if (r.open) { close(); return; }
-      r.open = true; setOpen(true);
+      r.open = true; setOpen(true); setSize('norm');
       try { const ss = window.speechSynthesis; if (ss) { ss.cancel(); ss.getVoices(); } } catch (e) { /* ignore */ }
       fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; if (j.on === false) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } } }).catch(() => {});
     };
@@ -303,7 +304,7 @@ export default function GuidePanel() {
   const chLang = (l) => { setLang(l); R.current.lang = l; setMsgs([]); R.current.msgs = []; setErr(''); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } R.current.speaking = false; if (R.current.sv) { stopSv(false); if (R.current.voice) setTimeout(svListen, 250); } try { localStorage.setItem('sina-lang', l); } catch (e) { /* ignore */ } stopHear(); if (R.current.voice && !R.current.sv) setTimeout(startHear, 200); };
   return (
     <div className="sina-wrap" style={{ position: 'fixed', left: 0, right: 0, bottom: bot ? bot : 'calc(var(--ms-sm, 44px) + 28px + env(safe-area-inset-bottom))', zIndex: 2000, pointerEvents: 'none' }}>
-      <div className="sina-box" style={{ pointerEvents: 'auto', width: '100%', maxWidth: 560, background: '#fff', borderRadius: 16, display: 'flex', flexDirection: 'column', height: '46vh', minHeight: 280, border: '1px solid #e5e2d8', boxShadow: '0 -6px 24px rgba(20,20,19,.14)', margin: '0 auto 6px' }}>
+      <div className="sina-box" data-size={size} style={{ pointerEvents: 'auto', width: '100%', maxWidth: 'none', background: '#fff', borderRadius: 0, display: 'flex', flexDirection: 'column', height: size === 'min' ? 'auto' : size === 'max' ? '40vh' : '30vh', minHeight: size === 'min' ? 0 : size === 'max' ? 260 : 190, border: '1px solid #e5e2d8', borderLeft: 0, borderRight: 0, boxShadow: '0 -6px 24px rgba(20,20,19,.14)', margin: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '10px 14px', borderBottom: '1px solid #efece3', gap: 8 }}>
           <b style={{ fontSize: 15 }}>Sina</b>
           <span style={{ fontSize: 12, color: hear ? '#1e7a46' : '#8a877b' }}>{hear ? 'listening…' : ''}</span>
@@ -312,9 +313,11 @@ export default function GuidePanel() {
             <option value="en">EN</option><option value="fa">FA</option><option value="es">ES</option><option value="zh">ZH</option>
           </select>
           {st && st.admin && <button type="button" onClick={flip} style={{ fontSize: 12, border: '1px solid #e5e2d8', background: '#fff', borderRadius: 8, padding: '4px 9px', cursor: 'pointer' }}>{st.on ? 'Turn off' : 'Turn on'}</button>}
+          <button type="button" onClick={() => setSize(size === 'min' ? 'norm' : 'min')} aria-label="Minimize" title="Minimize" style={{ border: 0, background: 'none', width: 28, height: 28, cursor: 'pointer', color: '#6b675c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2 11h10" /></svg></button>
+          <button type="button" onClick={() => setSize(size === 'norm' ? 'max' : 'norm')} aria-label={size === 'max' ? 'Restore' : 'Maximize'} title={size === 'max' ? 'Restore' : 'Maximize'} style={{ border: 0, background: 'none', width: 28, height: 28, cursor: 'pointer', color: '#6b675c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{size === 'max' ? <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2.5" y="4.5" width="7" height="7" rx="1" /><path d="M4.5 4.5V3a1 1 0 0 1 1-1H11a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H9.5" /></svg> : <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" rx="1" /></svg>}</button>
           <button type="button" onClick={close} aria-label="Close" style={{ border: 0, background: 'none', fontSize: 22, lineHeight: 1, cursor: 'pointer', color: '#6b675c' }}>{'×'}</button>
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: size === 'min' ? 'none' : undefined }}>
           {st && st.on === false && <div style={{ fontSize: 13.5, color: '#6b675c' }}>Sina is switched off.{st.admin ? ' Tap "Turn on" above to use it (it uses tokens).' : ' An admin can turn it on.'}</div>}
           {st && st.on && !msgs.length && <div style={{ fontSize: 13.5, color: '#6b675c' }}>Speak or write, for example: I want to log an issue in Mechanical Room.</div>}
           {msgs.map((m, i) => (
@@ -342,7 +345,7 @@ export default function GuidePanel() {
           <div ref={end} />
         </div>
         {(!st || st.on) && (
-          <div className="sina-in" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 10px 10px', background: '#f4f3ee', borderRadius: 22, padding: '5px 6px 5px 10px' }}>
+          <div className="sina-in" style={{ display: size === 'min' ? 'none' : 'flex', alignItems: 'center', gap: 8, margin: '8px 10px 10px', background: '#f4f3ee', borderRadius: 22, padding: '5px 6px 5px 10px' }}>
             <button type="button" aria-label="Add file" onClick={() => setErr('Files and photos are coming soon.')} style={{ border: 0, background: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: '#6b675c', padding: 0 }}>+</button>
             <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { const lm = msgs[msgs.length - 1]; if (!text.trim() && pick >= 0 && lm && lm.choices && lm.choices[pick]) send(lm.choices[pick].label + (lm.choices[pick].note ? ' (' + lm.choices[pick].note + ')' : '')); else send(text); } }} placeholder="Write to Sina" maxLength={500} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', outline: 'none', padding: '6px 2px', fontSize: 16 }} />
             {text.trim() ? (
