@@ -13,6 +13,10 @@ export default function AiIssue({ job }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [made, setMade] = useState('');
+  const [cam, setCam] = useState(false);
+  const [me, setMe] = useState('');
+  const [now] = useState(() => new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+  useEffect(() => { fetch('/api/guide', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.name) setMe(j.name); }).catch(() => {}); }, []);
   useEffect(() => {
     try { if (window.__ssLastCopy) setEl(String(window.__ssLastCopy)); } catch (e) { /* ignore */ }
     const c = (e) => { if (e.detail) setEl(String(e.detail)); };
@@ -21,7 +25,7 @@ export default function AiIssue({ job }) {
     return () => { window.removeEventListener('ss-copied', c); window.removeEventListener('ss-ai-fill', f); };
   }, []);
   const ok = text.trim().length > 0 && !busy;
-  const save = async () => {
+  const save = async (withCam) => {
     if (!ok) return;
     setBusy(true); setMsg('');
     try {
@@ -38,6 +42,7 @@ export default function AiIssue({ job }) {
         id = j.element;
       }
       await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: id, action: 'priority', priority: pr }) }).catch(() => {});
+      setCam(!!withCam);
       setMade(id);
     } catch (e) { setMsg(String((e && e.message) || 'Could not save')); }
     setBusy(false);
@@ -46,23 +51,39 @@ export default function AiIssue({ job }) {
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px 120px' }}>
       {!made && (
-        <div style={{ border: '1.5px solid #cdbff7', borderRadius: 14, background: '#fff', padding: 14 }}>
-          <div style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 10, background: 'linear-gradient(90deg,#7F5AF0,#3B82F6)', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block' }}>New issue</div>
-          <label style={{ display: 'block', fontSize: 12, color: '#8a8576', marginBottom: 4 }}>Element number {el ? '(from Copy)' : '(tap a part in the model, then Copy)'}</label>
-          <input value={el} onChange={(e) => setEl(e.target.value.replace(/[^\d]/g, '').slice(0, 12))} inputMode="numeric" placeholder="none" style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #e0dccf', borderRadius: 10, padding: '8px 10px', font: 'inherit', fontSize: 15, marginBottom: 10 }} />
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={5000} placeholder="What is the issue?" style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #e0dccf', borderRadius: 10, padding: 10, font: 'inherit', fontSize: 15, resize: 'vertical' }} />
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, overflow: 'hidden', background: '#fff' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: '#f7f5ef', flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 14 }}>ISS-new</b>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c0392b' }}>OPEN</span>
             {['critical', 'noncritical'].map((k) => (
-              <button key={k} type="button" onClick={() => setPr(k)} style={{ flex: 1, border: '1.5px solid ' + (pr === k ? PR[k] : '#e0dccf'), background: pr === k ? PR[k] : '#fff', color: pr === k ? '#fff' : '#555', borderRadius: 10, padding: '8px 0', font: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{k === 'critical' ? 'Critical' : 'Non-critical'}</button>
+              <button key={k} type="button" onClick={() => setPr(k)} style={{ border: '1.5px solid ' + (pr === k ? (k === 'critical' ? '#c0392b' : '#e0b422') : '#e0dccf'), background: pr === k ? (k === 'critical' ? '#c0392b' : '#e0b422') : '#fff', color: pr === k ? '#fff' : '#141413', borderRadius: 14, padding: '3px 11px', font: 'inherit', fontSize: 11.5, fontWeight: 700, letterSpacing: 0.3, cursor: 'pointer' }}>{k === 'critical' ? 'CRITICAL' : 'NON-CRITICAL'}</button>
             ))}
           </div>
-          <button type="button" onClick={save} disabled={!ok} style={{ width: '100%', marginTop: 12, border: 0, borderRadius: 10, padding: '11px 0', background: ok ? 'linear-gradient(135deg,#7F5AF0,#3B82F6)' : '#d9d6cb', color: '#fff', font: 'inherit', fontSize: 15, fontWeight: 600, cursor: ok ? 'pointer' : 'default' }}>{busy ? 'Saving\u2026' : 'Save'}</button>
-          {msg && <div style={{ marginTop: 10, fontSize: 13.5, color: '#c0392b' }}>{msg}</div>}
+          <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '10px 12px' }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576', marginBottom: 5 }}>ISSUE</div>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={5000} placeholder="What is the issue?" style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #e0dccf', borderRadius: 10, padding: 10, font: 'inherit', fontSize: 15, resize: 'vertical', background: '#fff' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', marginTop: 10, fontSize: 13.5, alignItems: 'center' }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>ELEMENT</span>
+              <input value={el} onChange={(e) => setEl(e.target.value.replace(/[^\d]/g, '').slice(0, 12))} inputMode="numeric" placeholder="tap a part in the model, then Copy" style={{ border: '1px solid #e0dccf', borderRadius: 8, padding: '5px 8px', font: 'inherit', fontSize: 14, background: '#fff', minWidth: 0 }} />
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>CREATED BY</span><span>{me || '\u2026'}</span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>IDENTIFIED ON</span><span>{now}</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, padding: '10px 12px', background: '#fbeedb', flexWrap: 'wrap' }}>
+            <button type="button" disabled={!ok} onClick={() => save(true)} style={{ border: '1px solid #d9d5c8', background: '#fff', borderRadius: 18, padding: '8px 14px', font: 'inherit', fontSize: 14, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.6 }}>{'\ud83d\udcf7'} Add photos and videos</button>
+            <button type="button" disabled={!ok} onClick={() => save(false)} style={{ border: '1px solid #d9d5c8', background: '#fff', borderRadius: 18, padding: '8px 14px', font: 'inherit', fontSize: 14, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.6 }}>{'\ud83d\udcce'} Add file</button>
+          </div>
+          <div style={{ display: 'flex', gap: 16, padding: '8px 12px', fontSize: 13, color: '#9a9686', borderTop: '1px solid #efece3' }}><span>Comments 0</span><span>Files 0</span><span>Gallery 0</span></div>
+          <div style={{ padding: '10px 12px 12px', borderTop: '1px solid #efece3' }}>
+            <button type="button" onClick={() => save(false)} disabled={!ok} style={{ width: '100%', border: 0, borderRadius: 10, padding: '11px 0', background: ok ? 'linear-gradient(135deg,#7F5AF0,#3B82F6)' : '#d9d6cb', color: '#fff', font: 'inherit', fontSize: 15, fontWeight: 600, cursor: ok ? 'pointer' : 'default' }}>{busy ? 'Saving\u2026' : 'Save'}</button>
+            <div style={{ fontSize: 12, color: '#8a8576', marginTop: 6 }}>Photos, videos and files are added right after the issue is saved.</div>
+            {msg && <div style={{ marginTop: 8, fontSize: 13.5, color: '#c0392b' }}>{msg}</div>}
+          </div>
         </div>
       )}
       {made && (
         <div>
-          <IssuePanel key={made} job={job} element={made} onMsg={() => {}} />
+          <IssuePanel key={made + (cam ? 'c' : '')} job={job} element={made} autoCam={cam} onMsg={() => {}} />
           <button type="button" onClick={again} style={{ width: '100%', marginTop: 12, border: '1.5px solid #cdbff7', borderRadius: 10, padding: '10px 0', background: '#fff', color: '#5b3fd0', font: 'inherit', fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>New issue</button>
         </div>
       )}
