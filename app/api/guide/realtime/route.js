@@ -28,6 +28,7 @@ export async function POST(req) {
   const b = await req.json().catch(() => ({}));
   const lang = LANGNAME[b.lang] ? b.lang : 'en';
   const L = LANGNAME[lang];
+  let project = ''; try { const m = /^\/j\/([^/]+)/.exec(String(b.path || '')); if (m) project = decodeURIComponent(m[1]).slice(0, 80); } catch (e) { project = ''; }
   const i0 = GUIDE_TEXT.indexOf('HOW TO REGISTER AN ISSUE');
   const walk = i0 >= 0 ? GUIDE_TEXT.slice(i0, GUIDE_TEXT.indexOf('What you (Sina) can do:')).trim() : '';
   const instructions = [
@@ -39,6 +40,8 @@ export async function POST(req) {
     'When a tool result says options are shown on screen, tell the person to tick one and press Enter; do not read them all out.',
     'Give the issue walkthrough one step at a time and wait for the person after each step. Walkthrough facts:',
     walk,
+    project ? `The person is now in the project "${project}". After your first words, tell them so and ask once if they want to go to another of their projects; if yes, call ask_site (it shows their projects as options to tick).` : 'The person is not inside a project page right now.',
+    'You can also switch the page tab (Inspection, Follow-up, AI) when asked: call ask_site with the request.',
     'Never invent facts about the site; use ask_site.',
   ].join('\n');
   const session = {
@@ -60,5 +63,5 @@ export async function POST(req) {
   const j = await res.json().catch(() => ({}));
   const secret = j && (j.value || (j.client_secret && j.client_secret.value));
   if (!secret) return Response.json({ error: 'Live voice not available' }, { status: 502 });
-  return Response.json({ secret, intro: INTRO[lang] });
+  return Response.json({ secret, intro: INTRO[lang], project });
 }

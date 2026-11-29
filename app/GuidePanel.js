@@ -167,7 +167,7 @@ export default function GuidePanel() {
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: next.map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok) { reply = j.reply || ''; if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      if (res.ok) { reply = j.reply || ''; if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
       else if (j.error === 'off') { setSt((s) => ({ ...(s || {}), on: false })); } else setErr(j.error || 'No answer');
     } catch (e) { setErr('No connection'); }
@@ -201,6 +201,7 @@ export default function GuidePanel() {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: [{ role: 'user', content: q.slice(0, 500) }] }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) return { result: j.error || 'Could not do that' };
+      if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } }
       if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       const ch = Array.isArray(j.choices) ? j.choices : [];
       if (j.open || ch.length) { setPick(-1); setMsgs((m) => [...m, { role: 'assistant', content: j.reply || '', open: j.open || null, choices: ch }]); }
@@ -209,7 +210,7 @@ export default function GuidePanel() {
   };
   const startRt = async (stm, au) => {
     const r = R.current;
-    const sres = await fetch('/api/guide/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang }) });
+    const sres = await fetch('/api/guide/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, path: location.pathname }) });
     const sj = await sres.json().catch(() => ({}));
     if (!sres.ok || !sj.secret) throw new Error(sj.error || 'Live voice not available');
     const pc = new RTCPeerConnection();
@@ -217,7 +218,7 @@ export default function GuidePanel() {
     stm.getTracks().forEach((t) => pc.addTrack(t, stm));
     const dc = pc.createDataChannel('oai-events');
     r.rt = { pc, dc, stm, au };
-    dc.onopen = () => { if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word, nothing else: ' + sj.intro } })); } };
+    dc.onopen = () => { if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
