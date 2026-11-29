@@ -174,6 +174,12 @@ export default function GuidePanel() {
     stopHear(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     r.speaking = false; r.voice = false; setVoice(false); setOpen(false);
   };
+  const INTRO = {
+    fa: 'سلام، من سینا هستم، دستیار هوش مصنوعی. ما با هم گفتگو می‌کنیم. هر وقت لازم دیدی بگو «برو و بساز». تا نگویی، کاری انجام نمی‌دهم.',
+    en: "Hi, I'm Sina, your AI assistant. We'll just talk. Whenever you're ready, say \"go and build it\". Until you say that, I won't do anything.",
+    es: 'Hola, soy Sina, tu asistente de IA. Vamos a conversar. Cuando lo veas necesario, dime «ve y hazlo». Hasta que lo digas, no hago nada.',
+    zh: '你好，我是Sina，你的AI助手。我们先聊聊。需要时对我说“去做吧”。你没说之前，我不会动手。',
+  };
   const toggleVoice = () => {
     const r = R.current;
     if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
@@ -184,7 +190,7 @@ export default function GuidePanel() {
       r.voice = true; setVoice(true); r.sv = true;
       try { const a = r.audio || (r.audio = new Audio()); a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
       try { const AC = window.AudioContext || window.webkitAudioContext; r.ctx = new AC(); if (r.ctx.resume) r.ctx.resume(); } catch (e) { /* ignore */ }
-      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then((stm) => { r.stream = stm; if (r.voice) svListen(); else stm.getTracks().forEach((t) => t.stop()); }).catch((e) => { r.voice = false; setVoice(false); r.sv = false; setErr('The phone did not give the microphone (' + (e && e.name ? e.name : 'blocked') + ').'); });
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then((stm) => { r.stream = stm; if (r.voice) { if (!r.msgs.length && INTRO[r.lang]) { setMsgs([{ role: 'assistant', content: INTRO[r.lang] }]); svSpeak(INTRO[r.lang]); } else svListen(); } else stm.getTracks().forEach((t) => t.stop()); }).catch((e) => { r.voice = false; setVoice(false); r.sv = false; setErr('The phone did not give the microphone (' + (e && e.name ? e.name : 'blocked') + ').'); });
       return;
     }
     r.sv = false;
