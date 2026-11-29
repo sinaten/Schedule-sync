@@ -17,6 +17,9 @@ export default function MobileShell({ name, role, admin }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('follow');
   const [pending, setPending] = useState(0);
+  // the 3D model window is mounted a moment after the AI tab is shown: the AI page is still hidden in the very first moment, and a model moved into a hidden window stays blank
+  const [slotOn, setSlotOn] = useState(false);
+  useEffect(() => { if (tab !== 'ai') { setSlotOn(false); return undefined; } const t = setTimeout(() => setSlotOn(true), 200); return () => clearTimeout(t); }, [tab]);
   useEffect(() => { const f = () => setTab('ai'); window.addEventListener('ss-ai-fill', f); const g = (e) => { const t = e && e.detail; if (t === 'issues' || t === 'follow' || t === 'ai') setTab(t); }; window.addEventListener('ss-set-tab', g); return () => { window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-set-tab', g); }; }, []);
   const [job, setJob] = useState('');
   // the page below the tabs follows the choice: Issues shows the normal job page (model), Follow-up is empty for now and is the default
@@ -151,7 +154,7 @@ export default function MobileShell({ name, role, admin }) {
       </div></div>)}
       <div className="ms-spacer" />
       {job && <FollowUp job={job} />}
-      {job && <div className="ms-ai">{tab === 'ai' && <ModelSlot element="" style={{ height: '46vh', minHeight: 280 }} />}<AiIssue job={job} /></div>}
+      {job && <div className="ms-ai">{tab === 'ai' && slotOn && <ModelSlot element="" style={{ height: '46vh', minHeight: 280 }} />}<AiIssue job={job} /></div>}
       <nav className={'ms-bot' + (job ? ' ms-job' : '')} aria-label="Quick actions">
         <button type="button" className="ms-sm" aria-label="Refresh this page from the website" onClick={() => location.reload()} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', opacity: job ? 1 : 0.4 }}>
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={siteOk === false ? '#d64545' : '#2e9e5b'} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g><path d="M1.66 8.24A11.0 11.0 0 0 1 21.01 5.69" /><path d="M21.27 2.70L21.01 5.69L18.11 4.91" /><path d="M22.34 15.76A11.0 11.0 0 0 1 2.99 18.31" /><path d="M2.73 21.30L2.99 18.31L5.89 19.09" /></g><path d="M6.4 11.8L12 6.2l5.6 5.6M7.8 11v6.6h8.4V11" /></svg>
