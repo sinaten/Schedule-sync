@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 const no = () => Response.json({ error: 'Admins only' }, { status: 403 });
 const KEY = 'aitemplates';
 const GROUPS = ['issues', 'activities', 'orientation'];
-const OTHER = { id: 'other', name: 'Other', body: '', priority: 'noncritical', checklists: [], fixed: true };
+const OTHER = { id: 'other', name: 'Other', body: '', ap: '', priority: 'noncritical', checklists: [], fixed: true };
 const s = (v, n) => String(v == null ? '' : v).slice(0, n);
 // Cleans whatever comes in: three groups, at most 40 templates each, checklists with at most 40 items. Issues always keep "Other".
 function clean(x) {
@@ -15,6 +15,7 @@ function clean(x) {
       id: s(t.id, 40) || 't' + Math.random().toString(36).slice(2, 8),
       name: s(t.name, 80) || 'Untitled',
       body: s(t.body, 1500),
+      ap: s(t.ap, 1500),
       priority: t.priority === 'critical' ? 'critical' : 'noncritical',
       checklists: (Array.isArray(t.checklists) ? t.checklists : []).slice(0, 10).map((c) => ({ name: s(c && c.name, 80) || 'Checklist', items: (Array.isArray(c && c.items) ? c.items : []).slice(0, 40).map((i) => s(i, 160)).filter(Boolean) })),
     }));
