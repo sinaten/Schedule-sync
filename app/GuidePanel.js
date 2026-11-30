@@ -166,7 +166,7 @@ export default function GuidePanel() {
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
     try {
-      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: next.map((m) => ({ role: m.role, content: m.content })) }) });
+      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
       if (res.ok) { reply = j.reply || ''; if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
@@ -180,7 +180,7 @@ export default function GuidePanel() {
     stopHear(); stopSv(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     if (r.rt) { stopRt(); r.voice = false; setVoice(false); }
     r.spk = (r.spk || 0) + 1; r.speaking = false;
-    setMsgs([]); setPick(-1); setText(''); setErr('');
+    r.draft = null; setMsgs([]); setPick(-1); setText(''); setErr('');
     try { sessionStorage.removeItem('sina-chat'); } catch (e) { /* ignore */ }
   };
   const close = () => {
@@ -203,17 +203,41 @@ export default function GuidePanel() {
     try { x.stm && x.stm.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
     try { if (x.au) { x.au.pause(); x.au.srcObject = null; } } catch (e) { /* ignore */ }
   };
+  const nextCard = async () => {
+    try {
+      const m = /^\/j\/([^/]+)/.exec(location.pathname); if (!m) return '';
+      const res = await fetch('/api/issue?job=' + m[1], { cache: 'no-store' }); const j = await res.json();
+      const mx = Math.max(0, ...(Array.isArray(j.issues) ? j.issues : []).map((x) => Number(x.no) || 0));
+      return 'ISS-' + String(mx + 1).padStart(4, '0');
+    } catch (e) { return ''; }
+  };
+  const showDraft = () => {
+    const d = { ...R.current.draft };
+    setMsgs((p) => { const i = p.map((x) => !!x.draft).lastIndexOf(true); const it = { role: 'assistant', content: '', draft: d }; return i >= 0 ? p.map((x, k) => (k === i ? it : x)) : [...p, it]; });
+  };
+  const toCard = () => {
+    const d = R.current.draft; if (!d) return;
+    try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: d.text || '', priority: d.priority || 'noncritical', element: d.element || '' } })); } catch (e) { /* ignore */ }
+  };
   const rtTool = async (name, args) => {
     const r = R.current;
     if (name === 'fill_card') {
-      const d = {}; if (args && typeof args.text === 'string') d.text = args.text; if (args && (args.priority === 'critical' || args.priority === 'noncritical')) d.priority = args.priority; if (args && /^\d+$/.test(String(args.element || ''))) d.element = String(args.element);
-      try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: d })); } catch (e) { /* ignore */ }
-      return { ok: true, filled: Object.keys(d) };
+      // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
+      if (!r.draft) r.draft = { no: await nextCard(), status: 'Open', priority: '', element: String(window.__ssLastCopy || ''), text: '' };
+      if (args && typeof args.text === 'string') r.draft.text = args.text.slice(0, 3000);
+      if (args && (args.priority === 'critical' || args.priority === 'noncritical')) r.draft.priority = args.priority;
+      if (args && /^\d+$/.test(String(args.element || ''))) r.draft.element = String(args.element);
+      showDraft();
+      return { ok: true, card_no: r.draft.no, status: r.draft.status, priority: r.draft.priority || 'not set yet', element: r.draft.element || 'not set yet', text_set: !!r.draft.text };
     }
     if (name === 'save_issue') {
+      const dr = r.draft;
+      if (!dr || !dr.text) return { ok: false, error: 'The draft has no text yet' };
+      toCard();
+      await new Promise((ok) => setTimeout(ok, 120));
       return new Promise((resolve) => {
         const t = setTimeout(() => resolve({ ok: false, error: 'No answer from the card' }), 9000);
-        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
+        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); if (x && x.ok) { r.draft = null; } else setErr((x && x.error) || 'Could not save'); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
       });
     }
     const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
@@ -242,7 +266,7 @@ export default function GuidePanel() {
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
-      else if (m.type === 'response.output_audio_transcript.done' && m.transcript) setMsgs((p) => [...p, { role: 'assistant', content: String(m.transcript) }]);
+      else if ((m.type === 'response.output_audio_transcript.done' || m.type === 'response.audio_transcript.done') && m.transcript) setMsgs((p) => [...p, { role: 'assistant', content: String(m.transcript) }]);
       else if (m.type === 'response.function_call_arguments.done') {
         let a = {}; try { a = JSON.parse(m.arguments || '{}'); } catch (x) { a = {}; }
         const out = await rtTool(m.name, a);
@@ -340,7 +364,19 @@ export default function GuidePanel() {
         <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: size === 'min' ? 'none' : undefined }}>
           {st && st.on === false && <div style={{ fontSize: 13.5, color: '#6b675c' }}>Sina is switched off.{st.admin ? ' Tap "Turn on" above to use it (it uses tokens).' : ' An admin can turn it on.'}</div>}
           {st && st.on && !msgs.length && <div style={{ fontSize: 13.5, color: '#6b675c' }}>Speak or write, for example: I want to log an issue in Mechanical Room.</div>}
-          {msgs.map((m, i) => (
+          {msgs.map((m, i) => m.draft ? (
+            <div key={i} style={{ border: '1.5px solid #7F5AF0', borderRadius: 12, padding: '9px 11px', marginBottom: 8, background: '#fff', maxWidth: '94%' }}>
+              <div style={{ fontSize: 11, fontWeight: 500, marginBottom: 4, background: 'linear-gradient(90deg,#7F5AF0,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', width: 'fit-content' }}>Sina AI · new issue</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                <b style={{ fontSize: 14 }}>{m.draft.no || 'ISS-new'}</b>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c0392b' }}>{(m.draft.status || 'Open').toUpperCase()}</span>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: m.draft.priority === 'critical' ? '#fff' : '#141413', background: m.draft.priority === 'critical' ? '#c0392b' : m.draft.priority ? '#e0b422' : '#eee', borderRadius: 10, padding: '2px 9px' }}>{m.draft.priority === 'critical' ? 'CRITICAL' : m.draft.priority ? 'NON-CRITICAL' : 'importance: asking'}</span>
+              </div>
+              <div style={{ fontSize: 13, marginBottom: 4 }}><span style={{ color: '#8a877b' }}>Element </span>{m.draft.element || <i style={{ color: '#8a877b' }}>not set yet (tap the part, then Copy)</i>}</div>
+              <div style={{ fontSize: 13.5, whiteSpace: 'pre-wrap', background: '#fbeedb', borderRadius: 8, padding: '6px 8px', minHeight: 24 }}>{m.draft.text || <i style={{ color: '#8a877b' }}>issue text: not written yet</i>}</div>
+              {i === msgs.length - 1 || msgs.slice(i + 1).every((x) => !x.draft) ? <button type="button" onClick={() => { R.current.draft = R.current.draft || { ...m.draft }; toCard(); }} disabled={!m.draft.text} style={{ marginTop: 8, width: '100%', border: 0, borderRadius: 9, padding: '8px 10px', background: m.draft.text ? 'linear-gradient(135deg,#7F5AF0,#3B82F6)' : '#d9d6cb', color: '#fff', fontSize: 14, cursor: m.draft.text ? 'pointer' : 'default' }}>Transfer to card</button> : null}
+            </div>
+          ) : (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
               {m.role === 'user' ? <div style={{ fontSize: 11, fontWeight: 500, color: '#6b675c', textAlign: 'right', marginBottom: 2 }}>{(st && st.name) || 'You'}</div> : <div style={{ fontSize: 11, fontWeight: 500, marginBottom: 2, background: 'linear-gradient(90deg,#7F5AF0,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', width: 'fit-content' }}>Sina AI</div>}
               <div style={{ maxWidth: '85%', background: m.role === 'user' ? '#f4f3ee' : '#fff', border: m.role === 'user' ? '0' : '1.5px solid #7F5AF0', borderRadius: 12, padding: '8px 11px', fontSize: 14, whiteSpace: 'pre-wrap' }}>
