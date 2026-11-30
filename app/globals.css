@@ -198,3 +198,7 @@ body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer
 .ms-tab-a.on{color:#7F5AF0}
 
 .sina-box{background:#fff6ea!important}
+
+@media not all and (pointer:coarse) and (max-width:1024px){
+  body:not([data-ms-job]) main{padding-left:116px}
+}
