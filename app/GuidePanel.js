@@ -205,6 +205,17 @@ export default function GuidePanel() {
   };
   const rtTool = async (name, args) => {
     const r = R.current;
+    if (name === 'fill_card') {
+      const d = {}; if (args && typeof args.text === 'string') d.text = args.text; if (args && (args.priority === 'critical' || args.priority === 'noncritical')) d.priority = args.priority; if (args && /^\d+$/.test(String(args.element || ''))) d.element = String(args.element);
+      try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: d })); } catch (e) { /* ignore */ }
+      return { ok: true, filled: Object.keys(d) };
+    }
+    if (name === 'save_issue') {
+      return new Promise((resolve) => {
+        const t = setTimeout(() => resolve({ ok: false, error: 'No answer from the card' }), 9000);
+        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
+      });
+    }
     const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: [{ role: 'user', content: q.slice(0, 500) }] }) });

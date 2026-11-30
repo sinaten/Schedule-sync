@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import IssuePanel from './IssuePanel';
 
 // The AI tab: a clean "new issue" page. The part number comes from the last Copy in the 3D model (no pasting).
@@ -20,13 +20,15 @@ export default function AiIssue({ job }) {
   useEffect(() => {
     try { if (window.__ssLastCopy) setEl(String(window.__ssLastCopy)); } catch (e) { /* ignore */ }
     const c = (e) => { if (e.detail) setEl(String(e.detail)); };
-    const f = (e) => { const d = e.detail || {}; if (typeof d.text === 'string') setText(d.text); setPr(d.priority === 'critical' ? 'critical' : 'noncritical'); setMsg(''); setMade(''); };
-    window.addEventListener('ss-copied', c); window.addEventListener('ss-ai-fill', f);
-    return () => { window.removeEventListener('ss-copied', c); window.removeEventListener('ss-ai-fill', f); };
+    const f = (e) => { const d = e.detail || {}; if (typeof d.text === 'string') setText(d.text); if (d.priority === 'critical' || d.priority === 'noncritical') setPr(d.priority); if (d.element) setEl(String(d.element)); setMsg(''); setMade(''); };
+    const sv = (e) => { const cb = e.detail && e.detail.cb; saveRef.current(false).then((x) => { if (cb) cb(x); }); };
+    window.addEventListener('ss-copied', c); window.addEventListener('ss-ai-fill', f); window.addEventListener('ss-ai-save', sv);
+    return () => { window.removeEventListener('ss-copied', c); window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-ai-save', sv); };
   }, []);
+  const saveRef = useRef(async () => ({ ok: false }));
   const ok = text.trim().length > 0 && !busy;
   const save = async (withCam) => {
-    if (!ok) return;
+    if (!ok) return { ok: false, error: text.trim() ? 'Busy' : 'The card has no text yet' };
     setBusy(true); setMsg('');
     try {
       let id = '';
@@ -44,9 +46,11 @@ export default function AiIssue({ job }) {
       await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: id, action: 'priority', priority: pr }) }).catch(() => {});
       setCam(!!withCam);
       setMade(id);
-    } catch (e) { setMsg(String((e && e.message) || 'Could not save')); }
-    setBusy(false);
+      setBusy(false);
+      return { ok: true, element: id };
+    } catch (e) { setMsg(String((e && e.message) || 'Could not save')); setBusy(false); return { ok: false, error: String((e && e.message) || 'Could not save') }; }
   };
+  saveRef.current = save;
   const again = () => { setMade(''); setText(''); setPr('noncritical'); setMsg(''); };
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px 120px' }}>

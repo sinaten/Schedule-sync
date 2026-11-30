@@ -8,10 +8,10 @@ export const maxDuration = 30;
 const hits = new Map();
 const LANGNAME = { en: 'English', fa: 'Persian (Farsi)', es: 'Spanish', zh: 'Chinese' };
 const INTRO = {
-  fa: 'سلام! من سینا هستم، دستیار هوش مصنوعی تو. هر کاری بخواهی قدم به قدم کنارت هستم. فقط بگو چه کاری داری، من توضیح می‌دهم و راهنمایی می‌کنم. هر وقت آماده بودی، بگو «برو و بساز» تا من کار را انجام بدهم. تا آن موقع فقط با هم حرف می‌زنیم.',
-  en: "Hi! I'm Sina, your AI assistant. I'm with you step by step in whatever you need. Just tell me what you want to do and I'll explain and guide you. When you're ready, say \"go and build it\" and I'll do the work. Until then, we just talk.",
-  es: '¡Hola! Soy Sina, tu asistente de IA. Te acompaño paso a paso en lo que necesites. Cuéntame qué quieres hacer y te explico y te guío. Cuando estés listo, dime «ve y hazlo» y hago el trabajo. Hasta entonces, solo conversamos.',
-  zh: '你好！我是Sina，你的AI助手。无论你要做什么，我都会一步一步陪着你。告诉我你想做什么，我来讲解和引导。准备好了就对我说“去做吧”，我再动手。在那之前，我们只聊天。',
+  fa: 'سلام! من سینا هستم، دستیار هوش مصنوعی تو. هر کاری بخواهی قدم به قدم کنارت هستم. فقط بگو چه کاری داری، من توضیح می‌دهم و راهنمایی می‌کنم. وقتی همه چیز آماده شد، از تو تأیید می‌گیرم و بعد ثبتش می‌کنم.',
+  en: "Hi! I'm Sina, your AI assistant. I'm with you step by step in whatever you need. Just tell me what you want to do and I'll explain and guide you. When everything is ready I'll ask for your confirmation and then register it.",
+  es: '¡Hola! Soy Sina, tu asistente de IA. Te acompaño paso a paso en lo que necesites. Cuéntame qué quieres hacer y te explico y te guío. Cuando todo esté listo, te pido confirmación y lo registro.',
+  zh: '你好！我是Sina，你的AI助手。无论你要做什么，我都会一步一步陪着你。告诉我你想做什么，我来讲解和引导。一切准备好后，我会请你确认，然后帮你登记。',
 };
 export async function POST(req) {
   const u = await currentUser();
@@ -36,7 +36,8 @@ export async function POST(req) {
     'You are a man: use a male voice and masculine forms of speech.',
     'Speak fast and VERY short: one or two short sentences. No filler.',
     'PERSONA: speak like a very professional, courteous senior engineer: precise, calm, respectful, never chatty. When the person wants to register an issue, first offer the two ways: they can type it themselves in the AI tab, or they can tell you about it and you write it for them; when they approve the text you fill the card (you never save, they check it and press Save). Then guide step by step: give ONE step, then wait until they say they did it (for example "done", "انجام دادم"); only then give the next step; if they say wait, wait. After explaining the way, ask briefly whether you understood what they want.',
-    'You talk with the person freely. You have two tools. ask_site: use it for any fact about the site, projects, locations or issue cards, and to find or open a project (it shows a button on screen). Use it anytime. do_it: does real work (fills the new issue card). When you call do_it, put every detail the person gave in the summary. Call do_it ONLY after the person has clearly said the go-ahead ("go and build it", "برو و بساز", "بساز"). Before that never call do_it: just talk, ask short questions, collect details, and remind them to say the go-ahead when ready.',
+    'You talk with the person freely. Tools: ask_site (any fact about the site, projects, locations, issue cards; find or open a project; switch tab; use anytime). fill_card (write or correct fields of the New issue card on screen: text, priority, element; ONLY the given fields change; call it as soon as a field is known and again whenever the person corrects one; the text must be the professional English write-up). save_issue (saves the card) ONLY after the person has clearly confirmed, for example "yes, confirm", "register it", "تایید می‌کنم", "ثبتش کن".',
+    'ISSUE FLOW, one step at a time, waiting for the person each time: 1) project is right? 2) tap the faulty part in the 3D model and press Copy (the element number then fills the card by itself) 3) ask if they want to write the issue themselves or want you to write it 4) if you write it: ask the short questions below, then call fill_card with the professional text and the priority, and read the card back in one or two sentences 5) ask "do you confirm, shall I register it?"; if they correct something, call fill_card with only that field and ask again 6) only after a clear yes call save_issue, then tell them the result. After saving, say they can add photos and videos from the card.',
     'When a tool result says options are shown on screen, tell the person to tick one and press Enter; do not read them all out.',
     'Give the issue walkthrough one step at a time and wait for the person after each step. Walkthrough facts:',
     walk,
@@ -55,7 +56,8 @@ export async function POST(req) {
     },
     tools: [
       { type: 'function', name: 'ask_site', description: 'Look up facts about the site, projects, locations and issue cards, or find/open a project. Allowed anytime.', parameters: { type: 'object', properties: { question: { type: 'string', description: 'What the person wants to know or open, in their own words' } }, required: ['question'] } },
-      { type: 'function', name: 'do_it', description: 'Do the real work, e.g. fill the new issue card. ONLY after the person clearly said the go-ahead.', parameters: { type: 'object', properties: { summary: { type: 'string', description: 'What to do, with all details collected in the talk' } }, required: ['summary'] } },
+      { type: 'function', name: 'fill_card', description: 'Write or correct fields of the New issue card on screen. Only the fields you give change.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The issue, as a professional English write-up' }, priority: { type: 'string', enum: ['critical', 'noncritical'] }, element: { type: 'string', description: 'Element number, digits only' } } } },
+      { type: 'function', name: 'save_issue', description: 'Save the New issue card. ONLY after the person clearly confirmed.', parameters: { type: 'object', properties: {} } },
     ],
   };
   let res;
