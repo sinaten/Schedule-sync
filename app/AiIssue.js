@@ -15,7 +15,11 @@ export default function AiIssue({ job }) {
   const [made, setMade] = useState('');
   const [cam, setCam] = useState(false);
   const [me, setMe] = useState('');
+  const [tok, setTok] = useState({ no: 0, card: '' });
+  const [reg, setReg] = useState(false);
   const [now] = useState(() => new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+  const reserve = () => fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, action: 'reserve' }) }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.no) setTok({ no: j.no, card: j.card }); }).catch(() => {});
+  useEffect(() => { if (job) reserve(); }, [job]);
   useEffect(() => { fetch('/api/guide', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.name) setMe(j.name); }).catch(() => {}); }, []);
   useEffect(() => {
     try { if (window.__ssLastCopy) setEl(String(window.__ssLastCopy)); } catch (e) { /* ignore */ }
@@ -34,30 +38,39 @@ export default function AiIssue({ job }) {
       let id = '';
       const e0 = el.trim();
       if (/^\d+$/.test(e0)) {
-        const r = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: e0, description: text }) });
+        const r = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: e0, description: text, draft: true, token: tok.no }) });
         if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Could not save'); }
         id = e0;
       } else {
-        const r = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, action: 'create', description: text, priority: pr }) });
+        const r = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, action: 'create', description: text, priority: pr, draft: true, token: tok.no }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.element) throw new Error(j.error || 'Could not save');
         id = j.element;
       }
       await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: id, action: 'priority', priority: pr }) }).catch(() => {});
       setCam(!!withCam);
+      setReg(false);
       setMade(id);
       setBusy(false);
       return { ok: true, element: id };
     } catch (e) { setMsg(String((e && e.message) || 'Could not save')); setBusy(false); return { ok: false, error: String((e && e.message) || 'Could not save') }; }
   };
   saveRef.current = save;
-  const again = () => { setMade(''); setText(''); setPr('noncritical'); setMsg(''); };
+  const again = () => { setMade(''); setText(''); setPr('noncritical'); setMsg(''); setReg(false); reserve(); };
+  const toggleReg = async (v) => {
+    setReg(v);
+    try {
+      const r = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: made, action: 'register', value: v }) });
+      if (!r.ok) throw new Error('x');
+      window.dispatchEvent(new CustomEvent('ss-issues-changed'));
+    } catch (e) { setReg(!v); setMsg('Could not change Registered'); }
+  };
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '12px 16px 120px' }}>
       {!made && (
         <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, overflow: 'hidden', background: '#fff' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: '#f7f5ef', flexWrap: 'wrap' }}>
-            <b style={{ fontSize: 14 }}>ISS-new</b>
+            <b style={{ fontSize: 14 }}>{tok.card || 'ISS-new'}</b>
             <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c0392b' }}>OPEN</span>
             {['critical', 'noncritical'].map((k) => (
               <button key={k} type="button" onClick={() => setPr(k)} style={{ border: '1.5px solid ' + (pr === k ? (k === 'critical' ? '#c0392b' : '#e0b422') : '#e0dccf'), background: pr === k ? (k === 'critical' ? '#c0392b' : '#e0b422') : '#fff', color: pr === k ? '#fff' : '#141413', borderRadius: 14, padding: '3px 11px', font: 'inherit', fontSize: 11.5, fontWeight: 700, letterSpacing: 0.3, cursor: 'pointer' }}>{k === 'critical' ? 'CRITICAL' : 'NON-CRITICAL'}</button>
@@ -87,6 +100,12 @@ export default function AiIssue({ job }) {
       )}
       {made && (
         <div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 10, background: reg ? '#e6f4ea' : '#fff', border: '1.5px solid ' + (reg ? '#2e8b57' : '#e0b422'), borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+            <input type="checkbox" checked={reg} onChange={(e) => toggleReg(e.target.checked)} style={{ width: 22, height: 22 }} />
+            <span>Registered</span>
+            <span style={{ fontWeight: 400, fontSize: 12.5, color: '#6b6757' }}>{reg ? 'Shown in Inspection' : 'Tick to send it to Inspection'}</span>
+          </label>
+          {msg && <div style={{ marginBottom: 8, fontSize: 13.5, color: '#c0392b' }}>{msg}</div>}
           <IssuePanel key={made + (cam ? 'c' : '')} job={job} element={made} autoCam={cam} onMsg={() => {}} />
           <button type="button" onClick={again} style={{ width: '100%', marginTop: 12, border: '1.5px solid #cdbff7', borderRadius: 10, padding: '10px 0', background: '#fff', color: '#5b3fd0', font: 'inherit', fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>New issue</button>
         </div>

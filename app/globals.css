@@ -192,7 +192,7 @@ body.ss-guide-live .ms-sina .sina-still{display:none!important}
 }
 
 .ms-ai{display:none}
-body[data-ms-tab="ai"] .ms-ai{display:block}
+body[data-ms-tab="ai"] .ms-ai{display:block;background:#fff6ea;min-height:100vh}
 body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer):not(.ms-ai):not(.sina-wrap):not(.mp-root):not(script){position:fixed!important;left:-200vw!important;top:0!important;width:100vw!important;visibility:hidden!important;pointer-events:none!important}
 .ms-tab-a i{background:#7F5AF0}
 .ms-tab-a.on{color:#7F5AF0}

@@ -142,7 +142,7 @@ export async function GET(req) {
       (select count(*)::int from issue_items t where t.job = i.job and t.element_id = i.element_id and t.scope = 'issue' and (t.kind in ('comment','chat') or (t.kind = 'photo' and t.body = 'chat'))) as comments,
       (select count(*)::int from issue_items t where t.job = i.job and t.element_id = i.element_id and t.scope = 'issue' and t.kind = 'file') as files,
       (select count(*)::int from issue_items t where t.job = i.job and t.element_id = i.element_id and t.scope = 'issue' and t.kind in ('photo','video') and coalesce(t.body,'') <> 'chat') as photos
-      from issues i where i.job = ${job} order by i.no desc`;
+      from issues i where i.job = ${job} and i.registered order by i.no desc`;
     // Discipline and Asset: read from the part's schedule row (the columns named Discipline / Asset that this person may see)
     const aps = await sql`select a.element_id, a.no, a.body, a.status, a.assignees, a.author, a.created_at, a.updated_at, a.updated_by, a.job_no, a.start_date, a.end_date,
       (select count(*)::int from issue_items t where t.job = a.job and t.element_id = a.element_id and t.scope = 'ap' and t.kind = 'file') as files,
@@ -166,7 +166,7 @@ export async function GET(req) {
     return Response.json({ me: nm(u), can: canEdit(u), issues: rows.map((r) => ({ ...r, card: cardNo(r.no), ap: apBy[r.element_id] || null, discipline: (info[r.element_id] || {}).discipline || '', asset: (info[r.element_id] || {}).asset || '' })) });
   }
   if (!el) return no();
-  const [issue] = await sql`select description, author, created_at, no, status, priority from issues where job = ${job} and element_id = ${el}`;
+  const [issue] = await sql`select description, author, created_at, no, status, priority, registered from issues where job = ${job} and element_id = ${el}`;
   if (issue) issue.card = cardNo(issue.no);
   const scope = p.get('scope') === 'ap' ? 'ap' : 'issue';
   if (scope === 'ap') {
@@ -175,6 +175,18 @@ export async function GET(req) {
   }
   const items = await sql`select id, kind, author, body, pathname, name, content_type, created_at from issue_items where job = ${job} and element_id = ${el} and scope = ${scope} order by id`;
   return Response.json({ me: nm(u), can: canEdit(u), issue: issue || null, items });
+}
+
+
+// One running number per job for issue cards. A token reserves the next number for the AI, so no two cards ever get the same one.
+async function nextNo(sql, job, u, token) {
+  const t = Number(token);
+  if (t > 0) {
+    const [r] = await sql`update issue_tokens set used = true where job = ${job} and no = ${t} and username = ${nm(u)} and used = false returning no`;
+    if (r && !(await sql`select 1 from issues where job = ${job} and no = ${t}`).length) return t;
+  }
+  const [m] = await sql`select greatest((select coalesce(max(no), 0) from issues where job = ${job}), (select coalesce(max(no), 0) from issue_tokens where job = ${job})) + 1 as n`;
+  return m.n;
 }
 
 // action "comment": add a chat message. Otherwise: save the description.
@@ -190,8 +202,29 @@ export async function POST(req) {
     if (!d) return Response.json({ error: 'Write the issue first' }, { status: 400 });
     const pr = PRIORITIES.includes(String(b.priority)) ? String(b.priority) : 'noncritical';
     const id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    await sql`insert into issues(job, element_id, description, author, priority, no) values(${job}, ${id}, ${d}, ${nm(u)}, ${pr}, (select coalesce(max(no), 0) + 1 from issues where job = ${job}))`;
-    return Response.json({ ok: true, element: id });
+    const num = await nextNo(sql, job, u, b.token);
+    const reg = b.draft ? false : true;
+    await sql`insert into issues(job, element_id, description, author, priority, no, registered) values(${job}, ${id}, ${d}, ${nm(u)}, ${pr}, ${num}, ${reg})`;
+    return Response.json({ ok: true, element: id, no: num });
+  }
+  if (b.action === 'reserve') {
+    // the next card number for this person in this job (the same one again until it is used)
+    const [mine] = await sql`select no from issue_tokens where job = ${job} and username = ${nm(u)} and used = false and created_at > now() - interval '6 hours' order by no limit 1`;
+    let n = mine && mine.no;
+    for (let k = 0; !n && k < 6; k++) {
+      const [m] = await sql`select greatest((select coalesce(max(no), 0) from issues where job = ${job}), (select coalesce(max(no), 0) from issue_tokens where job = ${job})) + 1 as n`;
+      try { await sql`insert into issue_tokens(job, no, username) values(${job}, ${m.n}, ${nm(u)})`; n = m.n; } catch (e) { /* taken by someone else a moment ago: try the next number */ }
+    }
+    if (!n) return Response.json({ error: 'Could not reserve a number' }, { status: 500 });
+    return Response.json({ ok: true, no: n, card: cardNo(n) });
+  }
+  if (b.action === 'register' && el) {
+    // the Registered tick: only the author or an editor; a registered issue shows in the Inspection list
+    const [ex] = await sql`select author from issues where job = ${job} and element_id = ${el}`;
+    if (!ex) return Response.json({ error: 'No issue' }, { status: 404 });
+    if (ex.author && ex.author !== nm(u) && !canEdit(u)) return no();
+    await sql`update issues set registered = ${!!b.value}, updated_at = now() where job = ${job} and element_id = ${el}`;
+    return Response.json({ ok: true, registered: !!b.value });
   }
   if (!el) return no();
   if (b.action === 'status') {
@@ -264,7 +297,7 @@ export async function POST(req) {
   const d = String(b.description ?? '').slice(0, 5000);
   const [ex] = await sql`select author from issues where job = ${job} and element_id = ${el}`;
   if (ex && ex.author && ex.author !== nm(u) && !canEdit(u)) return Response.json({ error: 'Only the author, an editor or a manager can change the issue text' }, { status: 403 });
-  await sql`insert into issues(job, element_id, description, author, no) values(${job}, ${el}, ${d}, ${nm(u)}, (select coalesce(max(no), 0) + 1 from issues where job = ${job}))
+  await sql`insert into issues(job, element_id, description, author, no, registered) values(${job}, ${el}, ${d}, ${nm(u)}, ${await nextNo(sql, job, u, b.token)}, ${b.draft ? false : true})
     on conflict (job, element_id) do update set description = excluded.description, updated_at = now()`;
   return Response.json({ ok: true });
 }

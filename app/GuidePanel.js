@@ -206,9 +206,8 @@ export default function GuidePanel() {
   const nextCard = async () => {
     try {
       const m = /^\/j\/([^/]+)/.exec(location.pathname); if (!m) return '';
-      const res = await fetch('/api/issue?job=' + m[1], { cache: 'no-store' }); const j = await res.json();
-      const mx = Math.max(0, ...(Array.isArray(j.issues) ? j.issues : []).map((x) => Number(x.no) || 0));
-      return 'ISS-' + String(mx + 1).padStart(4, '0');
+      const res = await fetch('/api/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: m[1], action: 'reserve' }) }); const j = await res.json();
+      return j && j.card ? j.card : '';
     } catch (e) { return ''; }
   };
   const showDraft = () => {

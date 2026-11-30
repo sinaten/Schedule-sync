@@ -202,7 +202,8 @@ export default function IssueList({ job }) {
     load();
     const t = setInterval(load, 20000);
     window.addEventListener('focus', load);
-    return () => { clearInterval(t); window.removeEventListener('focus', load); };
+    window.addEventListener('ss-issues-changed', load);
+    return () => { clearInterval(t); window.removeEventListener('focus', load); window.removeEventListener('ss-issues-changed', load); };
   }, [job]);
   useEffect(() => {
     fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.views) setCvs(j.views); }).catch(() => {});
