@@ -2,6 +2,7 @@ import { db } from '../../../lib/db';
 import { currentUser, canJob, isAdmin } from '../../../lib/user';
 import { guideReply } from '../../../lib/guideagent';
 import { issuesDb } from '../../../lib/issues';
+import { issueLabeler } from '../../../lib/ids';
 export const dynamic = 'force-dynamic';
 
 // The guide is switched off until an admin turns it on (so no tokens are used by accident). Each person: at most 30 questions an hour.
@@ -39,8 +40,9 @@ export async function POST(req) {
   let cards = [];
   try {
     const isql = await issuesDb();
+    const lab = await issueLabeler(isql);
     const ir = await isql`select job, no, description from issues order by updated_at desc limit 400`;
-    cards = ir.filter((c) => names.includes(c.job)).slice(0, 250).map((c) => ({ job: c.job, card: 'ISS-' + String(c.no || 0).padStart(4, '0'), title: String(c.description || '').split('\n')[0].slice(0, 60) }));
+    cards = ir.filter((c) => names.includes(c.job)).slice(0, 250).map((c) => ({ job: c.job, card: lab(c.job)(c.no), title: String(c.description || '').split('\n')[0].slice(0, 60) }));
   } catch (e) { cards = []; }
   const r = await guideReply(u, projects, cards, Array.isArray(b.messages) ? b.messages : [], b.lang, !!b.onJob, { tab: String(b.tab || '').slice(0, 12), path: String(b.path || '').slice(0, 120) });
   if (!r.ok) return Response.json({ error: r.reason === 'nokey' ? 'Sina has no key yet.' : 'Sina could not answer now.' }, { status: 502 });

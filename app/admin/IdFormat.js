@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import IdCatalog from './IdCatalog';
+import IssueFormat from './IssueFormat';
 
 // Admin: how the site builds an ID (order, parts on / off, separator, short codes). Collapsed to one small button. Only builds samples for now: no card uses it yet.
 export default function IdFormat() {
@@ -41,6 +42,7 @@ export default function IdFormat() {
         {!open && <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12, color: '#8a979d', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 300 }}>{sample}</span>}
         <span style={{ fontSize: 14, color: '#45565e' }}>{open ? '\u25B4' : '\u25BE'}</span>
       </button>
+      {open && <IssueFormat />}
       {open && (
         <div style={{ borderTop: '1px solid #e6eaed', padding: '10px 14px', background: '#fafbfc' }}>
           <div style={{ fontSize: 12, color: '#8a979d', marginBottom: 4 }}>Sample (not stored)</div>

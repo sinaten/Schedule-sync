@@ -2,7 +2,8 @@ import { del } from '@vercel/blob';
 import { currentUser, canJob, canEdit, isAdmin } from '../../../lib/user';
 import { getColPerms, allowedCols } from '../../../lib/colperms';
 import { db } from '../../../lib/db';
-import { issuesDb, STATUSES, PRIORITIES, cardNo, jobNo } from '../../../lib/issues';
+import { issuesDb, STATUSES, PRIORITIES, jobNo } from '../../../lib/issues';
+import { issueLabeler } from '../../../lib/ids';
 export const dynamic = 'force-dynamic';
 const nm = (u) => (u && u.name) || 'admin';
 const nk = (x) => String(x ?? '').toLowerCase().replace(/[\s\-_]/g, '');
@@ -18,6 +19,7 @@ export async function GET(req) {
   const u = await currentUser();
   if (!u || !job || !canJob(u, job)) return no();
   const sql = await issuesDb();
+  const cardNo = (await issueLabeler(sql))(job);
   if (p.get('users')) {
     // people who can be given an action plan: the users of the site that may open this job
     if (!canEdit(u)) return no();
@@ -196,6 +198,7 @@ export async function POST(req) {
   const u = await currentUser();
   if (!u || !job || !canJob(u, job)) return no();
   const sql = await issuesDb();
+  const cardNo = (await issueLabeler(sql))(job);
   if (b.action === 'create') {
     // a new issue that is not tied to a part of the model: it gets its own id (n...) instead of an element number
     const d = String(b.description || '').trim().slice(0, 5000);
