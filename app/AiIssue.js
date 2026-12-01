@@ -23,7 +23,7 @@ export default function AiIssue({ job }) {
   useEffect(() => { fetch('/api/guide', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.name) setMe(j.name); }).catch(() => {}); }, []);
   useEffect(() => {
     try { if (window.__ssLastCopy) setEl(String(window.__ssLastCopy)); } catch (e) { /* ignore */ }
-    const c = (e) => { if (e.detail) setEl(String(e.detail)); };
+    const c = (e) => { if (e.detail) setEl(String(e.detail)); setTimeout(() => { try { const sh = document.querySelector('.v3-wrap.with-sheet .v3-sheet'); if (sh) sh.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (x) { /* ignore */ } }, 500); };
     const f = (e) => { const d = e.detail || {}; if (typeof d.text === 'string') setText(d.text); if (d.priority === 'critical' || d.priority === 'noncritical') setPr(d.priority); if (d.element) setEl(String(d.element)); setMsg(''); setMade(''); };
     const sv = (e) => { const cb = e.detail && e.detail.cb; saveRef.current(false).then((x) => { if (cb) cb(x); }); };
     window.addEventListener('ss-copied', c); window.addEventListener('ss-ai-fill', f); window.addEventListener('ss-ai-save', sv);
@@ -82,6 +82,7 @@ export default function AiIssue({ job }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', marginTop: 10, fontSize: 13.5, alignItems: 'center' }}>
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>ELEMENT</span>
               <input value={el} onChange={(e) => setEl(e.target.value.replace(/[^\d]/g, '').slice(0, 12))} inputMode="numeric" placeholder="tap a part in the model, then Copy" style={{ border: '1px solid #e0dccf', borderRadius: 8, padding: '5px 8px', font: 'inherit', fontSize: 14, background: '#fff', minWidth: 0 }} />
+              {el && <span style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#8a5a12', background: '#fff3d6', borderRadius: 8, padding: '5px 8px' }}>Next: tick this element{'\u2019'}s status in the parameter list under the model (Issue section).</span>}
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>CREATED BY</span><span>{me || '\u2026'}</span>
               <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576' }}>IDENTIFIED ON</span><span>{now}</span>
             </div>

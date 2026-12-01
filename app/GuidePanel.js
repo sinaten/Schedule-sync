@@ -276,8 +276,8 @@ export default function GuidePanel() {
     return { ok: false, error: (y && y.error) || 'It could not be saved after 3 tries' };
   };
   // The "manager" (plain code, it never talks): works out which of the 8 issue steps are done, so a new voice session continues instead of starting again.
-  const STEPS = ['project', 'element in the 3D model', 'card number and status', 'Critical or Non-critical', 'who writes the text', 'questions and the professional text', 'confirmation', 'saved'];
-  const stepNo = (d) => { if (!d) return 0; if (d.saved) return 8; if (!d.element) return 2; if (!d.priority) return 4; if (!d.text) return 5; return 7; };
+  const STEPS = ['project', 'element in the 3D model', 'tick the status in the parameter list under the model', 'card number and status', 'Critical or Non-critical', 'who writes the text', 'questions and the professional text', 'confirmation', 'saved'];
+  const stepNo = (d) => { if (!d) return 0; if (d.saved) return 9; if (!d.element) return 2; if (!d.priority) return 5; if (!d.text) return 6; return 8; };
   const resumeBrief = (srv) => {
     const r = R.current;
     let last = [...r.msgs].reverse().find((m) => m.draft);
@@ -290,8 +290,8 @@ export default function GuidePanel() {
     const talk = src.slice(-30).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 220)).join('\n');
     let t = 'RESUME. This voice session started again in the middle of a conversation. Do NOT introduce yourself and do NOT repeat earlier steps.\n';
     if (n === 0) t += 'No issue is in progress. Continue the talk below.';
-    else if (n === 8) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
-    else t += 'Issue flow steps: 1 project, 2 element, 3 card number and status, 4 Critical or Non-critical, 5 who writes the text, 6 questions and the professional text, 7 confirmation, 8 saved.\nDone so far: ' + (n > 1 ? 'steps 1 to ' + (n - 1) : 'none') + '. Card ' + ((d && d.no) || 'not made yet') + ', element ' + (el || 'not set') + ', priority ' + ((d && d.priority) || 'not set') + ', text ' + ((d && d.text) ? '"' + d.text.slice(0, 400) + '"' : 'not written') + '.\nContinue from step ' + n + ' (' + STEPS[n - 1] + ').' + (n === 7 ? ' Read the text back in one sentence and ask if you may register it.' : '');
+    else if (n === 9) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
+    else t += 'Issue flow steps: 1 project, 2 element, 3 tick the status in the parameter list under the model, 4 card number and status, 5 Critical or Non-critical, 6 who writes the text and the questions, 7 the professional text, 8 confirmation, 9 saved.\nDone so far: ' + (n > 1 ? 'steps 1 to ' + (n - 1) : 'none') + '. Card ' + ((d && d.no) || 'not made yet') + ', element ' + (el || 'not set') + ', priority ' + ((d && d.priority) || 'not set') + ', text ' + ((d && d.text) ? '"' + d.text.slice(0, 400) + '"' : 'not written') + '.\nContinue from step ' + n + ' (' + STEPS[n - 1] + ').' + (n === 8 ? ' Read the text back in one sentence and ask if you may register it.' : '');
     if (talk) t += '\nRecent conversation:\n' + talk;
     return { text: t, n };
   };
@@ -449,7 +449,7 @@ export default function GuidePanel() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                 <b style={{ fontSize: 14 }}>{m.draft.no || 'ISS-new'}</b>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c0392b' }}>{(m.draft.status || 'Open').toUpperCase()}</span>
-                <span style={{ fontSize: 11, color: '#8a8576' }}>{m.draft.saved ? 'Saved' : 'Step ' + stepNo(m.draft) + ' of 8'}</span>
+                <span style={{ fontSize: 11, color: '#8a8576' }}>{m.draft.saved ? 'Saved' : 'Step ' + stepNo(m.draft) + ' of 9'}</span>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: m.draft.priority === 'critical' ? '#fff' : '#141413', background: m.draft.priority === 'critical' ? '#c0392b' : m.draft.priority ? '#e0b422' : '#eee', borderRadius: 10, padding: '2px 9px' }}>{m.draft.priority === 'critical' ? 'CRITICAL' : m.draft.priority ? 'NON-CRITICAL' : 'importance: asking'}</span>
               </div>
               <div style={{ fontSize: 13, marginBottom: 4 }}><span style={{ color: '#8a877b' }}>Element </span>{m.draft.element || <i style={{ color: '#8a877b' }}>not set yet (tap the part, then Copy)</i>}</div>
