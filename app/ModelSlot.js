@@ -45,7 +45,7 @@ export default function ModelSlot({ element, style, sheet }) {
       .v3-wrap.in-slot.with-sheet{grid-template-rows:auto auto auto}
       .v3-wrap.in-slot.with-sheet .v3-box{flex:none!important;height:46vh!important;min-height:280px!important}
       .v3-wrap.in-slot.with-sheet > .ss-body{grid-row:2;overflow:visible}
-      .v3-wrap.in-slot.with-sheet > .v3-sheet{grid-row:3;grid-column:1/-1;max-height:none!important;max-width:none!important;margin:10px 0 0!important;border-radius:12px!important;box-shadow:none!important;border:1px solid #e6e1d4}
+      .v3-wrap.in-slot.with-sheet > .v3-sheet{display:block!important;grid-row:3;grid-column:1/-1;max-height:none!important;max-width:none!important;margin:10px 0 0!important;border-radius:12px!important;box-shadow:none!important;border:1px solid #e6e1d4}
     `;
     document.head.appendChild(css);
     const poke = () => window.dispatchEvent(new Event('resize'));
