@@ -55,6 +55,8 @@ export async function POST(req) {
     return Response.json({ label: c.label, cc: ccl, to, subject, body: intro });
   }
   if (b.action === 'draft') {
+    const [had] = await sql`select 1 from issue_mails where job = ${job} and element_id = ${element} limit 1`;
+    if (had) return Response.json({ label: c.label, cc, to: [], subject: '[' + c.label + '] Element ' + element, body: '' });
     const pr = c.i.priority === 'critical' ? 'Critical' : 'Non-critical';
     return Response.json({ label: c.label, cc, subject: '[' + c.label + '] Element ' + element, body: 'Issue ' + c.label + ' (' + pr + ')\nElement: ' + element + '\nCreated by: ' + (c.i.author || u.name || '') + '\n\n' + (c.i.description || '') + '\n\nPlease reply to this email and keep ' + c.label + ' in the subject.' });
   }
