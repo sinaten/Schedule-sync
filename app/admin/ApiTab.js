@@ -22,6 +22,16 @@ export default function ApiTab() {
   const [job, setJob] = useState('');
   const [wx, setWx] = useState('');
   const [ml, setMl] = useState(null);
+  const [cc, setCc] = useState(null);
+  const [ccIn, setCcIn] = useState({});
+  const [ccMsg, setCcMsg] = useState('');
+  const [rd, setRd] = useState('');
+  useEffect(() => { fetch('/api/admin/mail-cc', { cache: 'no-store' }).then((r) => r.json()).then((j) => setCc(j.cc || { default: [], jobs: {} })).catch(() => setCc({ default: [], jobs: {} })); }, []);
+  const ccList = (k) => (k === '_' ? cc.default : cc.jobs[k] || []);
+  const ccSet = (k, l) => setCc(k === '_' ? { ...cc, default: l } : { ...cc, jobs: { ...cc.jobs, [k]: l } });
+  const ccAdd = (k) => { const v = String(ccIn[k] || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setCcMsg('That is not an email address'); return; } setCcMsg(''); if (!ccList(k).includes(v)) ccSet(k, [...ccList(k), v]); setCcIn({ ...ccIn, [k]: '' }); };
+  async function ccSave() { setCcMsg('Saving\u2026'); try { const r = await fetch('/api/admin/mail-cc', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cc }) }); setCcMsg(r.ok ? 'Saved' : 'Could not save'); } catch (e) { setCcMsg('Could not save'); } }
+  async function readNow() { setRd('Reading\u2026'); try { const j = await (await fetch('/api/admin/mail-sync', { method: 'POST' })).json(); setRd(j.ok ? 'Looked at ' + j.looked + ' emails, ' + j.added + ' new linked to cards' : 'Failed: ' + (j.error || '')); } catch (e) { setRd('Failed: no answer'); } }
   async function testMail() {
     setMl({ busy: true });
     try { setMl(await (await fetch('/api/admin/mail-test', { cache: 'no-store' })).json()); } catch { setMl({ ok: false, error: 'No answer' }); }
@@ -64,6 +74,21 @@ export default function ApiTab() {
         {ml && !ml.busy && (ml.ok
           ? <div style={{ fontSize: 13, color: '#1f6b3a', marginTop: 4 }}>Connected to {ml.user}. Inbox: {ml.total} emails.{(ml.latest || []).map((m, i) => <div key={i} style={{ color: '#5d6f77' }}>{m.from} — {m.subject}</div>)}</div>
           : <div style={{ fontSize: 13, color: '#c0392b', marginTop: 4 }}>Failed: {ml.error}</div>)}
+        <div style={{ ...row, borderBottom: 0 }}><span style={{ color: '#5d6f77' }}>Read the mailbox now</span><button type="button" style={btn} onClick={readNow}>Read now</button></div>
+        {rd && <div style={{ fontSize: 13, marginTop: 2, color: rd.startsWith('Failed') ? '#c0392b' : '#1f6b3a' }}>{rd}</div>}
+        <p style={{ fontSize: 12.5, color: '#8a979d', margin: '4px 0 8px' }}>It also reads once a day by itself. It links an email to a card by the card number in the subject. It only reads.</p>
+        <div style={{ fontWeight: 600, fontSize: 13.5, margin: '10px 0 4px' }}>Cc on emails sent from a card</div>
+        {cc && ['_', ...jobs].map((k) => (
+          <div key={k} style={{ padding: '7px 0', borderBottom: '1px solid #eef1f3', fontSize: 13.5 }}>
+            <div style={{ color: '#5d6f77', marginBottom: 4 }}>{k === '_' ? 'Default (projects with no row of their own)' : k}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {ccList(k).map((e) => <span key={e} style={{ background: '#eef1f3', borderRadius: 8, padding: '2px 8px', fontSize: 12.5 }}>{e} <button type="button" aria-label={'Remove ' + e} onClick={() => ccSet(k, ccList(k).filter((x) => x !== e))} style={{ border: 0, background: 'none', cursor: 'pointer', padding: 0, marginLeft: 2 }}>{'\u00d7'}</button></span>)}
+              <input value={ccIn[k] || ''} onChange={(e) => setCcIn({ ...ccIn, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') ccAdd(k); }} placeholder="name@company.com" style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #d5dce0', fontSize: 13, width: 190 }} />
+              <button type="button" style={btn} onClick={() => ccAdd(k)} aria-label="Add">+</button>
+            </div>
+          </div>
+        ))}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}><button type="button" style={btn} onClick={ccSave}>Save Cc lists</button><span style={{ fontSize: 13, color: '#5d6f77' }}>{ccMsg}</span></div>
         <p style={{ fontSize: 12.5, color: '#8a979d', margin: '8px 0 0' }}>Set MAIL_USER and MAIL_APP_PASSWORD in Vercel. Never typed here.</p>
       </Sec>
       <Sec title="Outlook" tag={pill(false, '', 'not connected')} note="planned: read only">

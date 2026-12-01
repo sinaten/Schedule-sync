@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import IssuePanel from './IssuePanel';
+import IssueMail from './IssueMail';
 
 // The AI tab: a clean "new issue" page. The part number comes from the last Copy in the 3D model (no pasting).
 // Save makes the real issue (same routes as the Inspection tab); then the real issue card opens below it with its number, photos and videos (QR flow), chat and status.
@@ -107,6 +108,7 @@ export default function AiIssue({ job }) {
           </label>
           {msg && <div style={{ marginBottom: 8, fontSize: 13.5, color: '#c0392b' }}>{msg}</div>}
           <IssuePanel key={made + (cam ? 'c' : '')} job={job} element={made} autoCam={cam} onMsg={() => {}} />
+          <IssueMail key={'m' + made} job={job} element={made} />
           <button type="button" onClick={again} style={{ width: '100%', marginTop: 12, border: '1.5px solid #cdbff7', borderRadius: 10, padding: '10px 0', background: '#fff', color: '#5b3fd0', font: 'inherit', fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>New issue</button>
         </div>
       )}
