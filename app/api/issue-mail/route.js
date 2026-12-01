@@ -1,7 +1,7 @@
 import { currentUser, canJob } from '../../../lib/user';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
-import { mailDb, getCc, ccFor, cleanEmails, agentPrompt, claude, sendMail } from '../../../lib/mail';
+import { mailDb, fresh, getCc, ccFor, cleanEmails, agentPrompt, claude, sendMail } from '../../../lib/mail';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 const no = (m, s = 403) => Response.json({ error: m || 'No access' }, { status: s });
@@ -21,7 +21,7 @@ export async function GET(req) {
   let rows = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, alert, by_user, created_at from issue_mails where job = ${job} and element_id = ${element} order by created_at desc limit 30`;
   try {
     const seen = new Set((await sql`select mail_id from mail_reads where username = ${u.name || ''}`).map((r) => r.mail_id));
-    rows = rows.map((r) => ({ ...r, seen: seen.has(r.id) }));
+    rows = rows.map((r) => ({ ...r, summary: r.dir === 'out' ? (fresh(r.summary) || r.summary) : r.summary, seen: seen.has(r.id) }));
   } catch (e) { rows = rows.map((r) => ({ ...r, seen: true })); }
   return Response.json({ mails: rows });
 }
@@ -49,9 +49,9 @@ export async function POST(req) {
     const base = String(m.subject || '').replace(/^\s*((re|fwd?|fw)\s*:\s*)+/i, '').trim() || '[' + c.label + ']';
     const subject = (b.mode === 'forward' ? 'Fwd: ' : 'Re: ') + (base.toLowerCase().includes(c.label.toLowerCase()) ? base : '[' + c.label + '] ' + base);
     const when = new Date(m.created_at).toUTCString();
-    const text = String(m.body || m.summary || '').split('\n').slice(0, 40).map((x) => '> ' + x).join('\n');
+    const text = (fresh(m.body || m.summary) || String(m.body || m.summary || '')).split('\n').slice(0, 40).map((x) => '> ' + x).join('\n');
     const who = m.dir === 'in' ? m.from_addr : (m.by_user || 'Schedule Sync');
-    const intro = b.mode === 'forward' ? '\n\n---------- Forwarded message ----------\nFrom: ' + who + '\nDate: ' + when + '\nSubject: ' + (m.subject || '') + '\n\n' + String(m.body || m.summary || '').slice(0, 3000) : '\n\nOn ' + when + ', ' + who + ' wrote:\n' + text;
+    const intro = b.mode === 'forward' ? '\n\n---------- Forwarded message ----------\nFrom: ' + who + '\nDate: ' + when + '\nSubject: ' + (m.subject || '') + '\n\n' + (fresh(m.body || m.summary) || String(m.body || m.summary || '')).slice(0, 3000) : '\n\nOn ' + when + ', ' + who + ' wrote:\n' + text;
     return Response.json({ label: c.label, cc: ccl, to, subject, body: intro });
   }
   if (b.action === 'draft') {
@@ -78,7 +78,7 @@ export async function POST(req) {
     const subj = subject.toLowerCase().includes(c.label.toLowerCase()) ? subject : '[' + c.label + '] ' + subject;
     try {
       const mid = await sendMail({ name: u.name, to, cc: ccs, subject: subj, text: body });
-      await sql`insert into issue_mails(job, element_id, dir, mid, from_addr, to_addr, cc, subject, summary, by_user) values(${job}, ${element}, 'out', ${mid || null}, ${process.env.MAIL_USER || ''}, ${to.join(', ')}, ${ccs.join(', ')}, ${subj}, ${body.replace(/\s+/g, ' ').slice(0, 300)}, ${u.name || ''})`;
+      await sql`insert into issue_mails(job, element_id, dir, mid, from_addr, to_addr, cc, subject, summary, by_user, body) values(${job}, ${element}, 'out', ${mid || null}, ${process.env.MAIL_USER || ''}, ${to.join(', ')}, ${ccs.join(', ')}, ${subj}, ${(fresh(body) || (/forward/i.test(subj) ? 'Forwarded email' : body)).replace(/\s+/g, ' ').slice(0, 300)}, ${u.name || ''}, ${(fresh(body) || body).slice(0, 3000)})`;
       return Response.json({ ok: true });
     } catch (e) { return no('Could not send: ' + String(e.message || e).slice(0, 120), 502); }
   }
