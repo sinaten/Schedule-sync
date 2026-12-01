@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 // Top bar, every page: a bell with the number of new emails on cards. Warnings (stop, hold, delay) come first.
-export default function AlertBell() {
+export default function AlertBell({ dark }) {
   const [d, setD] = useState({ count: 0, items: [] });
   const [open, setOpen] = useState(false);
   const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setD(j); }).catch(() => {});
@@ -13,8 +13,8 @@ export default function AlertBell() {
   const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
   return (
     <>
-      <button type="button" className="ms-btn" aria-label={'Notifications' + (d.count ? ', ' + d.count + ' new' : '')} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) load(); }} style={{ position: 'relative' }}>
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#141413" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 003.4 0" /></svg>
+      <button type="button" className={dark ? '' : 'ms-btn'} style={dark ? { position: 'relative', background: 'none', border: 0, cursor: 'pointer', padding: 4, display: 'inline-flex' } : { position: 'relative' }} aria-label={'Notifications' + (d.count ? ', ' + d.count + ' new' : '')} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) load(); }}>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={dark ? '#fff' : '#141413'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 003.4 0" /></svg>
         {d.count > 0 && <span style={{ position: 'absolute', top: -2, right: -3, minWidth: 17, height: 17, borderRadius: 9, background: '#e24b4a', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{d.count > 99 ? '99+' : d.count}</span>}
       </button>
       {open && (

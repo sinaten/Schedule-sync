@@ -4,6 +4,7 @@ import AiGlobal from './AiGlobal';
 import MobileShell from './MobileShell';
 import IdScanner from './IdScanner';
 import GuidePanel from './GuidePanel';
+import AlertBell from './AlertBell';
 export const metadata = {
   title: 'Schedule Sync',
   robots: { index: false, follow: false },
@@ -24,7 +25,7 @@ export default async function Layout({ children }) {
           <nav className="deskbar" style={bar}>
             <a href="/" style={link}>Jobs</a>
             {isAdmin(u) && <a href="/admin" style={link}>Admin</a>}
-            <span style={{ marginLeft: 'auto', opacity: 0.8 }}>{u.name} · {u.role}</span>
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 14 }}><AlertBell dark /><span style={{ opacity: 0.8 }}>{u.name} · {u.role}</span></span>
             <a href="/api/logout" style={link}>Sign out</a>
           </nav>
         )}
