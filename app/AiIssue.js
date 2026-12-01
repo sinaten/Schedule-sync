@@ -26,8 +26,10 @@ export default function AiIssue({ job }) {
     const c = (e) => { if (e.detail) setEl(String(e.detail)); setTimeout(() => { try { const sh = document.querySelector('.v3-wrap.with-sheet .v3-sheet'); if (sh) sh.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (x) { /* ignore */ } }, 500); };
     const f = (e) => { const d = e.detail || {}; if (typeof d.text === 'string') setText(d.text); if (d.priority === 'critical' || d.priority === 'noncritical') setPr(d.priority); if (d.element) setEl(String(d.element)); setMsg(''); setMade(''); };
     const sv = (e) => { const cb = e.detail && e.detail.cb; saveRef.current(false).then((x) => { if (cb) cb(x); }); };
+    const msg = (e) => { if (e.origin !== location.origin) return; const t = e.data && e.data.ssCopied; if (t) { try { window.__ssLastCopy = String(t); } catch (x) { /* ignore */ } c({ detail: String(t) }); } };
+    window.addEventListener('message', msg);
     window.addEventListener('ss-copied', c); window.addEventListener('ss-ai-fill', f); window.addEventListener('ss-ai-save', sv);
-    return () => { window.removeEventListener('ss-copied', c); window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-ai-save', sv); };
+    return () => { window.removeEventListener('message', msg); window.removeEventListener('ss-copied', c); window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-ai-save', sv); };
   }, []);
   const saveRef = useRef(async () => ({ ok: false }));
   const ok = text.trim().length > 0 && !busy;

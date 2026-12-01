@@ -202,3 +202,8 @@ body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer
 @media not all and (pointer:coarse) and (max-width:1024px){
   body:not([data-ms-job]) main{padding-left:116px}
 }
+
+/* the Inspection page shown inside the AI tab (a frame): no bars, no side gap, no Sina */
+body[data-embed="1"] .deskbar,body[data-embed="1"] .ms-top,body[data-embed="1"] .ms-tabs-wrap,body[data-embed="1"] .ms-bot,body[data-embed="1"] .sina-wrap,body[data-embed="1"] .ms-ai{display:none!important}
+body[data-embed="1"]{padding-bottom:0!important}
+body[data-embed="1"][data-ms-job] main{width:100%!important;max-width:none!important;margin:0!important}

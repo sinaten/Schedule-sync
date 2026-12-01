@@ -13,6 +13,8 @@ function initials(n) {
 // Remembers where the person was while the browser stays open (localStorage): the tab of a job, the last job page (for the way back from Admin) and the scroll place of a page.
 const ss = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+const emb = () => { try { return window.self !== window.top; } catch (e) { return true; } }; // the AI tab shows the Inspection page inside a frame: that copy never saves the tab or shows its own bars
+
 export default function MobileShell({ name, role, admin }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('follow');
@@ -23,7 +25,8 @@ export default function MobileShell({ name, role, admin }) {
   useEffect(() => { const f = () => setTab('ai'); window.addEventListener('ss-ai-fill', f); const g = (e) => { const t = e && e.detail; if (t === 'issues' || t === 'follow' || t === 'ai') setTab(t); }; window.addEventListener('ss-set-tab', g); return () => { window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-set-tab', g); }; }, []);
   const [job, setJob] = useState('');
   // the page below the tabs follows the choice: Issues shows the normal job page (model), Follow-up is empty for now and is the default
-  useEffect(() => { if (job) ss.set('ms-tab:' + job, tab); }, [tab, job]);
+  useEffect(() => { if (job && !emb()) ss.set('ms-tab:' + job, tab); }, [tab, job]);
+  useEffect(() => { if (emb()) document.body.setAttribute('data-embed', '1'); }, []);
   useEffect(() => {
     if (job) document.body.setAttribute('data-ms-tab', tab); else document.body.removeAttribute('data-ms-tab');
     // the model viewer cannot size itself while its page is hidden: tell it to re-measure when the tab changes
@@ -47,10 +50,10 @@ export default function MobileShell({ name, role, admin }) {
     if (m) {
       const j = decodeURIComponent(m[1]);
       setJob(j);
-      const saved = ss.get('ms-tab:' + j);
+      const saved = emb() ? 'issues' : ss.get('ms-tab:' + j);
       if (saved === 'issues' || saved === 'follow' || saved === 'ai') setTab(saved);
       else if (!window.matchMedia('(pointer:coarse) and (max-width:1024px)').matches) setTab('issues'); // on a laptop the model page (Issues) is the one shown first
-      ss.set('ms-last', location.pathname + location.search); // where "back" from Admin must return to
+      if (!emb()) ss.set('ms-last', location.pathname + location.search); // where "back" from Admin must return to
     }
   }, []);
   useEffect(() => {
@@ -154,7 +157,7 @@ export default function MobileShell({ name, role, admin }) {
       </div></div>)}
       <div className="ms-spacer" />
       {job && <FollowUp job={job} />}
-      {job && <div className="ms-ai">{tab === 'ai' && slotOn && <ModelSlot element="" sheet style={{ height: 'auto', overflow: 'visible' }} />}<AiIssue job={job} /></div>}
+      {job && <div className="ms-ai">{tab === 'ai' && !emb() && <iframe title="Inspection model and parameters" src={'/j/' + encodeURIComponent(job)} style={{ display: 'block', width: '100%', height: 'calc(100vh - 150px)', minHeight: 520, border: 0, background: '#fff' }} />}<AiIssue job={job} /></div>}
       <nav className={'ms-bot' + (job ? ' ms-job' : '')} aria-label="Quick actions">
         <button type="button" className="ms-sm" aria-label="Refresh this page from the website" onClick={() => location.reload()} style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', opacity: job ? 1 : 0.4 }}>
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={siteOk === false ? '#d64545' : '#2e9e5b'} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g><path d="M1.66 8.24A11.0 11.0 0 0 1 21.01 5.69" /><path d="M21.27 2.70L21.01 5.69L18.11 4.91" /><path d="M22.34 15.76A11.0 11.0 0 0 1 2.99 18.31" /><path d="M2.73 21.30L2.99 18.31L5.89 19.09" /></g><path d="M6.4 11.8L12 6.2l5.6 5.6M7.8 11v6.6h8.4V11" /></svg>
