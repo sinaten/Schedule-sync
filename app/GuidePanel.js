@@ -218,6 +218,51 @@ export default function GuidePanel() {
     const d = R.current.draft; if (!d) return;
     try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: d.text || '', priority: d.priority || 'noncritical', element: d.element || '' } })); } catch (e) { /* ignore */ }
   };
+  const jobOf = () => { const m = /^\/j\/([^/]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]) : ''; };
+  const markSaved = (el) => setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true, savedEl: el || '' } } : z)); });
+  const verifyIssue = async (job, el, text) => {
+    try { const x = await fetch('/api/issue?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(el), { cache: 'no-store' }).then((q) => q.json()); return !!(x && x.issue && String(x.issue.description || '').trim() === String(text || '').trim()); } catch (e) { return false; }
+  };
+  const directSave = async (job, d) => {
+    const J = { 'content-type': 'application/json' };
+    try {
+      const tk = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, action: 'reserve' }) }).then((q) => q.json()).catch(() => ({}));
+      const pr = d.priority === 'critical' ? 'critical' : 'noncritical';
+      let id = '';
+      if (/^\d+$/.test(String(d.element || ''))) {
+        const q = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: d.element, description: d.text, draft: true, token: tk.no }) });
+        if (!q.ok) return { ok: false, error: 'The site refused the save' };
+        id = String(d.element);
+      } else {
+        const q = await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, action: 'create', description: d.text, priority: pr, draft: true, token: tk.no }) });
+        const j = await q.json().catch(() => ({}));
+        if (!q.ok || !j.element) return { ok: false, error: 'The site refused the save' };
+        id = j.element;
+      }
+      await fetch('/api/issue', { method: 'POST', headers: J, body: JSON.stringify({ job, element: id, action: 'priority', priority: pr }) }).catch(() => {});
+      return { ok: true, element: id };
+    } catch (e) { return { ok: false, error: 'No connection' }; }
+  };
+  const managerSave = async (job, d) => {
+    for (let k = 0; k < 2; k++) {
+      R.current.draft = d; toCard();
+      await new Promise((ok) => setTimeout(ok, 150));
+      const x = await new Promise((resolve) => {
+        const t = setTimeout(() => resolve(null), 9000);
+        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (y) => { clearTimeout(t); resolve(y); } } })); } catch (e) { clearTimeout(t); resolve(null); }
+      });
+      if (x && x.ok && x.element) {
+        // the card says it saved: check it on the site (twice); never save again, that would make a second issue
+        let seen = await verifyIssue(job, x.element, d.text);
+        if (!seen) { await new Promise((ok) => setTimeout(ok, 900)); seen = await verifyIssue(job, x.element, d.text); }
+        window.dispatchEvent(new CustomEvent('ss-issues-changed'));
+        return { ok: true, element: x.element, by: 'card', checked: seen };
+      }
+    }
+    const y = await directSave(job, d);
+    if (y.ok && (await verifyIssue(job, y.element, d.text))) { window.dispatchEvent(new CustomEvent('ss-issues-changed')); return { ok: true, element: y.element, by: 'manager' }; }
+    return { ok: false, error: (y && y.error) || 'It could not be saved after 3 tries' };
+  };
   // The "manager" (plain code, it never talks): works out which of the 8 issue steps are done, so a new voice session continues instead of starting again.
   const STEPS = ['project', 'element in the 3D model', 'card number and status', 'Critical or Non-critical', 'who writes the text', 'questions and the professional text', 'confirmation', 'saved'];
   const stepNo = (d) => { if (!d) return 0; if (d.saved) return 8; if (!d.element) return 2; if (!d.priority) return 4; if (!d.text) return 5; return 7; };
@@ -247,15 +292,18 @@ export default function GuidePanel() {
       showDraft();
       return { ok: true, card_no: r.draft.no, status: r.draft.status, priority: r.draft.priority || 'not set yet', element: r.draft.element || 'not set yet', text_set: !!r.draft.text };
     }
-    if (name === 'save_issue') {
-      const dr = r.draft;
-      if (!dr || !dr.text) return { ok: false, error: 'The draft has no text yet' };
-      toCard();
-      await new Promise((ok) => setTimeout(ok, 120));
-      return new Promise((resolve) => {
-        const t = setTimeout(() => resolve({ ok: false, error: 'No answer from the card' }), 9000);
-        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); if (x && x.ok) { r.draft = null; setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true } } : z)); }); } else setErr((x && x.error) || 'Could not save'); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
-      });
+    if (name === 'save_issue' || name === 'manager_register') {
+      // The manager (code) watches the final save. If the card cannot save it, or the person says it did not get registered, the manager registers it itself and checks it is really there.
+      const last = [...r.msgs].reverse().find((m) => m.draft);
+      let d = r.draft || (last && last.draft) || null;
+      if (!d || !d.text) return { ok: false, error: 'The draft has no text yet' };
+      const job = jobOf();
+      if (!job) return { ok: false, error: 'Open the project first' };
+      if (d.saved && d.savedEl && (await verifyIssue(job, d.savedEl, d.text))) return { ok: true, element: d.savedEl, note: 'Already saved and checked. Tick Registered at the top of the card to send it to Inspection.' };
+      const x = await managerSave(job, d);
+      if (x.ok) { r.draft = null; markSaved(x.element); return { ok: true, element: x.element, by: x.by, note: 'Saved and checked. Tick Registered at the top of the card to send it to Inspection.' }; }
+      setErr(x.error || 'Could not save');
+      return x;
     }
     const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
     try {
