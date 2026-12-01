@@ -208,3 +208,8 @@ body[data-ms-tab="ai"]{display:flex;flex-direction:column}
 body[data-ms-tab="ai"] > main{order:3}
 body[data-ms-tab="ai"] > .ms-ai{order:5}
 body[data-ms-tab="ai"] > main > :not(.v3-wrap){display:none!important}
+
+/* AI tab: the model section is as wide as the page; with no part touched, Source and Issue stay folded */
+body[data-ms-tab="ai"] > main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:6px 12px 0}
+body[data-ms-tab="ai"] .v3-sheet[data-sel="0"] .v3-bbody{display:none}
+@media not all and (pointer:coarse) and (max-width:1024px){body[data-ms-tab="ai"] > main{padding-left:112px}}

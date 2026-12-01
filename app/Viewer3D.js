@@ -785,12 +785,12 @@ export default function Viewer3D({ job = '', kiosk = null }) {
                 {title}{pp.id && <span style={{ marginLeft: 14, fontWeight: 500, fontSize: 12.5, color: '#8a8576' }}>{pp.id}</span>}
                 <span style={{ marginLeft: 'auto', color: '#8a8576', fontSize: 12, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>{'▾'}</span>
               </button>
-              {open && <div style={{ borderTop: '1px solid #efece3' }}>{body}</div>}
+              {open && <div className="v3-bbody" style={{ borderTop: '1px solid #efece3' }}>{body}</div>}
             </div>
           );
           const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 14px', fontSize: 12.5, borderBottom: '1px solid #f4f2ea' };
           return (
-            <div className="v3-sheet" style={{ background: '#fff', borderRadius: '22px 22px 0 0', boxShadow: '0 -8px 24px rgba(20,20,19,.12)', padding: '6px 0 12px', maxHeight: 380, overflow: 'auto', maxWidth: 520, margin: '0 auto', fontSize: 13, color: '#141413' }}>
+            <div className="v3-sheet" data-sel={pp.id ? '1' : '0'} style={{ background: '#fff', borderRadius: '22px 22px 0 0', boxShadow: '0 -8px 24px rgba(20,20,19,.12)', padding: '6px 0 12px', maxHeight: 380, overflow: 'auto', maxWidth: 520, margin: '0 auto', fontSize: 13, color: '#141413' }}>
               <div style={{ width: 38, height: 4, borderRadius: 4, background: '#d9d5c8', margin: '4px auto 8px' }} />
               <div style={{ padding: '2px 16px 10px', fontWeight: 700, fontSize: 14 }}>{pp.id ? <>{'Element '}{linkNums(pp.id, 'ttl', true)}</> : 'No element selected'}</div>
               {pp.id && pp.tables.length === 0 && <p style={{ margin: 0, padding: '4px 16px 10px', color: '#8a8576' }}>No schedule row for this part.</p>}
