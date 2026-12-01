@@ -1,4 +1,4 @@
-import { currentUser, canJob, canEdit } from '../../../lib/user';
+import { currentUser, canJob } from '../../../lib/user';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
 import { mailDb, getCc, ccFor, cleanEmails, agentPrompt, claude, sendMail } from '../../../lib/mail';
@@ -12,7 +12,7 @@ async function card(job, element) {
   const lab = (await issueLabeler(sql))(job)(i.no);
   return { sql, i, label: lab };
 }
-// GET: emails linked to one card (sent and received). POST: action draft | check | send. Sending needs an editor and happens only on this call.
+// GET: emails linked to one card (sent and received). POST: action draft | check | send. Anyone who can open the project may send; it happens only on this call.
 export async function GET(req) {
   const u = await currentUser();
   const q = new URL(req.url).searchParams, job = q.get('job') || '', element = q.get('element') || '';
@@ -48,7 +48,6 @@ export async function POST(req) {
     return Response.json({ ok: !probs.length, problems: probs, tidy: t.trim().slice(0, 6000) });
   }
   if (b.action === 'send') {
-    if (!canEdit(u)) return no('Editors only');
     if (!to.length || !body.trim()) return no('Add a To address and some text', 400);
     const [n] = await sql`select count(*)::int c from issue_mails where dir = 'out' and by_user = ${u.name || ''} and created_at > now() - interval '1 hour'`;
     if (n.c >= 20) return no('Too many emails this hour', 429);
