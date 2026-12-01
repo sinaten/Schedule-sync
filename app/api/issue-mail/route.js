@@ -51,7 +51,7 @@ export async function POST(req) {
     const when = new Date(m.created_at).toUTCString();
     const text = (fresh(m.body || m.summary) || String(m.body || m.summary || '')).split('\n').slice(0, 40).map((x) => '> ' + x).join('\n');
     const who = m.dir === 'in' ? m.from_addr : (m.by_user || 'Schedule Sync');
-    const intro = b.mode === 'forward' ? '\n\n---------- Forwarded message ----------\nFrom: ' + who + '\nDate: ' + when + '\nSubject: ' + (m.subject || '') + '\n\n' + (fresh(m.body || m.summary) || String(m.body || m.summary || '')).slice(0, 3000) : '\n\nOn ' + when + ', ' + who + ' wrote:\n' + text;
+    const intro = b.mode === 'forward' ? '\n\n---------- Forwarded message ----------\nFrom: ' + who + '\nDate: ' + when + '\nSubject: ' + (m.subject || '') + '\n\n' + (fresh(m.body || m.summary) || String(m.body || m.summary || '')).slice(0, 3000) : '';
     return Response.json({ label: c.label, cc: ccl, to, subject, body: intro });
   }
   if (b.action === 'draft') {
