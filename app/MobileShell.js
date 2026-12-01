@@ -1,4 +1,5 @@
 'use client';
+import AlertBell from './AlertBell';
 import { useEffect, useState } from 'react';
 import FollowUp from './FollowUp';
 import AiIssue from './AiIssue';
@@ -128,6 +129,7 @@ export default function MobileShell({ name, role, admin }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141413" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <div className="ms-right">
+          <AlertBell />
           <a className="ms-btn" href="/" aria-label="Home">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#141413" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7" /><path d="M6 10v9h12v-9" /></svg>
           </a>

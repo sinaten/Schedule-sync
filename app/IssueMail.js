@@ -19,6 +19,9 @@ export default function IssueMail({ job, element }) {
   const post = (o) => fetch('/api/issue-mail', { method: 'POST', headers: J, body: JSON.stringify({ job, element, ...o }) }).then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) }));
   const load = () => fetch('/api/issue-mail?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setMails(j.mails || []); }).catch(() => {});
   useEffect(() => { load(); }, [job, element]);
+  const newIn = mails.filter((m) => m.dir === 'in' && !m.seen).length;
+  const warn = mails.some((m) => m.dir === 'in' && m.alert);
+  useEffect(() => { if (mails.some((m) => m.dir === 'in')) { fetch('/api/mail-alerts', { method: 'POST', headers: J, body: JSON.stringify({ job, element }) }).then(() => window.dispatchEvent(new CustomEvent('ss-mail-read'))).catch(() => {}); } }, [mails.length]);
   async function start() {
     setOpen(true); setMsg(''); setChk(null);
     const r = await post({ action: 'draft' });
@@ -42,6 +45,7 @@ export default function IssueMail({ job, element }) {
   const fmt = (t) => { try { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
   return (
     <div style={{ marginTop: 12 }}>
+      {mails.length > 0 && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '3px 10px', borderRadius: 12, marginBottom: 8, background: warn ? '#fff3e6' : '#f1efe8', color: warn ? '#b45309' : '#5f5e5a', border: '1px solid ' + (warn ? '#e8710a' : '#e0dccf') }}>{warn ? '\u26a0\ufe0f ' : '\u2709\ufe0f '}{mails.length} {mails.length === 1 ? 'email' : 'emails'}{newIn ? ' \u00b7 ' + newIn + ' new' : ''}{warn ? ' \u00b7 warning' : ''}</div>}
       {mails.map((m) => (
         <div key={m.id} style={{ border: '1px solid ' + (m.alert ? '#e8710a' : '#e7e3d8'), background: m.alert ? '#fff3e6' : '#fff', borderRadius: 10, padding: '8px 11px', marginBottom: 6, fontSize: 13.5 }}>
           <div style={{ fontSize: 12, color: '#6b6757' }}>{m.alert ? '⚠️ ' : ''}{m.dir === 'in' ? 'From ' + m.from_addr : 'Sent by ' + (m.by_user || '') + ' to ' + m.to_addr} {'·'} {fmt(m.created_at)}</div>

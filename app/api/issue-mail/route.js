@@ -18,7 +18,11 @@ export async function GET(req) {
   const q = new URL(req.url).searchParams, job = q.get('job') || '', element = q.get('element') || '';
   if (!u || !job || !canJob(u, job)) return no();
   const sql = await mailDb();
-  const rows = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, alert, by_user, created_at from issue_mails where job = ${job} and element_id = ${element} order by created_at desc limit 30`;
+  let rows = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, alert, by_user, created_at from issue_mails where job = ${job} and element_id = ${element} order by created_at desc limit 30`;
+  try {
+    const seen = new Set((await sql`select mail_id from mail_reads where username = ${u.name || ''}`).map((r) => r.mail_id));
+    rows = rows.map((r) => ({ ...r, seen: seen.has(r.id) }));
+  } catch (e) { rows = rows.map((r) => ({ ...r, seen: true })); }
   return Response.json({ mails: rows });
 }
 export async function POST(req) {
