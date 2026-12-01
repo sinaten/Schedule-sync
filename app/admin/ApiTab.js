@@ -21,6 +21,11 @@ export default function ApiTab() {
   const [jobs, setJobs] = useState([]);
   const [job, setJob] = useState('');
   const [wx, setWx] = useState('');
+  const [ml, setMl] = useState(null);
+  async function testMail() {
+    setMl({ busy: true });
+    try { setMl(await (await fetch('/api/admin/mail-test', { cache: 'no-store' })).json()); } catch { setMl({ ok: false, error: 'No answer' }); }
+  }
   useEffect(() => {
     fetch('/api/admin/api-status', { cache: 'no-store' }).then((r) => r.json()).then(setSt).catch(() => setSt({}));
     fetch('/api/admin/jobs', { cache: 'no-store' }).then((r) => r.json()).then((j) => { const l = (j.jobs || []).map((x) => x.job); setJobs(l); if (l[0]) setJob(l[0]); }).catch(() => {});
@@ -50,6 +55,16 @@ export default function ApiTab() {
           </span>
         </div>
         {wx && <div style={{ fontSize: 13, color: wx.startsWith('Failed') ? '#c0392b' : '#1f6b3a', marginTop: 4 }}>{wx}</div>}
+      </Sec>
+      <Sec title="Site email (Gmail)" tag={pill(!!s.mail, 'set', 'not set')} note="read only">
+        <div style={row}><span style={{ color: '#5d6f77' }}>Mailbox login (in Vercel)</span>{pill(!!s.mail, 'set', 'missing')}</div>
+        <div style={row}><span style={{ color: '#5d6f77' }}>What it does</span><span>reads only, never sends or deletes</span></div>
+        <div style={{ ...row, borderBottom: 0 }}><span style={{ color: '#5d6f77' }}>Test the connection</span><button type="button" style={btn} onClick={testMail}>Test</button></div>
+        {ml && ml.busy && <div style={{ fontSize: 13, marginTop: 4 }}>Checking…</div>}
+        {ml && !ml.busy && (ml.ok
+          ? <div style={{ fontSize: 13, color: '#1f6b3a', marginTop: 4 }}>Connected to {ml.user}. Inbox: {ml.total} emails.{(ml.latest || []).map((m, i) => <div key={i} style={{ color: '#5d6f77' }}>{m.from} — {m.subject}</div>)}</div>
+          : <div style={{ fontSize: 13, color: '#c0392b', marginTop: 4 }}>Failed: {ml.error}</div>)}
+        <p style={{ fontSize: 12.5, color: '#8a979d', margin: '8px 0 0' }}>Set MAIL_USER and MAIL_APP_PASSWORD in Vercel. Never typed here.</p>
       </Sec>
       <Sec title="Outlook" tag={pill(false, '', 'not connected')} note="planned: read only">
         <div style={row}><span style={{ color: '#5d6f77' }}>Mailbox</span><span>not connected yet</span></div>
