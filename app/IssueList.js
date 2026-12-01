@@ -4,6 +4,7 @@ import { TOKEN, camToEdit, camFromEdit } from '../lib/camviews';
 import CamIcon from './CamIcon';
 import { goPart, linkNums, useModelIds } from './ElemLinks';
 import IssuePanel from './IssuePanel';
+import IssueMail from './IssueMail';
 import WeatherStrip from './WeatherStrip';
 import OrderChips from './OrderChips';
 import ModelSlot from './ModelSlot';
@@ -181,6 +182,9 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
 
 // All issues of the job: card number, status, text with clickable element numbers, who and when, counts.
 export default function IssueList({ job }) {
+  const [mailFor, setMailFor] = useState(null);
+  const [mailN, setMailN] = useState({});
+  useEffect(() => { const l = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; const m = {}; for (const it of j.items || []) { if (it.job === job) m[it.element] = (m[it.element] || 0) + 1; } setMailN(m); }).catch(() => {}); l(); window.addEventListener('ss-mail-read', l); return () => window.removeEventListener('ss-mail-read', l); }, [job]);
   const [rows, setRows] = useState(null);
   const [who, setWho] = useState({ me: '', can: false });
   const [cvs, setCvs] = useState([]);
@@ -299,10 +303,15 @@ export default function IssueList({ job }) {
                     <StatusChip st={r.status} onPick={(k) => setStatus(r, k)} locked={!can} />
                     <PriorityTag pr={r.priority} />
                     <span style={{ flex: 1 }} />
+                    <button type="button" aria-label="Email about this issue" title="Email about this issue" onClick={() => setMailFor(mailFor === r.element_id ? null : r.element_id)} style={{ position: 'relative', border: '1px solid ' + (mailFor === r.element_id ? '#3b82f6' : '#d9d5c8'), background: mailFor === r.element_id ? '#eaf2ff' : '#fff', borderRadius: 12, width: 30, height: 26, padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b4a52" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+                      {mailN[r.element_id] > 0 && <span style={{ position: 'absolute', top: -6, right: -6, minWidth: 15, height: 15, borderRadius: 8, background: '#e24b4a', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{mailN[r.element_id]}</span>}
+                    </button>
                     <button type="button" disabled={!can} title={can ? 'Edit this issue' : 'Only the author, an editor or a manager can edit'} onClick={() => setEd(mine ? null : { element_id: r.element_id, text: r.description || '', pr: r.priority || 'noncritical' })} style={{ border: '1px solid ' + (can ? '#e8710a' : '#d9d5c8'), background: '#fff', color: can ? '#e8710a' : '#b0ab9a', borderRadius: 12, padding: '3px 12px', font: 'inherit', fontSize: 12.5, fontWeight: 600, cursor: can ? 'pointer' : 'not-allowed' }}>Edit</button>
                     {/^\d+$/.test(r.element_id) && <button type="button" onClick={(e) => goPart(r.element_id, e.currentTarget)} style={{ border: 0, background: 'none', font: 'inherit', fontSize: 12.5, color: '#6b675c', cursor: 'pointer' }}>{'▣'} Go to 3D</button>}
                     <FullBtn on={full === r.element_id} toggle={() => setFull(full === r.element_id ? null : r.element_id)} />
                   </div>
+                  {mailFor === r.element_id && <div style={{ padding: '8px 12px 10px', background: '#f7f5ef', borderBottom: '1px solid #efece3' }}><IssueMail job={job} element={r.element_id} autoStart /></div>}
                   <div style={SWAP ? fsBody(full === r.element_id, wide) : bodyBox(full === r.element_id, wide)}>
                   <div style={SWAP ? fsTop(full === r.element_id, wide) : { display: 'contents' }}>
                   <div style={{ ...(SWAP ? fsHalf(full === r.element_id, wide, 'issue') : halfStyle(full === r.element_id, wide, 'issue')), background: '#fbeedb', borderTop: '3px solid #e8710a' }}>

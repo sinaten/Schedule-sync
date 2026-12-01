@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 const J = { 'content-type': 'application/json' };
 const inp = { width: '100%', boxSizing: 'border-box', border: '1px solid #e0dccf', borderRadius: 8, padding: '6px 8px', font: 'inherit', fontSize: 14, background: '#fff' };
 const bt = { border: '1px solid #d9d5c8', background: '#fff', borderRadius: 16, padding: '6px 13px', font: 'inherit', fontSize: 13.5, cursor: 'pointer' };
-export default function IssueMail({ job, element }) {
+export default function IssueMail({ job, element, autoStart }) {
   const [open, setOpen] = useState(false);
   const [d, setD] = useState(null);
   const [to, setTo] = useState('');
@@ -19,6 +19,7 @@ export default function IssueMail({ job, element }) {
   const post = (o) => fetch('/api/issue-mail', { method: 'POST', headers: J, body: JSON.stringify({ job, element, ...o }) }).then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) }));
   const load = () => fetch('/api/issue-mail?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setMails(j.mails || []); }).catch(() => {});
   useEffect(() => { load(); }, [job, element]);
+  useEffect(() => { if (autoStart) start(); }, []);
   const newIn = mails.filter((m) => m.dir === 'in' && !m.seen).length;
   const warn = mails.some((m) => m.dir === 'in' && m.alert);
   useEffect(() => { if (mails.some((m) => m.dir === 'in')) { fetch('/api/mail-alerts', { method: 'POST', headers: J, body: JSON.stringify({ job, element }) }).then(() => window.dispatchEvent(new CustomEvent('ss-mail-read'))).catch(() => {}); } }, [mails.length]);
