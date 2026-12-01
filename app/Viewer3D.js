@@ -517,7 +517,7 @@ export default function Viewer3D({ job = '', kiosk = null }) {
     try { await navigator.clipboard.writeText(t); } catch (e) {
       try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); } catch (x) {}
     }
-    try { window.__ssLastCopy = t; window.dispatchEvent(new CustomEvent('ss-copied', { detail: t })); if (window.parent && window.parent !== window) window.parent.postMessage({ ssCopied: String(t) }, location.origin); } catch (e) { /* ignore */ }
+    try { window.__ssLastCopy = t; window.dispatchEvent(new CustomEvent('ss-copied', { detail: t })); } catch (e) { /* ignore */ }
     setCopied(true); setTimeout(() => setCopied(false), 1600);
   };
   const [kmode, setKmode] = useState('issue');
