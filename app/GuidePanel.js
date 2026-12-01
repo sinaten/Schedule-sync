@@ -218,6 +218,24 @@ export default function GuidePanel() {
     const d = R.current.draft; if (!d) return;
     try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: d.text || '', priority: d.priority || 'noncritical', element: d.element || '' } })); } catch (e) { /* ignore */ }
   };
+  // The "manager" (plain code, it never talks): works out which of the 8 issue steps are done, so a new voice session continues instead of starting again.
+  const STEPS = ['project', 'element in the 3D model', 'card number and status', 'Critical or Non-critical', 'who writes the text', 'questions and the professional text', 'confirmation', 'saved'];
+  const stepNo = (d) => { if (!d) return 0; if (d.saved) return 8; if (!d.element) return 2; if (!d.priority) return 4; if (!d.text) return 5; return 7; };
+  const resumeBrief = () => {
+    const r = R.current;
+    const last = [...r.msgs].reverse().find((m) => m.draft);
+    if (!r.draft && last && last.draft && !last.draft.saved) r.draft = { ...last.draft };
+    const d = r.draft || (last && last.draft) || null;
+    const el = (d && d.element) || String(window.__ssLastCopy || '');
+    const n = d ? stepNo(d) : (el ? 3 : 0);
+    const talk = r.msgs.filter((m) => !m.draft && m.content).slice(-8).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 220)).join('\n');
+    let t = 'RESUME. This voice session started again in the middle of a conversation. Do NOT introduce yourself and do NOT repeat earlier steps.\n';
+    if (n === 0) t += 'No issue is in progress. Continue the talk below.';
+    else if (n === 8) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
+    else t += 'Issue flow steps: 1 project, 2 element, 3 card number and status, 4 Critical or Non-critical, 5 who writes the text, 6 questions and the professional text, 7 confirmation, 8 saved.\nDone so far: ' + (n > 1 ? 'steps 1 to ' + (n - 1) : 'none') + '. Card ' + ((d && d.no) || 'not made yet') + ', element ' + (el || 'not set') + ', priority ' + ((d && d.priority) || 'not set') + ', text ' + ((d && d.text) ? '"' + d.text.slice(0, 400) + '"' : 'not written') + '.\nContinue from step ' + n + ' (' + STEPS[n - 1] + ').' + (n === 7 ? ' Read the text back in one sentence and ask if you may register it.' : '');
+    if (talk) t += '\nRecent conversation:\n' + talk;
+    return { text: t, n };
+  };
   const rtTool = async (name, args) => {
     const r = R.current;
     if (name === 'fill_card') {
@@ -236,7 +254,7 @@ export default function GuidePanel() {
       await new Promise((ok) => setTimeout(ok, 120));
       return new Promise((resolve) => {
         const t = setTimeout(() => resolve({ ok: false, error: 'No answer from the card' }), 9000);
-        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); if (x && x.ok) { r.draft = null; } else setErr((x && x.error) || 'Could not save'); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
+        try { window.dispatchEvent(new CustomEvent('ss-ai-save', { detail: { cb: (x) => { clearTimeout(t); if (x && x.ok) { r.draft = null; setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true } } : z)); }); } else setErr((x && x.error) || 'Could not save'); resolve(x); } } })); } catch (e) { clearTimeout(t); resolve({ ok: false, error: 'Could not save' }); }
       });
     }
     const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
@@ -261,7 +279,7 @@ export default function GuidePanel() {
     stm.getTracks().forEach((t) => pc.addTrack(t, stm));
     const dc = pc.createDataChannel('oai-events');
     r.rt = { pc, dc, stm, au };
-    dc.onopen = () => { if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
+    dc.onopen = () => { if (R.current.msgs.length) { try { const b = resumeBrief(); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
@@ -369,6 +387,7 @@ export default function GuidePanel() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                 <b style={{ fontSize: 14 }}>{m.draft.no || 'ISS-new'}</b>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c0392b' }}>{(m.draft.status || 'Open').toUpperCase()}</span>
+                <span style={{ fontSize: 11, color: '#8a8576' }}>{m.draft.saved ? 'Saved' : 'Step ' + stepNo(m.draft) + ' of 8'}</span>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: m.draft.priority === 'critical' ? '#fff' : '#141413', background: m.draft.priority === 'critical' ? '#c0392b' : m.draft.priority ? '#e0b422' : '#eee', borderRadius: 10, padding: '2px 9px' }}>{m.draft.priority === 'critical' ? 'CRITICAL' : m.draft.priority ? 'NON-CRITICAL' : 'importance: asking'}</span>
               </div>
               <div style={{ fontSize: 13, marginBottom: 4 }}><span style={{ color: '#8a877b' }}>Element </span>{m.draft.element || <i style={{ color: '#8a877b' }}>not set yet (tap the part, then Copy)</i>}</div>
