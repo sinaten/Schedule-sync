@@ -23,11 +23,11 @@ export default function IssueMail({ job, element, autoStart }) {
   const newIn = mails.filter((m) => m.dir === 'in' && !m.seen).length;
   const warn = mails.some((m) => m.dir === 'in' && m.alert);
   useEffect(() => { if (mails.some((m) => m.dir === 'in')) { fetch('/api/mail-alerts', { method: 'POST', headers: J, body: JSON.stringify({ job, element }) }).then(() => window.dispatchEvent(new CustomEvent('ss-mail-read'))).catch(() => {}); } }, [mails.length]);
-  async function start() {
-    setOpen(true); setMsg(''); setChk(null);
-    const r = await post({ action: 'draft' });
+  async function start(o) {
+    setOpen(true); setMsg(''); setChk(null); setD(null);
+    const r = await post({ action: 'draft', ...(o && o.mode ? o : {}) });
     if (!r.ok) { setMsg(r.j.error || 'Could not make the draft'); return; }
-    setD(r.j); setCc((r.j.cc || []).join(', ')); setSub(r.j.subject); setBody(r.j.body);
+    setD(r.j); setTo((r.j.to || []).join(', ')); setCc((r.j.cc || []).join(', ')); setSub(r.j.subject); setBody(r.j.body);
   }
   async function check() {
     setBusy(true); setMsg('');
@@ -51,10 +51,13 @@ export default function IssueMail({ job, element, autoStart }) {
         <div key={m.id} style={{ border: '1px solid ' + (m.alert ? '#e8710a' : '#e7e3d8'), background: m.alert ? '#fff3e6' : '#fff', borderRadius: 10, padding: '8px 11px', marginBottom: 6, fontSize: 13.5 }}>
           <div style={{ fontSize: 12, color: '#6b6757' }}>{m.alert ? '⚠️ ' : ''}{m.dir === 'in' ? 'From ' + m.from_addr : 'Sent by ' + (m.by_user || '') + ' to ' + m.to_addr} {'·'} {fmt(m.created_at)}</div>
           <div style={{ marginTop: 2 }}>{m.summary}</div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+            {[['reply', 'Reply', '\u21a9'], ['replyall', 'Reply all', '\u21a9\u21a9'], ['forward', 'Forward', '\u21aa']].map(([k, t, ic]) => <button key={k} type="button" onClick={() => start({ mode: k, mailId: m.id })} style={{ ...bt, padding: '3px 10px', fontSize: 12.5 }}>{ic} {t}</button>)}
+          </div>
         </div>
       ))}
       {msg && !open && <div style={{ fontSize: 13.5, color: msg === 'Sent.' ? '#1f6b3a' : '#c0392b', marginBottom: 6 }}>{msg}</div>}
-      {!open && <button type="button" onClick={start} style={{ ...bt, width: '100%', padding: '10px 0', fontSize: 14.5 }}>{'✉️'} Email about this card</button>}
+      {!open && <button type="button" onClick={() => start()} style={{ ...bt, width: '100%', padding: '10px 0', fontSize: 14.5 }}>{'✉️'} Email about this card</button>}
       {open && (
         <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', padding: 12 }}>
           {!d && <div style={{ fontSize: 13.5 }}>{msg || 'Making the draft…'}</div>}

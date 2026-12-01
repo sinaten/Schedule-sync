@@ -34,6 +34,26 @@ export async function POST(req) {
   if (!c) return no('Issue not found', 404);
   const sql = await mailDb();
   const cc = ccFor(await getCc(sql), job);
+  if (b.action === 'draft' && b.mailId && ['reply', 'replyall', 'forward'].includes(b.mode)) {
+    const [m] = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, body, created_at from issue_mails where id = ${Number(b.mailId) || 0} and job = ${job} and element_id = ${element}`;
+    if (!m) return no('Email not found', 404);
+    const me = String(process.env.MAIL_USER || '').toLowerCase();
+    const strip = (l) => cleanEmails(l, 30).filter((x) => x !== me);
+    const uniq = (l) => [...new Set(l)];
+    const orig = m.dir === 'in' ? strip([m.from_addr]) : strip(m.to_addr);
+    const pcc = cc;
+    let to = [], ccl = [];
+    if (b.mode === 'reply') { to = orig; ccl = []; }
+    else if (b.mode === 'replyall') { to = uniq([...orig, ...(m.dir === 'in' ? strip(m.to_addr) : [])]); ccl = uniq([...strip(m.cc), ...pcc]).filter((x) => !to.includes(x)); }
+    else { to = []; ccl = pcc; }
+    const base = String(m.subject || '').replace(/^\s*((re|fwd?|fw)\s*:\s*)+/i, '').trim() || '[' + c.label + ']';
+    const subject = (b.mode === 'forward' ? 'Fwd: ' : 'Re: ') + (base.toLowerCase().includes(c.label.toLowerCase()) ? base : '[' + c.label + '] ' + base);
+    const when = new Date(m.created_at).toUTCString();
+    const text = String(m.body || m.summary || '').split('\n').slice(0, 40).map((x) => '> ' + x).join('\n');
+    const who = m.dir === 'in' ? m.from_addr : (m.by_user || 'Schedule Sync');
+    const intro = b.mode === 'forward' ? '\n\n---------- Forwarded message ----------\nFrom: ' + who + '\nDate: ' + when + '\nSubject: ' + (m.subject || '') + '\n\n' + String(m.body || m.summary || '').slice(0, 3000) : '\n\nOn ' + when + ', ' + who + ' wrote:\n' + text;
+    return Response.json({ label: c.label, cc: ccl, to, subject, body: intro });
+  }
   if (b.action === 'draft') {
     const pr = c.i.priority === 'critical' ? 'Critical' : 'Non-critical';
     return Response.json({ label: c.label, cc, subject: '[' + c.label + '] Element ' + element, body: 'Issue ' + c.label + ' (' + pr + ')\nElement: ' + element + '\nCreated by: ' + (c.i.author || u.name || '') + '\n\n' + (c.i.description || '') + '\n\nPlease reply to this email and keep ' + c.label + ' in the subject.' });

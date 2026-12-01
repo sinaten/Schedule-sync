@@ -76,7 +76,7 @@ export default function ApiTab() {
           : <div style={{ fontSize: 13, color: '#c0392b', marginTop: 4 }}>Failed: {ml.error}</div>)}
         <div style={{ ...row, borderBottom: 0 }}><span style={{ color: '#5d6f77' }}>Read the mailbox now</span><button type="button" style={btn} onClick={readNow}>Read now</button></div>
         {rd && <div style={{ fontSize: 13, marginTop: 2, color: rd.startsWith('Failed') ? '#c0392b' : '#1f6b3a' }}>{rd}</div>}
-        <p style={{ fontSize: 12.5, color: '#8a979d', margin: '4px 0 8px' }}>It also reads once a day by itself. It links an email to a card by the card number in the subject. It only reads.</p>
+        <p style={{ fontSize: 12.5, color: '#8a979d', margin: '4px 0 8px' }}>It also checks the mailbox by itself every minute and reads only when something new arrived. It links an email to a card by the card number in the subject. It only reads.</p>
         <div style={{ fontWeight: 600, fontSize: 13.5, margin: '10px 0 4px' }}>Cc on emails sent from a card</div>
         {cc && ['_', ...jobs].map((k) => (
           <div key={k} style={{ padding: '7px 0', borderBottom: '1px solid #eef1f3', fontSize: 13.5 }}>
