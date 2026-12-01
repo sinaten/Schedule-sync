@@ -193,7 +193,7 @@ body.ss-guide-live .ms-sina .sina-still{display:none!important}
 
 .ms-ai{display:none}
 body[data-ms-tab="ai"] .ms-ai{display:block}
-body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer):not(.ms-ai):not(.sina-wrap):not(.mp-root):not(script){position:fixed!important;left:-200vw!important;top:0!important;width:100vw!important;visibility:hidden!important;pointer-events:none!important}
+body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer):not(.ms-ai):not(.sina-wrap):not(.mp-root):not(main):not(script){position:fixed!important;left:-200vw!important;top:0!important;width:100vw!important;visibility:hidden!important;pointer-events:none!important}
 .ms-tab-a i{background:#7F5AF0}
 .ms-tab-a.on{color:#7F5AF0}
 
@@ -202,3 +202,9 @@ body[data-ms-tab="ai"] > :not(header):not(nav):not(.ms-tabs-wrap):not(.ms-spacer
 @media not all and (pointer:coarse) and (max-width:1024px){
   body:not([data-ms-job]) main{padding-left:116px}
 }
+
+/* AI tab: the real model section of the job page (model + part parameter list) stays where it is, on top; the AI card follows below it. The job page's own list of cards is not shown here. */
+body[data-ms-tab="ai"]{display:flex;flex-direction:column}
+body[data-ms-tab="ai"] > main{order:3}
+body[data-ms-tab="ai"] > .ms-ai{order:5}
+body[data-ms-tab="ai"] > main > :not(.v3-wrap){display:none!important}
