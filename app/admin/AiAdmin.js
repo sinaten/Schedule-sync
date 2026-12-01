@@ -4,12 +4,13 @@ import AiGuide from './AiGuide';
 import AiTemplates from './AiTemplates';
 import AiScenarios from './AiScenarios';
 import AiAgents from './AiAgents';
+import AiChats from './AiChats';
 
 // Admin > AI as accordions. The existing AI guide moves inside "Guide" unchanged; "Templates" is new.
 const BOX = { border: '1px solid #e6eaed', borderRadius: 12, background: '#fff', marginBottom: 10, overflow: 'hidden' };
 const HD = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '13px 14px', border: 0, background: 'none', font: 'inherit', fontSize: 16, fontWeight: 600, color: '#16262e', cursor: 'pointer', textAlign: 'left' };
 export default function AiAdmin() {
-  const [o, setO] = useState({ guide: true, templates: false, scenarios: false, agents: false });
+  const [o, setO] = useState({ guide: true, templates: false, scenarios: false, agents: false, chats: false });
   const sec = (k, label, body) => (
     <div style={BOX}>
       <button type="button" style={HD} aria-expanded={!!o[k]} onClick={() => setO((x) => ({ ...x, [k]: !x[k] }))}>{label}
@@ -18,5 +19,5 @@ export default function AiAdmin() {
       {o[k] && <div style={{ padding: '0 14px 14px' }}>{body}</div>}
     </div>
   );
-  return <div>{sec('guide', 'Guide', <AiGuide />)}{sec('templates', 'Templates', <AiTemplates />)}{sec('scenarios', 'Scenarios', <AiScenarios />)}{sec('agents', 'Agents', <AiAgents />)}</div>;
+  return <div>{sec('guide', 'Guide', <AiGuide />)}{sec('templates', 'Templates', <AiTemplates />)}{sec('scenarios', 'Scenarios', <AiScenarios />)}{sec('agents', 'Agents', <AiAgents />)}{sec('chats', 'Chats', <AiChats />)}</div>;
 }

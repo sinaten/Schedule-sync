@@ -31,6 +31,18 @@ export default function GuidePanel() {
   R.current.on = st ? st.on : null;
   R.current.busy = busy;
   R.current.msgs = msgs;
+  const getSid = () => { try { let v = sessionStorage.getItem('sina-sid'); if (!v) { v = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('sina-sid', v); } return v; } catch (e) { return 's' + Date.now().toString(36); } };
+  const postLog = (body) => { try { fetch('/api/guide/chatlog', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: getSid(), job: (/^\/j\/([^/]+)/.exec(location.pathname) || [])[1] ? decodeURIComponent(/^\/j\/([^/]+)/.exec(location.pathname)[1]) : '', ...body }) }).catch(() => {}); } catch (e) { /* ignore */ } };
+  useEffect(() => {
+    // every line is saved on the server the moment it is finished (text only), so a restarted voice session can continue
+    const r = R.current;
+    if (msgs.length < (r.logged || 0)) r.logged = 0;
+    const lines = msgs.slice(r.logged || 0).filter((m) => !m.draft && m.content).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content) }));
+    r.logged = msgs.length;
+    const dm = [...msgs].reverse().find((m) => m.draft);
+    if (dm) { const js = JSON.stringify(dm.draft); if (js !== r.dlog) { r.dlog = js; lines.push({ role: 'draft', content: js }); } }
+    if (lines.length) postLog({ lines });
+  }, [msgs]);
 
   const SR = () => (typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null);
   const stopHear = () => { const r = R.current; clearTimeout(r.timer); r.hearing = false; setHear(false); try { if (r.rec) { r.rec.onend = null; r.rec.onresult = null; r.rec.onerror = null; r.rec.abort(); } } catch (e) { /* ignore */ } r.rec = null; };
@@ -180,8 +192,8 @@ export default function GuidePanel() {
     stopHear(); stopSv(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     if (r.rt) { stopRt(); r.voice = false; setVoice(false); }
     r.spk = (r.spk || 0) + 1; r.speaking = false;
-    r.draft = null; setMsgs([]); setPick(-1); setText(''); setErr('');
-    try { sessionStorage.removeItem('sina-chat'); } catch (e) { /* ignore */ }
+    r.draft = null; r.logged = 0; r.dlog = ''; setMsgs([]); setPick(-1); setText(''); setErr('');
+    try { sessionStorage.removeItem('sina-chat'); sessionStorage.removeItem('sina-sid'); } catch (e) { /* ignore */ }
   };
   const close = () => {
     const r = R.current; r.open = false;
@@ -219,7 +231,7 @@ export default function GuidePanel() {
     try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: d.text || '', priority: d.priority || 'noncritical', element: d.element || '' } })); } catch (e) { /* ignore */ }
   };
   const jobOf = () => { const m = /^\/j\/([^/]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]) : ''; };
-  const markSaved = (el) => setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true, savedEl: el || '' } } : z)); });
+  const markSaved = (el, card) => { postLog({ link: { element: el || '', card: card || '' } }); setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true, savedEl: el || '' } } : z)); }); };
   const verifyIssue = async (job, el, text) => {
     try { const x = await fetch('/api/issue?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(el), { cache: 'no-store' }).then((q) => q.json()); return !!(x && x.issue && String(x.issue.description || '').trim() === String(text || '').trim()); } catch (e) { return false; }
   };
@@ -266,14 +278,16 @@ export default function GuidePanel() {
   // The "manager" (plain code, it never talks): works out which of the 8 issue steps are done, so a new voice session continues instead of starting again.
   const STEPS = ['project', 'element in the 3D model', 'card number and status', 'Critical or Non-critical', 'who writes the text', 'questions and the professional text', 'confirmation', 'saved'];
   const stepNo = (d) => { if (!d) return 0; if (d.saved) return 8; if (!d.element) return 2; if (!d.priority) return 4; if (!d.text) return 5; return 7; };
-  const resumeBrief = () => {
+  const resumeBrief = (srv) => {
     const r = R.current;
-    const last = [...r.msgs].reverse().find((m) => m.draft);
+    let last = [...r.msgs].reverse().find((m) => m.draft);
+    if (!last && srv) { const dl = [...srv].reverse().find((l) => l.role === 'draft'); if (dl) { try { last = { draft: JSON.parse(dl.content) }; } catch (e) { /* ignore */ } } }
     if (!r.draft && last && last.draft && !last.draft.saved) r.draft = { ...last.draft };
     const d = r.draft || (last && last.draft) || null;
     const el = (d && d.element) || String(window.__ssLastCopy || '');
     const n = d ? stepNo(d) : (el ? 3 : 0);
-    const talk = r.msgs.filter((m) => !m.draft && m.content).slice(-8).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 220)).join('\n');
+    const src = srv && srv.length ? srv.filter((l) => l.role !== 'draft').map((l) => ({ role: l.role, content: l.content })) : r.msgs.filter((m) => !m.draft && m.content);
+    const talk = src.slice(-30).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 220)).join('\n');
     let t = 'RESUME. This voice session started again in the middle of a conversation. Do NOT introduce yourself and do NOT repeat earlier steps.\n';
     if (n === 0) t += 'No issue is in progress. Continue the talk below.';
     else if (n === 8) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
@@ -301,7 +315,7 @@ export default function GuidePanel() {
       if (!job) return { ok: false, error: 'Open the project first' };
       if (d.saved && d.savedEl && (await verifyIssue(job, d.savedEl, d.text))) return { ok: true, element: d.savedEl, note: 'Already saved and checked. Tick Registered at the top of the card to send it to Inspection.' };
       const x = await managerSave(job, d);
-      if (x.ok) { r.draft = null; markSaved(x.element); return { ok: true, element: x.element, by: x.by, note: 'Saved and checked. Tick Registered at the top of the card to send it to Inspection.' }; }
+      if (x.ok) { r.draft = null; markSaved(x.element, d.no); return { ok: true, element: x.element, by: x.by, note: 'Saved and checked. Tick Registered at the top of the card to send it to Inspection.' }; }
       setErr(x.error || 'Could not save');
       return x;
     }
@@ -327,7 +341,7 @@ export default function GuidePanel() {
     stm.getTracks().forEach((t) => pc.addTrack(t, stm));
     const dc = pc.createDataChannel('oai-events');
     r.rt = { pc, dc, stm, au };
-    dc.onopen = () => { if (R.current.msgs.length) { try { const b = resumeBrief(); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
+    dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
@@ -379,7 +393,7 @@ export default function GuidePanel() {
     setLang(pickLang());
     try {
       const v = JSON.parse(sessionStorage.getItem('sina-chat') || 'null');
-      if (v && Array.isArray(v.msgs)) setMsgs(v.msgs.slice(-20));
+      if (v && Array.isArray(v.msgs)) { R.current.logged = v.msgs.slice(-20).length; const d0 = [...v.msgs].reverse().find((m) => m.draft); if (d0) R.current.dlog = JSON.stringify(d0.draft); setMsgs(v.msgs.slice(-20)); }
       if (v && v.open) { R.current.open = true; setOpen(true); fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; } }).catch(() => {}); }
     } catch (e) { /* ignore */ }
     const f = () => {
