@@ -49,8 +49,8 @@ export default function IssueMail({ job, element, autoStart }) {
       {mails.length > 0 && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '3px 10px', borderRadius: 12, marginBottom: 8, background: warn ? '#fff3e6' : '#f1efe8', color: warn ? '#b45309' : '#5f5e5a', border: '1px solid ' + (warn ? '#e8710a' : '#e0dccf') }}>{warn ? '\u26a0\ufe0f ' : '\u2709\ufe0f '}{mails.length} {mails.length === 1 ? 'email' : 'emails'}{newIn ? ' \u00b7 ' + newIn + ' new' : ''}{warn ? ' \u00b7 warning' : ''}</div>}
       {mails.map((m) => (
         <div key={m.id} style={{ border: '1px solid ' + (m.alert ? '#e8710a' : '#e7e3d8'), background: m.alert ? '#fff3e6' : '#fff', borderRadius: 10, padding: '8px 11px', marginBottom: 6, fontSize: 13.5 }}>
-          <div style={{ fontSize: 12, color: '#6b6757' }}>{m.alert ? '⚠️ ' : ''}{m.dir === 'in' ? 'From ' + m.from_addr : 'Sent by ' + (m.by_user || '') + ' to ' + m.to_addr} {'·'} {fmt(m.created_at)}</div>
-          <div style={{ marginTop: 2 }}>{m.summary}</div>
+          <div style={{ fontSize: 12, color: '#9a9686' }}>{m.alert ? '⚠️ ' : ''}{m.dir === 'in' ? 'From ' + m.from_addr : 'Sent by ' + (m.by_user || '') + ' to ' + m.to_addr} {'·'} {fmt(m.created_at)}</div>
+          <div style={{ marginTop: 2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: m.dir === 'in' ? '#141413' : '#a8a597' }}>{(m.dir === 'in' ? (m.body || m.summary) : m.summary) || ''}</div>
           <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
             {[['reply', 'Reply', '\u21a9'], ['replyall', 'Reply all', '\u21a9\u21a9'], ['forward', 'Forward', '\u21aa']].map(([k, t, ic]) => <button key={k} type="button" onClick={() => start({ mode: k, mailId: m.id })} style={{ ...bt, padding: '3px 10px', fontSize: 12.5 }}>{ic} {t}</button>)}
           </div>
