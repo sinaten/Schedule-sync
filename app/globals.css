@@ -213,3 +213,6 @@ body[data-ms-tab="ai"] > main > :not(.v3-wrap){display:none!important}
 body[data-ms-tab="ai"] > main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:6px 12px 0}
 body[data-ms-tab="ai"] .v3-sheet[data-sel="0"] .v3-bbody{display:none}
 @media not all and (pointer:coarse) and (max-width:1024px){body[data-ms-tab="ai"] > main{padding-left:112px}}
+
+/* wide-screen top bar (Jobs, Admin, name, Sign out) stays at the top while the page scrolls */
+nav.deskbar{position:sticky;top:0;z-index:60}
