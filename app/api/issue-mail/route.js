@@ -21,7 +21,7 @@ export async function GET(req) {
   let rows = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, body, alert, by_user, created_at from issue_mails where job = ${job} and element_id = ${element} order by created_at desc limit 30`;
   try {
     const seen = new Set((await sql`select mail_id from mail_reads where username = ${u.name || ''}`).map((r) => r.mail_id));
-    rows = rows.map((r) => ({ ...r, summary: r.dir === 'out' ? (fresh(r.body || r.summary) || r.summary) : r.summary, seen: seen.has(r.id) }));
+    rows = rows.map((r) => ({ ...r, body: r.dir === 'in' ? (fresh(r.body) || r.body) : r.body, summary: r.dir === 'out' ? (fresh(r.body || r.summary) || r.summary) : r.summary, seen: seen.has(r.id) }));
   } catch (e) { rows = rows.map((r) => ({ ...r, seen: true })); }
   return Response.json({ mails: rows });
 }
