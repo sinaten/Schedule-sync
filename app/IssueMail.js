@@ -16,10 +16,11 @@ export default function IssueMail({ job, element, autoStart }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [mails, setMails] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const post = (o) => fetch('/api/issue-mail', { method: 'POST', headers: J, body: JSON.stringify({ job, element, ...o }) }).then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) }));
-  const load = () => fetch('/api/issue-mail?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setMails(j.mails || []); }).catch(() => {});
+  const load = () => fetch('/api/issue-mail?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setMails(j.mails || []); setLoaded(true); }).catch(() => {});
   useEffect(() => { load(); }, [job, element]);
-  useEffect(() => { if (autoStart) start(); }, []);
+  useEffect(() => { if (autoStart && loaded && mails.length === 0 && !open) start(); }, [loaded]);
   const newIn = mails.filter((m) => m.dir === 'in' && !m.seen).length;
   const warn = mails.some((m) => m.dir === 'in' && m.alert);
   useEffect(() => { if (mails.some((m) => m.dir === 'in')) { fetch('/api/mail-alerts', { method: 'POST', headers: J, body: JSON.stringify({ job, element }) }).then(() => window.dispatchEvent(new CustomEvent('ss-mail-read'))).catch(() => {}); } }, [mails.length]);
@@ -50,7 +51,7 @@ export default function IssueMail({ job, element, autoStart }) {
       {mails.map((m) => (
         <div key={m.id} style={{ border: '1px solid ' + (m.alert ? '#e8710a' : '#e7e3d8'), background: m.alert ? '#fff3e6' : '#fff', borderRadius: 10, padding: '8px 11px', marginBottom: 6, fontSize: 13.5 }}>
           <div style={{ fontSize: 12, color: '#9a9686' }}>{m.alert ? '⚠️ ' : ''}{m.dir === 'in' ? 'From ' + m.from_addr : 'Sent by ' + (m.by_user || '') + ' to ' + m.to_addr} {'·'} {fmt(m.created_at)}</div>
-          <div style={{ marginTop: 2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: m.dir === 'in' ? '#141413' : '#a8a597' }}>{(m.dir === 'in' ? (m.body || m.summary) : m.summary) || ''}</div>
+          <div style={{ marginTop: 2, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#141413' }}>{(m.dir === 'in' ? (m.body || m.summary) : m.summary) || ''}</div>
           <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
             {[['reply', 'Reply', '\u21a9'], ['replyall', 'Reply all', '\u21a9\u21a9'], ['forward', 'Forward', '\u21aa']].map(([k, t, ic]) => <button key={k} type="button" onClick={() => start({ mode: k, mailId: m.id })} style={{ ...bt, padding: '3px 10px', fontSize: 12.5 }}>{ic} {t}</button>)}
           </div>
