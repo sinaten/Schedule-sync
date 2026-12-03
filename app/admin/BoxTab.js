@@ -61,7 +61,7 @@ function Section({ sec, wide, d, f, setF, open, setOpen, act, pick, setPick, ev,
           <div key={p.id} style={{ borderBottom: '1px solid rgba(20,20,19,.08)' }}>
             <div onClick={() => showEv(p.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') showEv(p.id); }} style={{ display: 'grid', gridTemplateColumns: wide ? '22px 84px minmax(0, 1.5fr) 52px minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, .9fr) 110px' : '22px 78px minmax(0, 1fr) auto', gap: 10, alignItems: 'center', padding: '8px 14px', cursor: 'pointer', fontSize: 13 }}>
               <Ic d={p.box === 'delivered' ? IC_OK : p.box === 'dead' ? IC_MAIL : IC_BOX} s={17} c="#6b6757" />
-              <b style={{ fontFamily: 'monospace', fontSize: 12.5, ...mini }}>{p.pk}</b>
+              <b style={{ fontFamily: 'monospace', fontSize: 12.5, ...mini }} title={p.label ? p.pk : undefined}>{p.label || p.pk}</b>
               <span style={{ fontFamily: 'monospace', ...mini }}>{p.tracking}</span>
               {wide && <span style={{ color: '#6b6757', ...mini }}>{p.carrier || '?'}</span>}
               {wide ? <span style={mini}>{p.status ? <Badge st={p.status} /> : <span style={{ color: '#8a8576' }}>{p.box === 'dead' ? 'No project' : ''}</span>}</span> : <span>{p.status ? <Badge st={p.status} /> : null}</span>}
@@ -71,7 +71,7 @@ function Section({ sec, wide, d, f, setF, open, setOpen, act, pick, setPick, ev,
             </div>
             {isOpen && (
               <div style={{ padding: '2px 14px 10px 46px', fontSize: 12.5, color: '#6b6757', lineHeight: 1.6 }}>
-                <div>{p.carrier || '?'} {'·'} {p.job ? 'project ' + p.job : 'no project yet'}{p.order_id ? ' · order #' + p.order_id : ''}{p.ref ? ' · found in ' + p.ref : p.element_id ? ' · card ' + p.element_id : ''} {'·'} created by {p.found_by || '?'} ({SRC[p.source] || p.source || '?'}) {'·'} {dt(p.created_at)}{p.last_scan ? ' · ' + p.last_scan : ''}{p.eta ? ' · ETA ' + p.eta : ''}{p.delivered_at ? ' · delivered ' + dt(p.delivered_at) : ''}{p.receiver ? ' · received by ' + p.receiver : ''}</div>
+                <div>{p.pk}{p.label ? ' (' + p.label + ')' : ''} {'·'} {p.carrier || '?'} {'·'} {p.job ? 'project ' + p.job : 'no project yet'}{p.order_id ? ' · order #' + p.order_id : ''}{p.ref ? ' · found in ' + p.ref : p.element_id ? ' · card ' + p.element_id : ''} {'·'} created by {p.found_by || '?'} ({SRC[p.source] || p.source || '?'}) {'·'} {dt(p.created_at)}{p.last_scan ? ' · ' + p.last_scan : ''}{p.eta ? ' · ETA ' + p.eta : ''}{p.delivered_at ? ' · delivered ' + dt(p.delivered_at) : ''}{p.receiver ? ' · received by ' + p.receiver : ''}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0', alignItems: 'center' }}>
                   {p.box === 'dead' && (
                     <>
@@ -133,6 +133,7 @@ export default function BoxTab() {
         {msg && <span style={{ fontSize: 14, color: '#8a4b0f' }}>{msg}</span>}
         <span style={{ fontSize: 13, color: '#6b6757', marginLeft: 'auto' }}>Every number the site finds gets its own id. Tracking runs through AfterShip.</span>
       </div>
+      <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#6b6757', lineHeight: 1.6 }}>Numbers: <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-ISS-0018</b> issue card {'\u2192'} <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-AP-0018</b> its action plan (same number) {'\u2192'} <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-AP-0018-P1</b> its parcels. <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>PK-000123</b> is the parcel's own id (for QR). A parcel with no card has only its PK id.</p>
       <div style={{ display: 'grid', gridTemplateColumns: wide ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 12 }}>
         {SECS.map((s) => {
           const n = data[s.k] ? data[s.k].rows.length : 0;

@@ -8,6 +8,7 @@ import IssueMail from './IssueMail';
 import WeatherStrip from './WeatherStrip';
 import OrderChips from './OrderChips';
 import ParcelSteps from './ParcelSteps';
+import CardNumbers from './CardNumbers';
 import ModelSlot from './ModelSlot';
 import SecondViewer from './SecondViewer';
 import { SWAP, fsBody, fsTop, fsHalf } from './layoutSwap';
@@ -135,6 +136,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
       </div>
       {o && (
         <div style={{ padding: '4px 12px 12px' }}>
+          <CardNumbers job={job} element={r.element_id} />
           <OrderChips job={job} element={r.element_id} />
           <WeatherStrip job={job} start={sd} end={ed} />
           <ParcelSteps job={job} element={r.element_id} />

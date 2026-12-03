@@ -58,7 +58,7 @@ function Row({ o, rules }) {
     <div style={{ padding: '8px 0', borderTop: '1px solid rgba(20,20,19,.07)' }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12, color: '#6b6757', marginBottom: 5 }}>
         <b style={{ fontSize: 12.5, color: '#3a3a38', fontWeight: 600 }}>{o.carrier || 'Parcel'}</b>
-        <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} order #{o.id}</span>
+        <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} {o.label || 'order #' + o.id}</span>
         {o.eta && b.st !== 'delivered' ? <span>{'·'} arrives {day(String(o.eta).slice(0, 10)) || o.eta}</span> : null}
       </div>
       <div ref={ref} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '2px 0' }}>{items}</div>

@@ -15,7 +15,7 @@ export async function GET(req) {
   const g = (k) => String(url.searchParams.get(k) || '').slice(0, 80);
   const box = ['dead', 'transit', 'delivered', 'history'].includes(g('box')) ? g('box') : 'dead';
   const q = g('q'), from = g('from'), to = g('to'), by = g('by'), car = g('carrier'), job = g('job'), st = g('status'), rc = g('receiver'), hb = box === 'history' ? g('hbox') : '';
-  const rows = await sql`select id, pk, qr_token, ref, tracking, carrier, job, order_id, element_id, box, status, source, found_by, eta, last_scan, delivered_at, receiver, created_at from parcels
+  const rows = await sql`select id, pk, label, qr_token, ref, tracking, carrier, job, order_id, element_id, box, status, source, found_by, eta, last_scan, delivered_at, receiver, created_at from parcels
     where (box = ${box} or ${box} = 'history')
     and (${hb} = '' or box = ${hb})
     and (${q} = '' or tracking ilike '%' || ${q} || '%' or pk ilike '%' || ${q} || '%' or coalesce(job, '') ilike '%' || ${q} || '%' or coalesce(order_id::text, '') = ${q})
