@@ -3,7 +3,8 @@ import { mailDb } from '../../../lib/mail';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
 import { deadCount } from '../../../lib/parcels';
-import { canEdit } from '../../../lib/user';
+import { canEdit, isAdmin } from '../../../lib/user';
+import { db } from '../../../lib/db';
 export const dynamic = 'force-dynamic';
 const no = () => Response.json({ error: 'No access' }, { status: 403 });
 let rd;
@@ -31,7 +32,9 @@ export async function GET() {
   }
   let parcels = 0;
   try { if (canEdit(u)) parcels = await deadCount(); } catch (e) { /* optional */ }
-  return Response.json({ count: items.length + (parcels ? 1 : 0), items, parcels });
+  let inspector = 0;
+  try { if (isAdmin(u)) { const [r] = await (await db())`select value from settings where key = 'inspector:last'`; inspector = r && r.value && Array.isArray(r.value.findings) ? r.value.findings.length : 0; } } catch (e) { /* optional */ }
+  return Response.json({ count: items.length + (parcels ? 1 : 0) + (inspector ? 1 : 0), items, parcels, inspector });
 }
 // POST { all: true } or { job, element }: mark emails as seen by this person.
 export async function POST(req) {
