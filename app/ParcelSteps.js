@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ST, Ic } from './OrdersBar';
+import { LIB, DEFAULT_RULES, ruleFor } from '../lib/stepicons';
 
 // Under the weather of an action plan: one row per parcel of the element. The steps are the carrier's own scans.
 // Steps already passed stay on the left, the step it is at now is highlighted in the middle, what comes next is on the right.
@@ -12,6 +13,8 @@ function getMap(job) {
   cache[job] = { t: Date.now(), p };
   return p;
 }
+let rulesP;
+const getRules = () => (rulesP ||= fetch('/api/step-icons', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.rules || DEFAULT_RULES).catch(() => DEFAULT_RULES));
 const D = {
   done: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8 12.5l3 3 5-6',
   truck: ST.transit.ic, box: ST.out.ic, warn: ST.delayed.ic, clock: ST.created.ic,
@@ -29,11 +32,11 @@ function build(o) {
   else if (o.last_scan) cur = { t: ST[st] ? ST[st].l : 'Update', s: o.last_scan };
   else cur = { t: ST[st] ? ST[st].l : 'Not found yet', s: o.eta ? 'Arrives ' + day(String(o.eta).slice(0, 10)) : '' };
   const next = st === 'delivered' ? [] : st === 'out' ? ['Delivered'] : st === 'delayed' ? ['In transit', 'Delivered'] : st === 'transit' ? (custom(cur.t) ? ['Cleared', 'In transit', 'Out for delivery', 'Delivered'] : ['Arrive local facility', 'Out for delivery', 'Delivered']) : st === 'created' ? ['Picked up', 'In transit', 'Out for delivery', 'Delivered'] : [];
-  const icOf = (t, k) => (k === 'done' ? D.done : /deliver/i.test(t) && !/out for/i.test(t) ? D.done : /out for/i.test(t) ? D.box : custom(t) ? D.customs : /facility|arriv|local/i.test(t) ? D.site : D.truck);
-  return { past, cur, next, icOf, st };
+  return { past, cur, next, st };
 }
-function Row({ o }) {
+function Row({ o, rules }) {
   const b = build(o);
+  const mark = (t, stroke) => { const r = ruleFor(rules, t); if (r && r.url) return <img src={r.url} alt="" width={24} height={24} style={{ objectFit: 'contain', flex: 'none' }} />; return <Ic d={(LIB[(r && r.icon) || 'dot'] || LIB.dot).d} s={24} c={stroke} />; };
   const ref = useRef(null);
   useEffect(() => { const r = ref.current; if (!r) return; const n = r.querySelector('[data-now]'); if (n) r.scrollLeft = n.offsetLeft - (r.clientWidth - n.offsetWidth) / 2; }, [o.id, o.status, (o.steps || []).length]);
   const col = ST[b.st] || ST.unknown;
@@ -41,7 +44,7 @@ function Row({ o }) {
   const hi = b.st === 'delayed' ? 'rgba(212,72,59,.13)' : tone === '#c98a0b' ? 'rgba(201,138,11,.16)' : b.st === 'delivered' ? 'rgba(46,158,91,.14)' : 'rgba(55,138,221,.13)';
   const step = (key, t, s, kind, stroke) => (
     <div key={key} data-now={kind === 'now' ? '1' : undefined} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 92, maxWidth: 120, textAlign: 'center', fontSize: 11, lineHeight: 1.25, padding: '6px 8px', borderRadius: 12, color: kind === 'now' ? '#3a3a38' : kind === 'done' ? '#8a8576' : '#9a9588', fontWeight: kind === 'now' ? 600 : 400, background: kind === 'now' ? hi : 'transparent' }}>
-      <Ic d={b.icOf(t, kind)} s={24} c={stroke} />
+      {mark(t, stroke)}
       <span style={{ marginTop: 2 }}>{t}</span>
       {s ? <span style={{ fontSize: 10, color: '#8a8576', fontWeight: 400 }}>{s}</span> : null}
     </div>
@@ -64,12 +67,14 @@ function Row({ o }) {
 }
 export default function ParcelSteps({ job, element }) {
   const [l, setL] = useState([]);
+  const [rules, setRules] = useState(DEFAULT_RULES);
+  useEffect(() => { getRules().then(setRules); }, []);
   useEffect(() => { let on = true; getMap(job).then((m) => { if (on) setL((m[String(element)] || []).filter((x) => x.tracking)); }); return () => { on = false; }; }, [job, element]);
   if (!l.length) return null;
   return (
     <div style={{ margin: '0 0 10px' }}>
       <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576', textTransform: 'uppercase', marginBottom: 2 }}>Parcels</div>
-      {l.map((o) => <Row key={o.id} o={o} />)}
+      {l.map((o) => <Row key={o.id} o={o} rules={rules} />)}
     </div>
   );
 }
