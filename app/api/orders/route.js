@@ -1,5 +1,6 @@
 import { currentUser, canJob, canEdit, isAdmin } from '../../../lib/user';
 import { ordersDb, agentOn, carrierOf, dropsOf, siteOf, elsOf, cleanEls } from '../../../lib/orders';
+import { syncParcel } from '../../../lib/parcels';
 export const dynamic = 'force-dynamic';
 const nm = (u) => (u && u.name) || 'admin';
 const no = () => Response.json({ error: 'No access' }, { status: 403 });
@@ -51,6 +52,7 @@ export async function PATCH(req) {
   if (typeof b.tracking === 'string') {
     const t = str(b.tracking, 60).replace(/\s+/g, '');
     await sql`update orders set tracking = ${t || null}, carrier = ${carrierOf(t) || null}, status = 'unknown', status_note = null, eta = null, last_scan = null, checked_at = null where id = ${id} and job = ${job}`;
+    if (t) await syncParcel({ job, tracking: t, order_id: id, carrier: carrierOf(t) || '', who: nm(u) });
   }
   if (typeof b.title === 'string' && str(b.title, 160)) await sql`update orders set title = ${str(b.title, 160)} where id = ${id} and job = ${job}`;
   if (Array.isArray(b.elements)) await sql`update orders set elements = ${cleanEls(b.elements).join(',') || null} where id = ${id} and job = ${job}`;

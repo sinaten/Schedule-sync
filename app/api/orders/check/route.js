@@ -1,6 +1,7 @@
 import { currentUser, canJob, canEdit } from '../../../../lib/user';
 import { ordersDb, agentOn } from '../../../../lib/orders';
 import { checkTracking } from '../../../../lib/trackagent';
+import { syncParcel } from '../../../../lib/parcels';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const no = () => Response.json({ error: 'No access' }, { status: 403 });
@@ -21,5 +22,6 @@ export async function POST(req) {
   if (!r.ok) return Response.json({ error: r.reason === 'nokey' ? 'Tracking is not connected yet (no tracking key is set in Vercel).' : r.reason === 'badkey' ? 'The tracking key was refused.' : r.reason === 'limit' ? 'The tracking credit or rate limit was reached.' : 'The lookup failed. Try again later.' }, { status: 503 });
   if (r.found) await sql`update orders set status = ${r.status}, carrier = coalesce(${r.carrier}, carrier), eta = ${r.eta}, last_scan = ${r.last_scan}, checked_at = now() where id = ${id} and job = ${job}`;
   else await sql`update orders set checked_at = now() where id = ${id} and job = ${job}`;
+  if (r.found) await syncParcel({ job, tracking: o.tracking, order_id: id, carrier: r.carrier || o.carrier || '', status: r.status, eta: r.eta, last_scan: r.last_scan, who: 'tracking' });
   return Response.json({ ok: true, found: !!r.found });
 }

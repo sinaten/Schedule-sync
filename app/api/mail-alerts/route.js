@@ -2,6 +2,8 @@ import { currentUser, canJob } from '../../../lib/user';
 import { mailDb } from '../../../lib/mail';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
+import { deadCount } from '../../../lib/parcels';
+import { canEdit } from '../../../lib/user';
 export const dynamic = 'force-dynamic';
 const no = () => Response.json({ error: 'No access' }, { status: 403 });
 let rd;
@@ -27,7 +29,9 @@ export async function GET() {
       for (const it of items) { const [i] = await sql`select no from issues where job = ${it.job} and element_id = ${it.element}`; if (i && i.no) it.label = lab(it.job)(i.no); }
     } catch (e) { /* labels are optional */ }
   }
-  return Response.json({ count: items.length, items });
+  let parcels = 0;
+  try { if (canEdit(u)) parcels = await deadCount(); } catch (e) { /* optional */ }
+  return Response.json({ count: items.length + (parcels ? 1 : 0), items, parcels });
 }
 // POST { all: true } or { job, element }: mark emails as seen by this person.
 export async function POST(req) {

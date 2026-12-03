@@ -1,5 +1,6 @@
 import { ordersDb, agentOn } from '../../../../lib/orders';
 import { checkTracking } from '../../../../lib/trackagent';
+import { syncParcel } from '../../../../lib/parcels';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
@@ -19,6 +20,7 @@ export async function GET(req) {
     done++;
     if (r.found) { found++; await sql`update orders set status = ${r.status}, carrier = coalesce(${r.carrier}, carrier), eta = ${r.eta}, last_scan = ${r.last_scan}, checked_at = now() where id = ${o.id}`; }
     else await sql`update orders set checked_at = now() where id = ${o.id}`;
+    if (r.found) await syncParcel({ job: o.job, tracking: o.tracking, order_id: o.id, carrier: r.carrier || o.carrier || '', status: r.status, eta: r.eta, last_scan: r.last_scan, who: 'tracking' });
   }
   return Response.json({ ok: true, looked: done, found });
 }

@@ -22,7 +22,8 @@ export default function AlertBell({ dark }) {
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
           <div style={{ position: 'fixed', top: 58, right: 10, width: 'min(380px, calc(100vw - 20px))', maxHeight: '70vh', overflowY: 'auto', zIndex: 91, background: '#fff', border: '1px solid #e7e3d8', borderRadius: 12, boxShadow: '0 8px 24px rgba(20,20,19,.16)', padding: '4px 12px' }}>
-            {d.items.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: '#6b6757' }}>No new emails.</div>}
+            {d.parcels > 0 && <a href="/admin?tab=box" style={{ display: 'flex', gap: 10, padding: '10px 0', borderBottom: '1px solid #efece3', textDecoration: 'none', color: '#141413', fontSize: 13.5 }}><span style={{ fontSize: 17 }}>{'\u{1F4E6}'}</span><span><b style={{ fontWeight: 600 }}>{d.parcels} tracking number{d.parcels > 1 ? 's' : ''}</b> found with no project yet<span style={{ display: 'block', fontSize: 12, color: '#8a8576', marginTop: 2 }}>Admin {'›'} Box {'›'} Dead letter</span></span></a>}
+            {d.items.length === 0 && !d.parcels && <div style={{ padding: '14px 0', fontSize: 14, color: '#6b6757' }}>No new emails.</div>}
             {d.items.map((it) => (
               <button key={it.id} type="button" onClick={() => go(it)} style={{ display: 'flex', gap: 10, width: '100%', textAlign: 'left', padding: '10px 0', border: 0, borderBottom: '1px solid #efece3', background: 'none', font: 'inherit', cursor: 'pointer' }}>
                 <span style={{ fontSize: 17 }}>{it.alert ? '⚠️' : '✉️'}</span>
