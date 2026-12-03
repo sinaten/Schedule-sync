@@ -72,6 +72,11 @@ function Section({ sec, wide, d, f, setF, open, setOpen, act, pick, setPick, ev,
             {isOpen && (
               <div style={{ padding: '2px 14px 10px 46px', fontSize: 12.5, color: '#6b6757', lineHeight: 1.6 }}>
                 <div>{p.pk}{p.label ? ' (' + p.label + ')' : ''} {'·'} {p.carrier || '?'} {'·'} {p.job ? 'project ' + p.job : 'no project yet'}{p.order_id ? ' · order #' + p.order_id : ''}{p.ref ? ' · found in ' + p.ref : p.element_id ? ' · card ' + p.element_id : ''} {'·'} created by {p.found_by || '?'} ({SRC[p.source] || p.source || '?'}) {'·'} {dt(p.created_at)}{p.last_scan ? ' · ' + p.last_scan : ''}{p.eta ? ' · ETA ' + p.eta : ''}{p.delivered_at ? ' · delivered ' + dt(p.delivered_at) : ''}{p.receiver ? ' · received by ' + p.receiver : ''}</div>
+                <div style={{ margin: '4px 0', padding: '6px 0', borderTop: '1px solid #ebe6d8' }}>
+                  <div><b>Report</b> {'·'} {(ST[p.status] && ST[p.status].l) || p.status || 'not asked yet'}{p.eta ? ' · ETA ' + p.eta : ''}{p.last_scan ? ' · last scan: ' + p.last_scan : ''}</div>
+                  {Array.isArray(p.steps) && p.steps.length > 0 && <div>{p.steps.slice(-6).map((s, k) => (<div key={k}>{'\u203a'} {s.m}{s.p ? ' · ' + s.p : ''}{s.at ? ' · ' + dt(s.at) : ''}</div>))}</div>}
+                  <div>{p.checked_at ? 'Asked the carrier: ' + dt(p.checked_at) : 'Not asked yet'}{p.next_check ? ' · next check: ' + dt(p.next_check) + (p.next_note ? ' (' + p.next_note + ')' : '') : p.next_note ? ' · ' + p.next_note : ''}</div>
+                </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0', alignItems: 'center' }}>
                   {p.box === 'dead' && (
                     <>
