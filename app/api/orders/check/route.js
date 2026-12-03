@@ -12,12 +12,13 @@ export async function POST(req) {
   const u = await currentUser();
   if (!u || !job || !id || !canJob(u, job) || !canEdit(u)) return no();
   const sql = await ordersDb();
-  if (!(await agentOn(sql))) return Response.json({ error: 'The tracking agent is switched off (no tokens are used). An admin can turn it on.' }, { status: 409 });
+  const claudeOk = await agentOn(sql);
+  if (!claudeOk && !process.env.AFTERSHIP_API_KEY) return Response.json({ error: 'The tracking agent is switched off (no tokens are used). An admin can turn it on.' }, { status: 409 });
   const [o] = await sql`select tracking, carrier, checked_at from orders where id = ${id} and job = ${job}`;
   if (!o || !o.tracking) return Response.json({ error: 'No tracking number yet.' }, { status: 400 });
   if (o.checked_at && Date.now() - new Date(o.checked_at).getTime() < 10 * 60 * 1000) return Response.json({ ok: true, skipped: true });
-  const r = await checkTracking(o.tracking, o.carrier || '');
-  if (!r.ok) return Response.json({ error: r.reason === 'nokey' ? 'The tracking agent is not connected yet (the Anthropic key is not set in Vercel).' : r.reason === 'badkey' ? 'The Anthropic key was refused.' : r.reason === 'limit' ? 'The Anthropic credit or rate limit was reached.' : 'The lookup failed. Try again later.' }, { status: 503 });
+  const r = await checkTracking(o.tracking, o.carrier || '', claudeOk);
+  if (!r.ok) return Response.json({ error: r.reason === 'nokey' ? 'Tracking is not connected yet (no tracking key is set in Vercel).' : r.reason === 'badkey' ? 'The tracking key was refused.' : r.reason === 'limit' ? 'The tracking credit or rate limit was reached.' : 'The lookup failed. Try again later.' }, { status: 503 });
   if (r.found) await sql`update orders set status = ${r.status}, carrier = coalesce(${r.carrier}, carrier), eta = ${r.eta}, last_scan = ${r.last_scan}, checked_at = now() where id = ${id} and job = ${job}`;
   else await sql`update orders set checked_at = now() where id = ${id} and job = ${job}`;
   return Response.json({ ok: true, found: !!r.found });

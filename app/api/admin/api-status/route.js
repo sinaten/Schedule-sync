@@ -10,6 +10,7 @@ export async function GET() {
     autodesk: !!(e.APS_CLIENT_ID && e.APS_CLIENT_SECRET),
     cron: !!e.CRON_SECRET,
     mail: !!(e.MAIL_USER && e.MAIL_APP_PASSWORD),
+    parcel: !!e.AFTERSHIP_API_KEY,
     database: !!e.DATABASE_URL,
   });
 }

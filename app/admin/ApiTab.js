@@ -31,6 +31,8 @@ export default function ApiTab() {
   const ccSet = (k, l) => setCc(k === '_' ? { ...cc, default: l } : { ...cc, jobs: { ...cc.jobs, [k]: l } });
   const ccAdd = (k) => { const v = String(ccIn[k] || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setCcMsg('That is not an email address'); return; } setCcMsg(''); if (!ccList(k).includes(v)) ccSet(k, [...ccList(k), v]); setCcIn({ ...ccIn, [k]: '' }); };
   async function ccSave() { setCcMsg('Saving\u2026'); try { const r = await fetch('/api/admin/mail-cc', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cc }) }); setCcMsg(r.ok ? 'Saved' : 'Could not save'); } catch (e) { setCcMsg('Could not save'); } }
+  const [pc, setPc] = useState('');
+  async function testParcel() { setPc('Checking\u2026'); try { const j = await (await fetch('/api/admin/parcel-test', { cache: 'no-store' })).json(); setPc(j.ok ? 'Working: AfterShip accepted the key' : 'Failed: ' + (j.error || '')); } catch (e) { setPc('Failed: no answer'); } }
   async function readNow() { setRd('Reading\u2026'); try { const j = await (await fetch('/api/admin/mail-sync', { method: 'POST' })).json(); setRd(j.ok ? 'Looked at ' + j.looked + ' emails, ' + j.added + ' new linked to cards' : 'Failed: ' + (j.error || '')); } catch (e) { setRd('Failed: no answer'); } }
   async function testMail() {
     setMl({ busy: true });
@@ -96,8 +98,11 @@ export default function ApiTab() {
         <div style={row}><span style={{ color: '#5d6f77' }}>What it will do</span><span>read emails, suggest actions, never send</span></div>
         <p style={{ fontSize: 12.5, color: '#8a979d', margin: '8px 0 0' }}>Connecting needs a Microsoft app registration and your own sign-in. It is not built yet.</p>
       </Sec>
-      <Sec title="Parcel tracking" tag={pill(false, '', 'not set')} note="planned">
-        <div style={{ ...row, borderBottom: 0 }}><span style={{ color: '#5d6f77' }}>Carrier service</span><span>not chosen yet</span></div>
+      <Sec title="Parcel tracking" tag={pill(!!s.parcel, 'connected', 'not set')} note="AfterShip: UPS, FedEx, USPS">
+        <div style={row}><span style={{ color: '#5d6f77' }}>Carrier service</span><span>AfterShip (trial; the API key needs a paid plan later)</span></div>
+        <div style={{ ...row, borderBottom: 0 }}><span style={{ color: '#5d6f77' }}>Key</span><span>{s.parcel ? 'set in Vercel' : 'AFTERSHIP_API_KEY is missing in Vercel'}</span></div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}><button type="button" style={btn} onClick={testParcel}>Test</button><span style={{ fontSize: 13, color: '#5d6f77' }}>{pc}</span></div>
+        <p style={{ fontSize: 12.5, color: '#8a979d', margin: '8px 0 0' }}>Reads where a package is; it never ships or pays. Orders with a tracking number are checked once a day and on Check now. No tokens are used. Claude's web lookup is only the back-up when the tracking agent is on.</p>
       </Sec>
       <Sec title="Keys and services" note="status only">
         <div style={row}><span>Claude (Anthropic)</span>{pill(!!s.claude, 'set', 'missing')}</div>
