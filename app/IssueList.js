@@ -9,6 +9,13 @@ import WeatherStrip from './WeatherStrip';
 import OrderChips from './OrderChips';
 import ParcelSteps from './ParcelSteps';
 import CardNumbers from './CardNumbers';
+const planCache = {};
+function usePlanLabel(job, element) {
+  const k = job + '|' + element;
+  const [v, setV] = useState(planCache[k] || '');
+  useEffect(() => { if (planCache[k]) return; let on = true; fetch('/api/numbers?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (on && j && j.plan) { planCache[k] = j.plan; setV(j.plan); } }).catch(() => {}); return () => { on = false; }; }, [k]);
+  return v;
+}
 import ModelSlot from './ModelSlot';
 import SecondViewer from './SecondViewer';
 import { SWAP, fsBody, fsTop, fsHalf } from './layoutSwap';
@@ -95,6 +102,7 @@ function richView(t, key, cvs) {
   return out;
 }
 function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
+  const planLabel = usePlanLabel(job, r.element_id);
   const ap = r.ap;
   const [o, setO] = useState(false);
   const [body, setBody] = useState(ap ? ap.body : '');
@@ -128,7 +136,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
     <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
       <div role="button" tabIndex={0} onClick={() => setO((x) => !x)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
-        <b style={{ fontSize: 13 }}>{ap.jobNo}</b>
+        <b style={{ fontSize: 13 }} title={ap.jobNo ? 'Job number: ' + ap.jobNo : undefined}>{planLabel || ap.jobNo}</b>
         <span onClick={(e) => e.stopPropagation()}><StatusChip st={ap.status} onPick={(k) => save({ status: k })} locked={!can} /></span>
         <span style={{ flex: 1 }} />
         <span style={{ display: 'flex' }}>{as.map((a, i) => <span key={i} title={a.n} style={{ width: 22, height: 22, borderRadius: 11, marginLeft: -6, border: '1.5px solid #eef8f0', boxSizing: 'border-box', background: a.u ? '#e8710a' : '#f4f3ee', color: a.u ? '#fff' : '#6b675c', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600 }}>{a.u ? a.n[0].toUpperCase() : '?'}</span>)}</span>

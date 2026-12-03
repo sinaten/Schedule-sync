@@ -58,7 +58,7 @@ function Row({ o, rules }) {
     <div style={{ padding: '8px 0', borderTop: '1px solid rgba(20,20,19,.07)' }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12, color: '#6b6757', marginBottom: 5 }}>
         <b style={{ fontSize: 12.5, color: '#3a3a38', fontWeight: 600 }}>{o.carrier || 'Parcel'}</b>
-        <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} {o.label || 'order #' + o.id}</span>
+        <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} {o.label || (typeof o.id === 'number' ? 'order #' + o.id : '')}</span>
         {o.eta && b.st !== 'delivered' ? <span>{'·'} arrives {day(String(o.eta).slice(0, 10)) || o.eta}</span> : null}
       </div>
       <div ref={ref} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '2px 0' }}>{items}</div>
@@ -69,7 +69,16 @@ export default function ParcelSteps({ job, element }) {
   const [l, setL] = useState([]);
   const [rules, setRules] = useState(DEFAULT_RULES);
   useEffect(() => { getRules().then(setRules); }, []);
-  useEffect(() => { let on = true; getMap(job).then((m) => { if (on) setL((m[String(element)] || []).filter((x) => x.tracking)); }); return () => { on = false; }; }, [job, element]);
+  useEffect(() => {
+    let on = true;
+    Promise.all([getMap(job), fetch('/api/numbers?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { parcels: [] })).catch(() => ({ parcels: [] }))]).then(([m, n]) => {
+      if (!on) return;
+      const orders = (m[String(element)] || []).filter((x) => x.tracking);
+      const own = (n.parcels || []).filter((p) => !p.order_id && p.box !== 'dead').map((p) => ({ id: 'p' + p.id, label: p.label || p.pk, tracking: p.tracking, carrier: p.carrier, status: p.status || 'unknown', eta: p.eta, last_scan: p.last_scan, steps: p.steps }));
+      setL([...orders, ...own]);
+    });
+    return () => { on = false; };
+  }, [job, element]);
   if (!l.length) return null;
   return (
     <div style={{ margin: '0 0 10px' }}>

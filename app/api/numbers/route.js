@@ -12,6 +12,6 @@ export async function GET(req) {
   const sql = await parcelsDb();
   const l = await labelsFor(sql, job, el);
   const [ap] = await sql`select no, job_no from action_plans where job = ${job} and element_id = ${el}`.catch(() => []);
-  const parcels = await sql`select pk, label, tracking, carrier, status, box from parcels where job = ${job} and (element_id = ${el} or order_id in (select id from orders where job = ${job} and (',' || replace(coalesce(elements, ''), ' ', '') || ',') like ${'%,' + el + ',%'})) and box <> 'rejected' order by created_at, id`.catch(() => []);
+  const parcels = await sql`select id, order_id, pk, label, tracking, carrier, status, box, eta, last_scan, steps from parcels where job = ${job} and (element_id = ${el} or order_id in (select id from orders where job = ${job} and (',' || replace(coalesce(elements, ''), ' ', '') || ',') like ${'%,' + el + ',%'})) and box <> 'rejected' order by created_at, id`.catch(() => []);
   return Response.json({ issue: l.issue, plan: l.plan, element: el, jobNo: (ap && ap.job_no) || '', parcels });
 }
