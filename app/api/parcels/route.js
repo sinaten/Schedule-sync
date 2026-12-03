@@ -12,14 +12,24 @@ export async function GET(req) {
   const sql = await parcelsDb();
   const ev = parseInt(url.searchParams.get('events'), 10);
   if (ev) return Response.json({ events: await sql`select at, who, what, note from parcel_events where parcel_id = ${ev} order by at desc, id desc` });
-  const box = url.searchParams.get('box') || 'dead';
-  const cols = sql`id, pk, qr_token, tracking, carrier, job, order_id, element_id, box, status, source, found_by, eta, last_scan, delivered_at, receiver, created_at`;
-  const rows = box === 'history' ? await sql`select ${cols} from parcels order by created_at desc, id desc limit 300` : await sql`select ${cols} from parcels where box = ${box} order by created_at desc, id desc limit 300`;
+  const g = (k) => String(url.searchParams.get(k) || '').slice(0, 80);
+  const box = ['dead', 'transit', 'delivered', 'history'].includes(g('box')) ? g('box') : 'dead';
+  const q = g('q'), from = g('from'), to = g('to'), by = g('by'), car = g('carrier'), job = g('job'), st = g('status'), rc = g('receiver'), hb = box === 'history' ? g('hbox') : '';
+  const rows = await sql`select id, pk, qr_token, tracking, carrier, job, order_id, element_id, box, status, source, found_by, eta, last_scan, delivered_at, receiver, created_at from parcels
+    where (box = ${box} or ${box} = 'history')
+    and (${hb} = '' or box = ${hb})
+    and (${q} = '' or tracking ilike '%' || ${q} || '%' or pk ilike '%' || ${q} || '%' or coalesce(job, '') ilike '%' || ${q} || '%' or coalesce(order_id::text, '') = ${q})
+    and (nullif(${from}, '') is null or (case when ${box} = 'delivered' then coalesce(delivered_at, created_at) else created_at end) >= nullif(${from}, '')::date)
+    and (nullif(${to}, '') is null or (case when ${box} = 'delivered' then coalesce(delivered_at, created_at) else created_at end) < nullif(${to}, '')::date + 1)
+    and (${by} = '' or found_by = ${by}) and (${car} = '' or carrier = ${car}) and (${job} = '' or job = ${job}) and (${st} = '' or status = ${st}) and (${rc} = '' or receiver = ${rc})
+    order by created_at desc, id desc limit 300`;
+  const opt = await sql`select distinct found_by, carrier, job, status, receiver from parcels where (box = ${box} or ${box} = 'history')`;
+  const u1 = (k) => [...new Set(opt.map((x) => x[k]).filter(Boolean))].sort();
   const j1 = await sql`select distinct job from sections where job is not null`.catch(() => []);
   const j2 = await sql`select distinct job from orders`.catch(() => []);
   const jobs = [...new Set([...j1, ...j2].map((x) => x.job).filter(Boolean))].sort();
-  const orders = await sql`select id, job, title from orders order by id desc limit 300`.catch(() => []);
-  return Response.json({ rows, jobs, orders });
+  const orders = box === 'dead' ? await sql`select id, job, title from orders order by id desc limit 300`.catch(() => []) : [];
+  return Response.json({ rows, jobs, orders, options: { by: u1('found_by'), carrier: u1('carrier'), job: u1('job'), status: u1('status'), receiver: u1('receiver') } });
 }
 export async function POST(req) {
   const u = await currentUser();
