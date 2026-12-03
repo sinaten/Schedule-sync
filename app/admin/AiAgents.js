@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import StepIcons from './StepIcons';
+import LocationRules from './LocationRules';
 
 // Admin > AI > Agents: agent types as accordions; each agent shows its job on the left and its control prompt (editable) on the right.
 const FIELD = { width: '100%', boxSizing: 'border-box', border: '1px solid #d5dce0', borderRadius: 8, padding: 8, font: 'inherit', fontSize: 13, lineHeight: 1.5, background: '#fff' };
@@ -48,6 +49,7 @@ export default function AiAgents() {
                   </div>
                 </div>
               ))}
+              {t.id === 't6' && <div style={{ borderTop: '1px solid #eef1f3', padding: '12px 14px' }}><p style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 600 }}>Location Guard distances</p><p style={{ margin: '0 0 8px', fontSize: 12, color: '#8a979d', lineHeight: 1.5 }}>How far a photo may be from the QR location. The frames of the photo folders and the Analysis tab use these same numbers.</p><LocationRules startOpen /></div>}
               {t.id === 't5' && <div style={{ borderTop: '1px solid #eef1f3' }}><StepIcons /></div>}
               <div style={{ padding: '8px 14px' }}><button type="button" onClick={() => add(ti)} style={{ border: '1px solid #d5dce0', background: '#fff', borderRadius: 8, padding: '6px 12px', font: 'inherit', fontSize: 13, cursor: 'pointer' }}>Add agent</button></div>
             </div>

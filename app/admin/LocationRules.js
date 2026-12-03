@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 
 // Admin only: distance rings for the photo frames. Collapsed to one small button; Save folds it back.
-export default function LocationRules() {
+export default function LocationRules({ startOpen = false }) {
   const [v, setV] = useState(null);
   const [msg, setMsg] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   useEffect(() => {
     fetch('/api/admin/location-rules', { cache: 'no-store' }).then((r) => r.json()).then((j) => setV({ green: j.green, orange: j.orange })).catch(() => setMsg('Could not load'));
   }, []);
@@ -13,7 +13,7 @@ export default function LocationRules() {
     setMsg('Saving…');
     const r = await fetch('/api/admin/location-rules', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ green: Number(v.green), orange: Number(v.orange) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setMsg(''); setOpen(false); } else setMsg(j.error || 'Failed');
+    if (r.ok) { setMsg('Saved'); if (!startOpen) setOpen(false); } else setMsg(j.error || 'Failed');
   }
   if (!v) return <p className="muted" style={{ fontSize: 13 }}>{msg || 'Loading…'}</p>;
   const pill = { font: 'inherit', fontSize: 13, padding: '5px 12px', borderRadius: 999, border: '1px solid #d5dce0', background: '#fff', color: '#45565e', cursor: 'pointer' };
