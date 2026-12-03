@@ -16,9 +16,9 @@ export async function GET(req) {
   if (!u || !job || !canJob(u, job)) return no();
   const sql = await ordersDb();
   if (new URL(req.url).searchParams.get('chips')) {
-    const rs = await sql`select id, elements, status, eta from orders where job = ${job} and elements is not null and elements <> ''`;
+    const rs = await sql`select id, elements, status, eta, tracking, carrier, last_scan, steps, title from orders where job = ${job} and elements is not null and elements <> ''`;
     const map = {};
-    for (const r of rs) for (const e of elsOf(r.elements)) (map[e] ||= []).push({ id: r.id, status: r.status, eta: r.eta });
+    for (const r of rs) for (const e of elsOf(r.elements)) (map[e] ||= []).push({ id: r.id, status: r.status, eta: r.eta, tracking: r.tracking, carrier: r.carrier, last_scan: r.last_scan, steps: r.steps, title: r.title });
     return Response.json({ map });
   }
   const orders = await sql`select id, elements, title, details, author, drop_token, drop_name, tracking, carrier, status, status_note, eta, last_scan, checked_at, created_at from orders where job = ${job} order by created_at desc, id desc`;

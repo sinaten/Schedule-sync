@@ -22,6 +22,7 @@ export async function POST(req) {
   if (!r.ok) return Response.json({ error: r.reason === 'nokey' ? 'Tracking is not connected yet (no tracking key is set in Vercel).' : r.reason === 'badkey' ? 'The tracking key was refused.' : r.reason === 'limit' ? 'The tracking credit or rate limit was reached.' : 'The lookup failed. Try again later.' }, { status: 503 });
   if (r.found) await sql`update orders set status = ${r.status}, carrier = coalesce(${r.carrier}, carrier), eta = ${r.eta}, last_scan = ${r.last_scan}, checked_at = now() where id = ${id} and job = ${job}`;
   else await sql`update orders set checked_at = now() where id = ${id} and job = ${job}`;
+  if (r.found && r.steps) await sql`update orders set steps = ${JSON.stringify(r.steps)}::jsonb where id = ${id} and job = ${job}`;
   if (r.found) await syncParcel({ job, tracking: o.tracking, order_id: id, carrier: r.carrier || o.carrier || '', status: r.status, eta: r.eta, last_scan: r.last_scan, who: 'tracking' });
   return Response.json({ ok: true, found: !!r.found });
 }
