@@ -71,7 +71,7 @@ function Section({ sec, wide, d, f, setF, open, setOpen, act, pick, setPick, ev,
             </div>
             {isOpen && (
               <div style={{ padding: '2px 14px 10px 46px', fontSize: 12.5, color: '#6b6757', lineHeight: 1.6 }}>
-                <div>{p.carrier || '?'} {'·'} {p.job ? 'project ' + p.job : 'no project yet'}{p.order_id ? ' · order #' + p.order_id : ''}{p.element_id ? ' · card ' + p.element_id : ''} {'·'} created by {p.found_by || '?'} ({SRC[p.source] || p.source || '?'}) {'·'} {dt(p.created_at)}{p.last_scan ? ' · ' + p.last_scan : ''}{p.eta ? ' · ETA ' + p.eta : ''}{p.delivered_at ? ' · delivered ' + dt(p.delivered_at) : ''}{p.receiver ? ' · received by ' + p.receiver : ''}</div>
+                <div>{p.carrier || '?'} {'·'} {p.job ? 'project ' + p.job : 'no project yet'}{p.order_id ? ' · order #' + p.order_id : ''}{p.ref ? ' · found in ' + p.ref : p.element_id ? ' · card ' + p.element_id : ''} {'·'} created by {p.found_by || '?'} ({SRC[p.source] || p.source || '?'}) {'·'} {dt(p.created_at)}{p.last_scan ? ' · ' + p.last_scan : ''}{p.eta ? ' · ETA ' + p.eta : ''}{p.delivered_at ? ' · delivered ' + dt(p.delivered_at) : ''}{p.receiver ? ' · received by ' + p.receiver : ''}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0', alignItems: 'center' }}>
                   {p.box === 'dead' && (
                     <>
@@ -129,6 +129,7 @@ export default function BoxTab() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
         <input value={num} onChange={(e) => setNum(e.target.value)} placeholder="Add a number by hand" style={{ ...inp, width: 240 }} />
         <button type="button" style={btn} onClick={add} disabled={!num.trim()}>Add</button>
+        <button type="button" style={btn} onClick={async () => { setMsg('Scanning…'); const r = await fetch('/api/parcels/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ days: 30 }) }); const j = await r.json().catch(() => ({})); setMsg(r.ok ? 'Scanned ' + j.texts + ' texts: ' + j.numbers + ' numbers, ' + j.added + ' new, ' + j.moved + ' placed' : (j.error || 'Failed')); loadAll(); }}>Scan now</button>
         {msg && <span style={{ fontSize: 14, color: '#8a4b0f' }}>{msg}</span>}
         <span style={{ fontSize: 13, color: '#6b6757', marginLeft: 'auto' }}>Every number the site finds gets its own id. Tracking runs through AfterShip.</span>
       </div>
