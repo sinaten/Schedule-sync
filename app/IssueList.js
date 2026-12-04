@@ -103,16 +103,18 @@ function richView(t, key, cvs) {
   return out;
 }
 const apKeep = new Set();
+const apClosed = new Set();
 function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
   const planLabel = usePlanLabel(job, r.element_id);
   const ap = r.ap;
   const apKey = job + '|' + r.element_id;
-  const [o, setO] = useState(() => apKeep.has(apKey));
+  const [o, setO] = useState(() => apKeep.has(apKey) || (!!r.ap && !apClosed.has(apKey)));
   const [body, setBody] = useState(ap ? ap.body : '');
   const [pick, setPick] = useState(false);
   const [users, setUsers] = useState(null);
   const [guest, setGuest] = useState('');
   useEffect(() => { if (forceOpen) setO(true); }, [forceOpen]);
+  useEffect(() => { if (ap && !apClosed.has(apKey)) setO(true); }, [!!ap, apKey]);
   const [jno, setJno] = useState('');
   const [sd, setSd] = useState('');
   const [ed, setEd] = useState('');
@@ -137,7 +139,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
   const lab = { fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: '#8a8576', textTransform: 'uppercase' };
   return (
     <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
-      <div role="button" tabIndex={0} onClick={() => { apKeep.delete(apKey); setO((x) => !x); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', flexWrap: 'wrap' }}>
+      <div role="button" tabIndex={0} onClick={() => { apKeep.delete(apKey); if (o) apClosed.add(apKey); else apClosed.delete(apKey); setO((x) => !x); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
         <b style={{ fontSize: 13 }} title={ap.jobNo ? 'Job number: ' + ap.jobNo : undefined}>{planLabel || ap.jobNo}</b>
         <span onClick={(e) => e.stopPropagation()}><StatusChip st={ap.status} onPick={(k) => save({ status: k })} locked={!can} /></span>
