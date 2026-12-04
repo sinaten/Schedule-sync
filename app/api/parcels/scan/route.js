@@ -9,7 +9,8 @@ export const maxDuration = 120;
 // Every 10 minutes (Vercel cron, Bearer CRON_SECRET) or by an admin (Box > Scan now): Postman reads the site texts for tracking numbers. No tokens.
 export async function GET(req) {
   const sec = process.env.CRON_SECRET;
-  if (!sec || req.headers.get('authorization') !== 'Bearer ' + sec) return Response.json({ error: 'No access' }, { status: 401 });
+  const okc = sec ? req.headers.get('authorization') === 'Bearer ' + sec : /vercel-cron/i.test(req.headers.get('user-agent') || '');
+  if (!okc) return Response.json({ error: 'No access' }, { status: 401 });
   const s = await scanSite(3);
   const t = await trackParcels(8).catch(() => null);
   await note('cron', s, t);

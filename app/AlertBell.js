@@ -8,6 +8,8 @@ export default function AlertBell({ dark }) {
   const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setD(j); }).catch(() => {});
   const poll = () => fetch('/api/mail-poll', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.changed) load(); }).catch(() => {});
   useEffect(() => { load(); poll(); const t = setInterval(() => { if (!document.hidden) { poll(); load(); } }, 60000); const v = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', v); window.addEventListener('ss-mail-read', load); return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('ss-mail-read', load); }; }, []);
+  const tick = () => fetch('/api/parcels/tick', { method: 'POST' }).catch(() => {});
+  useEffect(() => { tick(); const t = setInterval(() => { if (!document.hidden) tick(); }, 60000); return () => clearInterval(t); }, []);
   const mark = (o) => fetch('/api/mail-alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).catch(() => {});
   const go = async (it) => { await mark({ job: it.job, element: it.element }); location.href = '/j/' + encodeURIComponent(it.job); };
   const all = async () => { await mark({ all: true }); setD({ count: 0, items: [] }); setOpen(false); };
