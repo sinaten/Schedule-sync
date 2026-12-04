@@ -19,7 +19,7 @@ const LAB = { q: 'Search', from: 'From', to: 'To', by: 'Created by', carrier: 'C
 const dt = (t) => (t ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 const inp = { width: '100%', boxSizing: 'border-box', border: '1px solid #cfd8dc', borderRadius: 8, padding: '5px 8px', font: 'inherit', fontSize: 13, height: 32, background: '#fff' };
 const btn = { border: '1px solid #cfd8dc', background: '#fff', borderRadius: 14, padding: '3px 11px', font: 'inherit', fontSize: 13, cursor: 'pointer', height: 30 };
-const SRC = { email: 'email', 'email subject': 'email', 'by hand': 'by hand', order: 'order', photo: 'Eyes of Sina, photo', 'photo (check digit failed, please look)': 'Eyes of Sina, photo, check digit failed' };
+const SRC = { 'email received': 'email received', 'email sent': 'email sent', email: 'email', 'email subject': 'email', 'by hand': 'by hand', order: 'order', photo: 'Eyes of Sina, photo', 'photo (check digit failed, please look)': 'Eyes of Sina, photo, check digit failed' };
 
 function Badge({ st }) {
   const s = ST[st];
