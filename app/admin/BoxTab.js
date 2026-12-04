@@ -107,6 +107,8 @@ export default function BoxTab() {
   const [pick, setPick] = useState({});
   const [ev, setEv] = useState({});
   const [num, setNum] = useState('');
+  const [last, setLast] = useState(undefined);
+  useEffect(() => { const f = () => fetch('/api/parcels?last=1', { cache: 'no-store' }).then((r) => r.json()).then((j) => setLast(j)).catch(() => {}); f(); const t = setInterval(f, 60000); return () => clearInterval(t); }, []);
   const tm = useRef({});
   useEffect(() => { const r = () => setWide(window.innerWidth >= 820); r(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
   const load = (k, f = fs[k] || {}) => {
@@ -139,6 +141,7 @@ export default function BoxTab() {
         {msg && <span style={{ fontSize: 14, color: '#8a4b0f' }}>{msg}</span>}
         <span style={{ fontSize: 13, color: '#6b6757', marginLeft: 'auto' }}>Every number the site finds gets its own id. Tracking runs through AfterShip.</span>
       </div>
+      {last !== undefined && <p style={{ margin: '0 0 8px', fontSize: 12.5, color: last && last.last && Date.now() - new Date(last.last.at).getTime() < 25 * 60000 ? '#2e7d32' : '#b00020' }}>{last && last.last ? 'Last scan: ' + dt(last.last.at) + ' (' + (last.last.by === 'cron' ? 'automatic' : 'button') + ')' + (last.last.looked != null ? ' · asked the carrier for ' + last.last.looked + ' parcel(s)' : '') : 'No scan has run yet'}{last && !last.key ? ' · AFTERSHIP_API_KEY is missing in Vercel' : ''}{last && last.last && Date.now() - new Date(last.last.at).getTime() >= 25 * 60000 ? ' · older than 25 minutes: the automatic scan is not running' : ''}</p>}
       <p style={{ margin: '0 0 12px', fontSize: 12.5, color: '#6b6757', lineHeight: 1.6 }}>Numbers: <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-ISS-0018</b> issue card {'\u2192'} <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-AP-0018</b> its action plan (same number) {'\u2192'} <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>MR-AP-0018-P1</b> its parcels. <b style={{ fontFamily: 'monospace', fontWeight: 600 }}>PK-000123</b> is the parcel's own id (for QR). A parcel with no card has only its PK id.</p>
       <div style={{ display: 'grid', gridTemplateColumns: wide ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 12 }}>
         {SECS.map((s) => {

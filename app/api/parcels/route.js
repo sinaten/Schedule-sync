@@ -10,6 +10,7 @@ export async function GET(req) {
   if (url.searchParams.get('count')) { if (!canEdit(u)) return Response.json({ count: 0 }); return Response.json({ count: await deadCount() }); }
   if (!isAdmin(u)) return no();
   const sql = await parcelsDb();
+  if (url.searchParams.get('last')) { const [r] = await sql`select value from settings where key = 'parcels:lastscan'`; return Response.json({ last: (r && r.value) || null, key: !!process.env.AFTERSHIP_API_KEY }); }
   const ev = parseInt(url.searchParams.get('events'), 10);
   if (ev) return Response.json({ events: await sql`select at, who, what, note from parcel_events where parcel_id = ${ev} order by at desc, id desc` });
   const g = (k) => String(url.searchParams.get(k) || '').slice(0, 80);

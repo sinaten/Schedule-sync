@@ -1,6 +1,9 @@
 import { currentUser, isAdmin } from '../../../../lib/user';
 import { scanSite } from '../../../../lib/parcelscan';
 import { trackParcels } from '../../../../lib/parceltrack';
+import { db } from '../../../../lib/db';
+// writes when the scan last ran (shown in Admin > Box), so a cron that does not run can be seen
+async function note(by, s, t) { try { const v = JSON.stringify({ at: new Date().toISOString(), by, numbers: s && s.numbers, added: s && s.added, looked: t && t.looked, found: t && t.found, skipped: t && t.skipped }); await (await db())`insert into settings(key, value) values('parcels:lastscan', ${v}::jsonb) on conflict (key) do update set value = excluded.value`; } catch (e) { /* optional */ } }
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 // Every 10 minutes (Vercel cron, Bearer CRON_SECRET) or by an admin (Box > Scan now): Postman reads the site texts for tracking numbers. No tokens.
@@ -8,11 +11,15 @@ export async function GET(req) {
   const sec = process.env.CRON_SECRET;
   if (!sec || req.headers.get('authorization') !== 'Bearer ' + sec) return Response.json({ error: 'No access' }, { status: 401 });
   const s = await scanSite(3);
-  return Response.json({ ...s, track: await trackParcels(8).catch(() => null) });
+  const t = await trackParcels(8).catch(() => null);
+  await note('cron', s, t);
+  return Response.json({ ...s, track: t });
 }
 export async function POST(req) {
   if (!isAdmin(await currentUser())) return Response.json({ error: 'Admins only' }, { status: 403 });
   const b = await req.json().catch(() => ({}));
   const s = await scanSite(Math.min(90, Number(b.days) || 30));
-  return Response.json({ ...s, track: await trackParcels(10).catch(() => null) });
+  const t = await trackParcels(10).catch(() => null);
+  await note('button', s, t);
+  return Response.json({ ...s, track: t });
 }
