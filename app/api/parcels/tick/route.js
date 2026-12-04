@@ -18,6 +18,6 @@ export async function POST() {
   const s = await scanSite(3).catch(() => null);
   const t = await trackParcels(8).catch(() => null);
   await readLabels(3).catch(() => null);
-  try { const v = JSON.stringify({ at: new Date().toISOString(), by: 'visit', numbers: s && s.numbers, added: s && s.added, looked: t && t.looked, found: t && t.found }); await sql`insert into settings(key, value) values('parcels:lastscan', ${v}::jsonb) on conflict (key) do update set value = excluded.value`; } catch (e) { /* optional */ }
+  try { const v = JSON.stringify({ at: new Date().toISOString(), by: 'visit', numbers: s && s.numbers, mails: s && s.mails, errors: s && s.errors, added: s && s.added, looked: t && t.looked, found: t && t.found }); await sql`insert into settings(key, value) values('parcels:lastscan', ${v}::jsonb) on conflict (key) do update set value = excluded.value`; } catch (e) { /* optional */ }
   return Response.json({ ok: true, looked: t && t.looked });
 }
