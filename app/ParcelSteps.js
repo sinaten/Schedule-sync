@@ -22,11 +22,13 @@ const D = {
   customs: 'M12 3v18M5 8l7-5 7 5M5 13h14',
 };
 const day = (s) => { if (!s) return ''; const d = new Date(s + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+const hm = (t) => { const m = /T(\d\d):(\d\d)/.exec(t || ''); if (!m) return ''; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
+const etaTxt = (e) => { if (!e) return ''; const d = day(String(e).slice(0, 10)); const m = /T(\d\d)/.exec(e); if (!d) return ''; if (!m) return d; return +m[1] >= 22 ? d + ' by end of day' : d + ', ' + hm(e); };
 const custom = (m) => /custom|clearance|import/i.test(m || '');
 function build(o) {
   const st = o.status || 'unknown';
   const raw = Array.isArray(o.steps) ? o.steps : [];
-  const past = raw.map((x) => ({ t: x.m, s: [x.p, day(x.at)].filter(Boolean).join(' · ') }));
+  const past = raw.map((x) => ({ t: x.m, s: [x.p, [day(x.at), hm(x.ts)].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }));
   let cur = null;
   if (past.length) cur = past.pop();
   else if (o.last_scan) cur = { t: ST[st] ? ST[st].l : 'Update', s: o.last_scan };
@@ -53,13 +55,13 @@ function Row({ o, rules, onDrop }) {
   const items = [];
   b.past.forEach((x, i) => { items.push(step('p' + i, x.t, x.s, 'done', '#2e9e5b')); items.push(arrow('pa' + i)); });
   items.push(step('now', b.cur.t, b.cur.s, 'now', tone));
-  b.next.forEach((t, i) => { items.push(arrow('na' + i)); items.push(step('n' + i, t, '', 'next', '#9a9588')); });
+  b.next.forEach((t, i) => { items.push(arrow('na' + i)); items.push(step('n' + i, t, t === 'Delivered' && o.eta ? 'est. ' + etaTxt(o.eta) : '', 'next', '#9a9588')); });
   return (
     <div style={{ padding: '8px 0', borderTop: '1px solid rgba(20,20,19,.07)' }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12, color: '#6b6757', marginBottom: 5 }}>
         <b style={{ fontSize: 12.5, color: '#3a3a38', fontWeight: 600 }}>{o.carrier || 'Parcel'}</b>
         <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} {o.label || (typeof o.id === 'number' ? 'order #' + o.id : '')}</span>
-        {o.eta && b.st !== 'delivered' ? <span>{'·'} arrives {day(String(o.eta).slice(0, 10)) || o.eta}</span> : null}
+        {o.eta && b.st !== 'delivered' ? <span>{'·'} arrives {etaTxt(o.eta) || o.eta}</span> : null}
       </div>
       {o.gone ? <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#a32d2d', margin: '0 0 4px' }}><button type="button" aria-label="Remove this parcel" onClick={() => onDrop && onDrop(o.pid)} style={{ width: 22, height: 22, borderRadius: 11, border: '1px solid #e0b4b0', background: '#fff', color: '#a32d2d', cursor: 'pointer', fontSize: 15, lineHeight: '18px', padding: 0 }}>{'\u2212'}</button><span>The place this number came from was removed or changed. Tap to remove the parcel.</span></div> : null}
       <div ref={ref} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '2px 0' }}>{items}</div>
