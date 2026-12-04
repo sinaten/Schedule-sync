@@ -9,7 +9,7 @@ import WeatherStrip from './WeatherStrip';
 import OrderChips from './OrderChips';
 import ParcelSteps from './ParcelSteps';
 import CardNumbers from './CardNumbers';
-import CardBell from './CardBell';
+import { BellButton, BellList } from './CardBell';
 const planCache = {};
 function usePlanLabel(job, element) {
   const k = job + '|' + element;
@@ -102,10 +102,12 @@ function richView(t, key, cvs) {
   if (last < t.length) out.push(<span key={k++}>{linkNums(t.slice(last), key + 'z' + k)}</span>);
   return out;
 }
+const apKeep = new Set();
 function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
   const planLabel = usePlanLabel(job, r.element_id);
   const ap = r.ap;
-  const [o, setO] = useState(false);
+  const apKey = job + '|' + r.element_id;
+  const [o, setO] = useState(() => apKeep.has(apKey));
   const [body, setBody] = useState(ap ? ap.body : '');
   const [pick, setPick] = useState(false);
   const [users, setUsers] = useState(null);
@@ -121,7 +123,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
     if (!can) return null;
     return (
       <div style={{ padding: '8px 12px', borderTop: '1px solid #efece3' }}>
-        <button type="button" onClick={async () => { await post({ action: 'ap-create' }); await reload(); setO(true); }} style={{ border: '1px solid #e8710a', background: '#fff', color: '#e8710a', borderRadius: 14, padding: '5px 14px', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Convert to Action Plan</button>
+        <button type="button" onClick={async () => { apKeep.add(apKey); await post({ action: 'ap-create' }); await reload(); setO(true); }} style={{ border: '1px solid #e8710a', background: '#fff', color: '#e8710a', borderRadius: 14, padding: '5px 14px', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Convert to Action Plan</button>
       </div>
     );
   }
@@ -135,7 +137,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
   const lab = { fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: '#8a8576', textTransform: 'uppercase' };
   return (
     <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
-      <div role="button" tabIndex={0} onClick={() => setO((x) => !x)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', flexWrap: 'wrap' }}>
+      <div role="button" tabIndex={0} onClick={() => { apKeep.delete(apKey); setO((x) => !x); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
         <b style={{ fontSize: 13 }} title={ap.jobNo ? 'Job number: ' + ap.jobNo : undefined}>{planLabel || ap.jobNo}</b>
         <span onClick={(e) => e.stopPropagation()}><StatusChip st={ap.status} onPick={(k) => save({ status: k })} locked={!can} /></span>
@@ -145,7 +147,6 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
       </div>
       {o && (
         <div style={{ padding: '4px 12px 12px' }}>
-          <CardBell job={job} element={r.element_id} />
           <CardNumbers job={job} element={r.element_id} />
           <OrderChips job={job} element={r.element_id} />
           <WeatherStrip job={job} start={sd} end={ed} />
@@ -197,6 +198,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
 // All issues of the job: card number, status, text with clickable element numbers, who and when, counts.
 export default function IssueList({ job }) {
   const [mailFor, setMailFor] = useState(null);
+  const [bellFor, setBellFor] = useState(null);
   const [mailN, setMailN] = useState({});
   useEffect(() => { const l = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; const m = {}; for (const it of j.items || []) { if (it.job === job) m[it.element] = (m[it.element] || 0) + 1; } setMailN(m); }).catch(() => {}); l(); window.addEventListener('ss-mail-read', l); return () => window.removeEventListener('ss-mail-read', l); }, [job]);
   const [rows, setRows] = useState(null);
@@ -317,6 +319,7 @@ export default function IssueList({ job }) {
                     <StatusChip st={r.status} onPick={(k) => setStatus(r, k)} locked={!can} />
                     <PriorityTag pr={r.priority} />
                     <span style={{ flex: 1 }} />
+                    <BellButton job={job} element={r.element_id} on={bellFor === r.element_id} onClick={() => setBellFor(bellFor === r.element_id ? null : r.element_id)} />
                     <button type="button" aria-label="Email about this issue" title="Email about this issue" onClick={() => setMailFor(mailFor === r.element_id ? null : r.element_id)} style={{ position: 'relative', border: '1px solid ' + (mailFor === r.element_id ? '#3b82f6' : '#d9d5c8'), background: mailFor === r.element_id ? '#eaf2ff' : '#fff', borderRadius: 12, width: 30, height: 26, padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b4a52" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
                       {mailN[r.element_id] > 0 && <span style={{ position: 'absolute', top: -6, right: -6, minWidth: 15, height: 15, borderRadius: 8, background: '#e24b4a', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{mailN[r.element_id]}</span>}
@@ -325,6 +328,7 @@ export default function IssueList({ job }) {
                     {/^\d+$/.test(r.element_id) && <button type="button" onClick={(e) => goPart(r.element_id, e.currentTarget)} style={{ border: 0, background: 'none', font: 'inherit', fontSize: 12.5, color: '#6b675c', cursor: 'pointer' }}>{'▣'} Go to 3D</button>}
                     <FullBtn on={full === r.element_id} toggle={() => setFull(full === r.element_id ? null : r.element_id)} />
                   </div>
+                  {bellFor === r.element_id && <BellList job={job} element={r.element_id} />}
                   {mailFor === r.element_id && <div style={{ padding: '8px 12px 10px', background: '#f7f5ef', borderBottom: '1px solid #efece3' }}><IssueMail job={job} element={r.element_id} autoStart /></div>}
                   <div style={SWAP ? fsBody(full === r.element_id, wide) : bodyBox(full === r.element_id, wide)}>
                   <div style={SWAP ? fsTop(full === r.element_id, wide) : { display: 'contents' }}>
