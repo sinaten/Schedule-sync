@@ -9,6 +9,7 @@ import WeatherStrip from './WeatherStrip';
 import OrderChips from './OrderChips';
 import ParcelSteps from './ParcelSteps';
 import CardNumbers from './CardNumbers';
+import CardBell from './CardBell';
 const planCache = {};
 function usePlanLabel(job, element) {
   const k = job + '|' + element;
@@ -144,6 +145,7 @@ function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
       </div>
       {o && (
         <div style={{ padding: '4px 12px 12px' }}>
+          <CardBell job={job} element={r.element_id} />
           <CardNumbers job={job} element={r.element_id} />
           <OrderChips job={job} element={r.element_id} />
           <WeatherStrip job={job} start={sd} end={ed} />

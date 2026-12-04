@@ -34,7 +34,7 @@ function build(o) {
   const next = st === 'delivered' ? [] : st === 'out' ? ['Delivered'] : st === 'delayed' ? ['In transit', 'Delivered'] : st === 'transit' ? (custom(cur.t) ? ['Cleared', 'In transit', 'Out for delivery', 'Delivered'] : ['Arrive local facility', 'Out for delivery', 'Delivered']) : st === 'created' ? ['Picked up', 'In transit', 'Out for delivery', 'Delivered'] : [];
   return { past, cur, next, st };
 }
-function Row({ o, rules }) {
+function Row({ o, rules, onDrop }) {
   const b = build(o);
   const mark = (t, stroke) => { const r = ruleFor(rules, t); if (r && r.url) return <img src={r.url} alt="" width={24} height={24} style={{ objectFit: 'contain', flex: 'none' }} />; return <Ic d={(LIB[(r && r.icon) || 'dot'] || LIB.dot).d} s={24} c={stroke} />; };
   const ref = useRef(null);
@@ -61,6 +61,7 @@ function Row({ o, rules }) {
         <span style={{ fontFamily: 'monospace' }}>{o.tracking}</span><span>{'·'} {o.label || (typeof o.id === 'number' ? 'order #' + o.id : '')}</span>
         {o.eta && b.st !== 'delivered' ? <span>{'·'} arrives {day(String(o.eta).slice(0, 10)) || o.eta}</span> : null}
       </div>
+      {o.gone ? <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#a32d2d', margin: '0 0 4px' }}><button type="button" aria-label="Remove this parcel" onClick={() => onDrop && onDrop(o.pid)} style={{ width: 22, height: 22, borderRadius: 11, border: '1px solid #e0b4b0', background: '#fff', color: '#a32d2d', cursor: 'pointer', fontSize: 15, lineHeight: '18px', padding: 0 }}>{'\u2212'}</button><span>The place this number came from was removed or changed. Tap to remove the parcel.</span></div> : null}
       <div ref={ref} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '2px 0' }}>{items}</div>
     </div>
   );
@@ -74,16 +75,17 @@ export default function ParcelSteps({ job, element }) {
     Promise.all([getMap(job), fetch('/api/numbers?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(element), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { parcels: [] })).catch(() => ({ parcels: [] }))]).then(([m, n]) => {
       if (!on) return;
       const orders = (m[String(element)] || []).filter((x) => x.tracking);
-      const own = (n.parcels || []).filter((p) => !p.order_id && p.box !== 'dead').map((p) => ({ id: 'p' + p.id, label: p.label || p.pk, tracking: p.tracking, carrier: p.carrier, status: p.status || 'unknown', eta: p.eta, last_scan: p.last_scan, steps: p.steps }));
+      const own = (n.parcels || []).filter((p) => !p.order_id && p.box !== 'dead' && p.box !== 'rejected').map((p) => ({ id: 'p' + p.id, pid: p.id, gone: p.gone_at ? 1 : 0, gnote: p.gone_note, label: p.label || p.pk, tracking: p.tracking, carrier: p.carrier, status: p.status || 'unknown', eta: p.eta, last_scan: p.last_scan, steps: p.steps }));
       setL([...orders, ...own]);
     });
     return () => { on = false; };
   }, [job, element]);
+  const drop = async (id) => { const r = await fetch('/api/numbers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }); if (r.ok) setL(l.filter((x) => x.pid !== id)); };
   if (!l.length) return null;
   return (
     <div style={{ margin: '0 0 10px' }}>
       <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#8a8576', textTransform: 'uppercase', marginBottom: 2 }}>Parcels</div>
-      {l.map((o) => <Row key={o.id} o={o} rules={rules} />)}
+      {l.map((o) => <Row key={o.id} o={o} rules={rules} onDrop={drop} />)}
     </div>
   );
 }
