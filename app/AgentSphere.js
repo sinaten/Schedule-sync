@@ -30,10 +30,31 @@ const tilesFor = (admin) => [
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
   issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
-  home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
+  sina: { t: 'Sina AI', s: 'Talk to the AI' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
 const FRAMES = { home: '/?embed=1', scan: '/scan', admin: '/admin' };
+// Sina's chat panel (it normally opens as a wide strip at the bottom) is moved into the window while the window is open, and put back when it goes back to the orbit
+function SinaSlot() {
+  const ref = useRef(null);
+  useEffect(() => {
+    let dead = false, node = null, home = null, next = null, poll = 0, tries = 0;
+    const grab = () => {
+      if (dead) return;
+      const n = document.querySelector('.sina-wrap');
+      if (!n) { if (tries++ < 40) poll = setTimeout(grab, 60); return; }
+      node = n; home = n.parentNode; next = n.nextSibling; if (ref.current) ref.current.appendChild(n);
+    };
+    if (!document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide'));
+    grab();
+    return () => {
+      dead = true; clearTimeout(poll);
+      if (node && home) { try { if (next && next.parentNode === home) home.insertBefore(node, next); else home.appendChild(node); } catch (e) { /* ignore */ } }
+      window.dispatchEvent(new Event('ss-guide'));
+    };
+  }, []);
+  return <div ref={ref} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden', background: '#fff' }} />;
+}
 // a part of the current page (not a copy) is moved into the window and put back when the window goes back to the orbit
 function NodeSlot({ pick }) {
   const ref = useRef(null);
@@ -162,6 +183,11 @@ function Stage({ job, admin, onClassic }) {
     if (winsRef.current.includes(key)) { openWin(key); return; }
     bornRef.current[key] = performance.now(); setWins((w) => [...w, key]); speak(700); setStatus(DEFS[key].t + ' joined the orbit. Tap it to open');
   };
+  const summonRef = useRef(null); summonRef.current = summon;
+  useEffect(() => {   // the SINA round button at the bottom: in the sphere view it sends Sina into the orbit instead of opening the wide panel
+    const h = (e) => { const b = e.target && e.target.closest && e.target.closest('.ms-qr.ms-sina'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current('sina'); };
+    document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
+  }, []);
   useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
     const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct) openWin(d.key); else summon(d.key); };
     window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
@@ -310,6 +336,7 @@ function Stage({ job, admin, onClassic }) {
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
         <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
           {body && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
+          {body && open === 'sina' && <SinaSlot />}
           {body && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
           {body && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>

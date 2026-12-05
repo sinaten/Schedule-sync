@@ -244,3 +244,13 @@ body.ms-sphere .ms-qr.ms-sina{box-shadow:0 0 22px rgba(232,165,143,.35)}
 body.ms-sphere .ms-qr.ms-sina img{opacity:0}
 body.ms-sphere .ms-qr.ms-sina{background:url(/sina-ai-space.png) center/100% 100% no-repeat!important;box-shadow:none!important}
 body.ms-sphere.ss-guide-live .ms-qr.ms-sina{background-image:url(/sina-live-space.webp)!important}
+
+/* AI sphere: Sina's chat lives in a window of the orbit. The wide bottom strip and the side bar it normally causes are not used here. Undo: delete this block. */
+.sp-ovb .sina-wrap{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;pointer-events:auto!important;z-index:auto!important}
+.sp-ovb .sina-box{height:100%!important;max-height:none!important;box-shadow:none!important}
+.sp-ovb .sina-box button[aria-label="Minimize"],.sp-ovb .sina-box button[aria-label="Maximize"],.sp-ovb .sina-box button[aria-label="Restore"],.sp-ovb .sina-box button[aria-label="Close"]{display:none!important}
+body.ms-sphere.ss-guide-open{padding-bottom:0}
+@media not all and (pointer:coarse) and (max-width:1024px){
+  body.ms-sphere.ss-guide-open .ms-bot.ms-job{left:0;right:0;bottom:0;top:auto;transform:none;flex-direction:row;justify-content:center;align-items:center;gap:30px;height:64px;padding:0 16px;background:transparent!important;border:0;box-shadow:none;--ms-sm:40px;--ms-big:50px}
+  body.ms-sphere.ss-guide-open .ms-bot.ms-job .ms-sm,body.ms-sphere.ss-guide-open .ms-bot.ms-job .ms-qr{box-shadow:none}
+}
