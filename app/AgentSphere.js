@@ -267,9 +267,9 @@ function Stage({ job, admin, onClassic }) {
         el.style.opacity = (0.07 + 0.93 * Math.pow(k, 1.7)).toFixed(3); el.style.pointerEvents = z2 > 0.25 ? 'auto' : 'none';
       });
       // plasma orb (always faces the screen)
-      const W = orb.width, C = W / 2, k = W / (2 * R), rad = R * 0.25 * k * cur.size, spd = .4 + cur.en * 1.6;
+      const W = orb.width, C = W / 2, k = W / (2 * R), rad = R * 0.5 * k * cur.size, spd = .4 + cur.en * 1.6;
       oc.clearRect(0, 0, W, W);
-      let g = oc.createRadialGradient(C, C, rad * .5, C, C, rad * 2.6); g.addColorStop(0, rgba(cur.a, .32 * (.6 + cur.en * .5))); g.addColorStop(1, rgba(cur.a, 0)); oc.fillStyle = g; oc.beginPath(); oc.arc(C, C, Math.min(C, rad * 2.6), 0, 7); oc.fill();
+      const go = Math.min(C, rad * 2.6); let g = oc.createRadialGradient(C, C, Math.min(rad * .5, go * .9), C, C, go); g.addColorStop(0, rgba(cur.a, .32 * (.6 + cur.en * .5))); g.addColorStop(1, rgba(cur.a, 0)); oc.fillStyle = g; oc.beginPath(); oc.arc(C, C, go, 0, 7); oc.fill();
       oc.save(); oc.beginPath(); oc.arc(C, C, rad, 0, 7); oc.clip();
       g = oc.createRadialGradient(C, C, 0, C, C, rad); g.addColorStop(0, rgba(cur.a, .12)); g.addColorStop(1, rgba(cur.b, .22)); oc.fillStyle = g; oc.fillRect(C - rad, C - rad, rad * 2, rad * 2);
       oc.globalCompositeOperation = 'lighter';
