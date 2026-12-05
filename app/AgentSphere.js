@@ -190,30 +190,45 @@ function Stage({ job, admin, onClassic }) {
   const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
   const up = () => { const s = st.current; s.dragging = false; setTimeout(() => { s.moved = false; }, 30); };
 
+  useEffect(() => {
+    const el = document.documentElement.style;
+    if (geo && geo.land && (winOpen || issueOpen)) {
+      const ss = Math.round(Math.min((geo.w - (Math.max(260, Math.min(Math.round(Math.max(200, geo.h - 20) * 1.5), geo.w - geo.rw - 30)) + 20) - 10) * .4, 120)), rx0 = 10 + Math.max(260, Math.min(Math.round(Math.max(200, geo.h - 20) * 1.5), geo.w - geo.rw - 30)) + 10;
+      el.setProperty('--sp-pl', (geo.l + rx0) + 'px'); el.setProperty('--sp-pw', (geo.w - rx0 - 10) + 'px'); el.setProperty('--sp-pt', (geo.t + 10 + ss + 10) + 'px'); el.setProperty('--sp-pb', (window.innerHeight - (geo.t + geo.h - 64 - 20)) + 'px');
+    }
+    return () => { ['--sp-pl', '--sp-pw', '--sp-pt', '--sp-pb'].forEach((k) => el.removeProperty(k)); };
+  }, [geo, winOpen, issueOpen]);
+
   if (!geo) return null;
   const { R, S } = geo, pad = 10;
   const land = !!geo.land, barH = 64;   // landscape: window on the left as big as it can be, sphere at normal size above the five buttons on the right
   const D = 2 * (R + S * .62), winTop = pad, houseSize = 64;
   const winH = land ? Math.max(200, geo.h - pad * 2) : Math.max(200, Math.round(geo.h * 0.58));
   const winW = land ? Math.max(260, Math.min(Math.round(winH * 1.5), geo.w - geo.rw - pad * 3)) : geo.w - pad * 2;
-  let sc, tx, ty;
+  let sc, tx, ty, panel = null;
   if (land) {
     const rx0 = pad + winW + pad, rw = geo.w - rx0 - pad, ah = geo.h - barH - pad * 3;
-    sc = Math.max(.3, Math.min(1, rw / D, ah / D));
-    tx = rx0 + rw / 2; ty = pad + ah / 2;
+    if (winOpen || issueOpen) {   // something is open: the sphere shrinks to the top of the right column and the space under it is left free for the opened page
+      const ss = Math.round(Math.min(rw * .4, 120));
+      sc = ss / D; tx = rx0 + rw / 2; ty = pad + ss / 2;
+      panel = { l: geo.l + rx0, t: geo.t + pad + ss + 10, w: rw, b: window.innerHeight - (geo.t + geo.h - barH - pad * 2), top: pad + ss + 10, rx0 };
+    } else {
+      sc = Math.max(.3, Math.min(1, rw / D, ah / D));
+      tx = rx0 + rw / 2; ty = pad + ah / 2;
+    }
   } else {
     // free strip under the window: the sphere is scaled to fit it and put in the bottom-right corner
     const free = geo.h - (winTop + winH) - 2 * 8;
     sc = Math.max(.14, Math.min(.5, free / D)); tx = geo.w - pad - D * sc / 2; ty = winTop + winH + 8 + free / 2;
   }
   const cx = geo.w / 2, cy = geo.h / 2;
-  const wrapT = winOpen ? 'translate(' + (tx - cx).toFixed(1) + 'px,' + (ty - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
+  const wrapT = (winOpen || (land && issueOpen)) ? 'translate(' + (tx - cx).toFixed(1) + 'px,' + (ty - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), ob = Math.round(R * 2 * dpr);
   return (
     <div ref={root} className="sp-stage" style={{ position: 'fixed', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 0, background: 'transparent', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <style>{'.sp-tile{position:absolute;border-radius:27%;background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;cursor:pointer;transition:box-shadow .35s,border-color .35s,background .35s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.sp-tile svg{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}.sp-tile.sp-pick{border-color:var(--c);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 28%,transparent),rgba(255,255,255,.05));box-shadow:0 0 0 1px var(--c),0 0 44px -2px var(--c)}'}</style>
       <canvas ref={starC} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
-      <div ref={wrap} onClick={() => { if (winOpen) closeWin(); }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1)', transform: wrapT, zIndex: 8, cursor: winOpen ? 'pointer' : 'grab' }}>
+      <div ref={wrap} onClick={() => { if (winOpen) closeWin(); else if (land && issueOpen) closeIssue(); }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1)', transform: wrapT, zIndex: 8, cursor: winOpen ? 'pointer' : 'grab' }}>
         <div ref={sph} style={{ width: 0, height: 0, position: 'relative', transformStyle: 'preserve-3d' }}>
           <canvas ref={orbC} width={ob} height={ob} style={{ position: 'absolute', left: -R, top: -R, width: R * 2, height: R * 2, pointerEvents: 'none' }} />
           {tiles.map((t, i) => (
@@ -232,7 +247,7 @@ function Stage({ job, admin, onClassic }) {
         {winBody && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 42, bottom: 0 }} />}
       </div>
       {issueOpen && (
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', background: 'rgba(7,11,23,.96)', fontSize: 14 }}>
+        <div style={{ position: 'absolute', left: panel ? panel.rx0 : 0, right: panel ? pad : 0, top: panel ? panel.top : 0, borderRadius: panel ? '14px 14px 0 0' : 0, height: 44, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', background: 'rgba(7,11,23,.96)', fontSize: 14 }}>
           <span>New issue</span>
           <button type="button" aria-label="Close" onClick={closeIssue} style={{ width: 34, height: 34, borderRadius: 17, border: 0, background: 'rgba(255,255,255,.12)', color: '#e9edf7', fontSize: 20, cursor: 'pointer' }}>{'×'}</button>
         </div>
