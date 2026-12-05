@@ -401,7 +401,7 @@ function Stage({ job, admin, onClassic, active }) {
       <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
       <div aria-hidden={false} style={{ position: 'absolute', right: 0, top: 0, width: 118, height: 118, zIndex: 12, pointerEvents: 'none', opacity: open ? 0 : 1, transition: 'opacity .3s' }}>
         {(() => {   // the name of the project we are in is written round the red orb like a clock face, turning clockwise; the text closes the circle
-          const nm = String(job || '').toUpperCase().slice(0, 28), Rr = 49, circ = 2 * Math.PI * Rr, n = Math.max(1, Math.round(circ / ((nm.length + 5) * 6.6))), txt = (nm + '  \u2022  ').repeat(n);
+          const nm = String(job || '').toUpperCase().slice(0, 28), Rr = 40, circ = 2 * Math.PI * Rr, n = Math.max(1, Math.round(circ / ((nm.length + 5) * 6.6))), txt = (nm + '  \u2022  ').repeat(n);
           return (
             <svg viewBox="0 0 118 118" width="118" height="118" style={{ position: 'absolute', left: 0, top: 0 }}>
               <defs><path id="sp-pring" d={'M59 59 m-' + Rr + ' 0 a' + Rr + ' ' + Rr + ' 0 1 1 ' + 2 * Rr + ' 0 a' + Rr + ' ' + Rr + ' 0 1 1 -' + 2 * Rr + ' 0'} /></defs>
