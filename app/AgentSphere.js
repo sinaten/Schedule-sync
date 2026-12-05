@@ -38,24 +38,27 @@ const DEFS = {
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
 const FRAMES = { home: '/?embed=1', scan: '/scan', admin: '/admin' };
 // Sina's chat panel (it normally opens as a wide strip at the bottom) is moved into the window while the window is open, and put back when it goes back to the orbit
-function SinaSlot() {
-  const ref = useRef(null);
-  useEffect(() => {
-    let dead = false, node = null, home = null, next = null, poll = 0, tries = 0;
+function SinaSlot({ active }) {
+  const ref = useRef(null), nodeRef = useRef(null), homeRef = useRef(null);
+  useEffect(() => {   // while the AI tab is shown the panel lives in the window; on the other tabs it goes back to its normal place (still open, chat intact)
+    if (!active) return undefined;
+    let dead = false, poll = 0, tries = 0;
     const grab = () => {
       if (dead) return;
       const n = document.querySelector('.sina-wrap');
       if (!n) { if (tries++ < 40) poll = setTimeout(grab, 60); return; }
-      node = n; home = n.parentNode; next = n.nextSibling; if (ref.current) ref.current.appendChild(n);
+      nodeRef.current = n; homeRef.current = { parent: n.parentNode, next: n.nextSibling }; if (ref.current) ref.current.appendChild(n);
     };
     if (!document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide'));
     grab();
     return () => {
       dead = true; clearTimeout(poll);
-      if (node && home) { try { if (next && next.parentNode === home) home.insertBefore(node, next); else home.appendChild(node); } catch (e) { /* ignore */ } }
-      window.dispatchEvent(new Event('ss-guide'));
+      const n = nodeRef.current, h = homeRef.current;
+      if (n && h) { try { if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(n, h.next); else h.parent.appendChild(n); } catch (e) { /* ignore */ } }
+      nodeRef.current = null;
     };
-  }, []);
+  }, [active]);
+  useEffect(() => () => { if (document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide')); }, []);   // the window was closed with the cross: the chat closes with it
   return <div ref={ref} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden', background: '#fff' }} />;
 }
 // a part of the current page (not a copy) is moved into the window and put back when the window goes back to the orbit
@@ -106,16 +109,18 @@ const lerp = (x, y, k) => x + (y - x) * k;
 const ease = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const OP = [{ a: [140, 110, 255], b: [70, 170, 255], h: [230, 220, 255], size: 1, en: .35 }, { a: [175, 205, 255], b: [225, 240, 255], h: [255, 255, 255], size: 1.45, en: 1 }, { a: [255, 130, 35], b: [255, 185, 85], h: [255, 232, 170], size: .62, en: .55 }];   // calm blue, speaking (bigger, whiter), listening (smaller, orange)
 
-function Stage({ job, admin, onClassic }) {
+function Stage({ job, admin, onClassic, active }) {
   const tiles = useRef(tilesFor(admin)).current;
   const root = useRef(null), wrap = useRef(null), sph = useRef(null), orbC = useRef(null), houseC = useRef(null);
   const tileEls = useRef([]);
   const starC = useRef(null);
+  const activeRef = useRef(active); activeRef.current = active;   // the stage stays mounted on the other tabs (hidden) so the orbit, the open window and Sina's chat are kept
   const [geo, setGeo] = useState(null);          // { l, t, w, h } of the stage, R, S
   const [wins, setWins] = useState([]);          // windows that exist: they turn around the sphere as glass cards
   const [open, setOpen] = useState(null);         // the window that is open in front of the viewer
   const [body, setBody] = useState(false);        // real content is mounted only after the flight
   const [sinaLive, setSinaLive] = useState(false);   // Sina's chat stays alive (voice too) while its window is only a card in the orbit
+  const showBody = body && active;
   const winOpen = open === 'model', issueOpen = open === 'issue';
   const ovRef = useRef(null), cardEls = useRef({}), fly = useRef({ busy: false, pending: null, fresh: false });
   const bornRef = useRef({}), geoRef = useRef(null), winsRef = useRef([]), openRef = useRef(null), orbitRef = useRef(null);
@@ -124,6 +129,7 @@ function Stage({ job, admin, onClassic }) {
 
   // the stage fills the space between the tabs and the bottom buttons
   useEffect(() => {
+    if (!active) return undefined;
     const phone = () => window.matchMedia('(pointer:coarse) and (max-width:1024px)').matches;
     const measure = () => {
       const tw = document.querySelector('.ms-tabs-wrap'), bot = document.querySelector('.ms-bot');
@@ -142,7 +148,7 @@ function Stage({ job, admin, onClassic }) {
     const t = setTimeout(measure, 300);
     window.addEventListener('resize', measure);
     return () => { clearTimeout(t); window.removeEventListener('resize', measure); document.documentElement.style.removeProperty('--sp-left'); document.documentElement.style.removeProperty('--sp-top'); document.documentElement.style.removeProperty('--sp-bot'); };
-  }, []);
+  }, [active]);
 
   // where the tiles sit on the sphere (Fibonacci, latitude about +-60 degrees)
   const place = useRef([]);
@@ -176,14 +182,14 @@ function Stage({ job, admin, onClassic }) {
   const rectOf = (el) => { const f = root.current.getBoundingClientRect(), r = el.getBoundingClientRect(); return { l: r.left - f.left, t: r.top - f.top, w: r.width, h: r.height }; };
   const box = (ov, b, ry, op) => { ov.style.left = b.l + 'px'; ov.style.top = b.t + 'px'; ov.style.width = b.w + 'px'; ov.style.height = b.h + 'px'; ov.style.transform = 'rotateY(' + ry + 'deg)'; ov.style.opacity = op; };
   const openWin = (key) => {   // opens the window in front of the viewer (from its card, or from the sphere when it is not in the orbit yet)
-    const f = fly.current; if (f.busy || open) return;
+    const f = fly.current; if (f.busy || open || !activeRef.current) return;
     f.busy = true; f.fresh = !winsRef.current.includes(key); f.pending = key;
     if (f.fresh) bornRef.current[key] = performance.now() - 5000;
     setWins((w) => (w.includes(key) ? w : [...w, key])); setBody(false); setOpen(key); speak(900); setStatus(DEFS[key].t);
   };
   // step one: a tile, the house orb or a suggestion only sends a glass card into the orbit; step two (tap the card) opens it
   const summon = (key) => {
-    const f = fly.current; if (f.busy || open) return;
+    const f = fly.current; if (f.busy || open || !activeRef.current) return;
     if (winsRef.current.includes(key)) { openWin(key); return; }
     bornRef.current[key] = performance.now(); setWins((w) => [...w, key]); speak(700); setStatus(DEFS[key].t + ' joined the orbit. Tap it to open');
   };
@@ -193,9 +199,11 @@ function Stage({ job, admin, onClassic }) {
     document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
   }, []);
   useEffect(() => { if (open === 'sina' && body) setSinaLive(true); }, [open, body]);
+  useEffect(() => { if (active && document.querySelector('.sina-wrap') && !winsRef.current.includes('sina')) { bornRef.current.sina = performance.now(); setWins((w) => (w.includes('sina') ? w : [...w, 'sina'])); setSinaLive(true); } }, [active]);   // Sina's chat was left open on another tab: it joins the orbit with its chat intact
   useEffect(() => { if (!wins.includes('sina')) setSinaLive(false); }, [wins]);
   useEffect(() => {   // in the sphere view Sina's wide bottom panel must never stay open on its own (it remembers being open): only its orbit window may show it
     const t = setInterval(() => {
+      if (!activeRef.current) return;
       const n = document.querySelector('.sina-wrap');
       if (n && !n.closest('.sp-ovb') && openRef.current !== 'sina' && !fly.current.busy) window.dispatchEvent(new Event('ss-guide'));
     }, 500);
@@ -206,7 +214,7 @@ function Stage({ job, admin, onClassic }) {
     window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
   });
   const minimize = (remove) => {
-    const f = fly.current, ov = ovRef.current; if (!open || f.busy || !ov) return;
+    const f = fly.current, ov = ovRef.current; if (!open || f.busy || !ov || !activeRef.current) return;
     f.busy = true; const key = open, el = cardEls.current[key]; setBody(false);
     ov.classList.remove('sp-solid');
     if (remove || !el) { ov.style.transition = 'transform ' + DUR * .8 + 'ms ' + EASE + ',opacity ' + DUR * .8 + 'ms'; ov.style.transform = 'scale(.2)'; ov.style.opacity = 0; }
@@ -230,11 +238,11 @@ function Stage({ job, admin, onClassic }) {
     return () => clearTimeout(t);
   }, [open]);
   useEffect(() => {
-    const on = open === 'issue' && body, el = document.documentElement.style;
+    const on = open === 'issue' && body && active, el = document.documentElement.style;
     document.body.classList.toggle('ms-sp-issue', on);
     if (on) { const g = geoRef.current, to = target(); el.setProperty('--sp-ol', (g.l + to.l) + 'px'); el.setProperty('--sp-ow', to.w + 'px'); el.setProperty('--sp-ot', (g.t + to.t + 34) + 'px'); el.setProperty('--sp-ob', (window.innerHeight - (g.t + to.t + to.h)) + 'px'); }
     return () => { document.body.classList.remove('ms-sp-issue'); ['--sp-ol', '--sp-ow', '--sp-ot', '--sp-ob'].forEach((k) => el.removeProperty(k)); };
-  }, [open, body]);
+  }, [open, body, active]);
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') minimize(false); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -253,6 +261,7 @@ function Stage({ job, admin, onClassic }) {
     let raf = 0, dead = false;
     const frame = (t) => {
       if (dead) return;
+      if (!activeRef.current) { raf = requestAnimationFrame(frame); return; }
       const R = s.R, sec = t / 1000, dt = Math.min(50, t - (s.last || t)); s.last = t;
       if (s.anim) { const p = Math.min(1, (t - s.anim.t0) / s.anim.d), e = ease(p); s.rx = s.anim.rx0 + (s.anim.rx1 - s.anim.rx0) * e; s.ry = s.anim.ry0 + (s.anim.ry1 - s.anim.ry0) * e; if (p >= 1) { const cb = s.anim.cb; s.anim = null; s.rel = t; if (cb) cb(); } }
       else if (!s.dragging && !s.still) { s.ry += s.vel; s.vel *= 0.94; if (t - (s.rel || 0) > 3000) { s.ry += 0.00017 * dt; const tg = -.18 + 6.2832 * Math.round((s.rx + .18) / 6.2832); s.rx += (tg - s.rx) * 0.03; } }   // 3 s after the finger leaves, the sphere eases back to the slow demo turn   // the tilt stays where the finger left it, so icons at the bottom or top can be reached
@@ -319,7 +328,7 @@ function Stage({ job, admin, onClassic }) {
   geoRef.current = geo; winsRef.current = wins; openRef.current = open; orbitRef.current = { Ro, cw, ch };
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), ob = Math.round(R * 2 * dpr);
   return (
-    <div ref={root} className="sp-stage" style={{ position: 'fixed', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 0, background: 'transparent', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+    <div ref={root} className="sp-stage" style={{ position: 'fixed', display: active ? 'block' : 'none', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 0, background: 'transparent', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <style>{'.sp-tile{position:absolute;border-radius:27%;background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;cursor:pointer;transition:box-shadow .35s,border-color .35s,background .35s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.sp-tile svg{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}.sp-tile.sp-pick{border-color:var(--c);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 28%,transparent),rgba(255,255,255,.05));box-shadow:0 0 0 1px var(--c),0 0 44px -2px var(--c)}.sp-oc{position:absolute;left:0;top:0;border-radius:9px;border:1px solid rgba(124,240,216,.55);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.03));overflow:hidden;color:#dfe6f5;font-size:12px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);backface-visibility:hidden}.sp-och{display:flex;align-items:center;justify-content:space-between;height:22px;padding:0 5px 0 8px;background:rgba(255,255,255,.08);color:#eaf0ff;white-space:nowrap}.sp-och b,.sp-ovh b{display:grid;place-items:center;border-radius:50%;background:#f09595;color:#14284a;font-weight:500;cursor:pointer}.sp-och b{width:16px;height:16px;font-size:12px}.sp-ocb{padding:7px 9px;color:#b9c6e6}.sp-live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7cf0d8;margin-left:6px;box-shadow:0 0 0 0 rgba(124,240,216,.7);animation:spl 1.6s infinite}@keyframes spl{70%{box-shadow:0 0 0 7px rgba(124,240,216,0)}100%{box-shadow:0 0 0 0 rgba(124,240,216,0)}}.sp-ov{border-radius:12px;border:1px solid rgba(124,240,216,.6);overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.5);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.03));color:#dfe6f5;transition-property:left,top,width,height,transform,opacity,background-color}.sp-ov.sp-solid{background:#e9eef2;color:#14284a}.sp-ovh{position:absolute;left:0;right:0;top:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 14px;font-size:14px;background:rgba(255,255,255,.08);color:#eaf0ff}.sp-ov.sp-solid .sp-ovh{background:#14284a;color:#dfe6f5}.sp-ovh div{display:flex;gap:8px}.sp-ovh b{width:24px;height:24px;font-size:16px;background:#cfd8e6}.sp-ovh b.x{background:#f09595}.sp-ovb{position:absolute;left:0;right:0;top:34px;bottom:0}'}</style>
       <canvas ref={starC} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
       <div ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1),opacity .7s', transform: wrapT, zIndex: 8, cursor: 'grab', opacity: open ? .4 : 1, transitionProperty: 'transform,opacity' }}>
@@ -347,12 +356,12 @@ function Stage({ job, admin, onClassic }) {
       <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
       <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
-        <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
-          {body && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
-          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot />}</div>
-          {body && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
-          {body && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
-          {body && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
+        <div className="sp-ovb">{showBody && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
+          {showBody && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot active={active} />}</div>
+          {showBody && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
+          {showBody && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
+          {showBody && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#c9d1e3', pointerEvents: 'none', zIndex: 9 }}>
         <i style={{ width: 8, height: 8, borderRadius: 4, background: '#7cf0d8', flex: 'none' }} /><span style={{ maxWidth: '60%' }}>{status}</span>
@@ -371,7 +380,7 @@ export default function AgentSphere({ job, tab, admin }) {
   const active = !!job && tab === 'ai' && on === true;
   useEffect(() => { document.body.classList.toggle('ms-sphere', active); return () => document.body.classList.remove('ms-sphere'); }, [active]);
   const flip = (v) => { ls.set('ss-sphere', v ? '1' : '0'); setOn(v); setTimeout(() => window.dispatchEvent(new Event('resize')), 80); };
-  if (!job || tab !== 'ai' || on === null) return null;
-  if (!on) return <button type="button" className="sp-pill" onClick={() => flip(true)} style={{ position: 'fixed', right: 14, bottom: 96, zIndex: 41, border: '1px solid #cdbff7', background: '#fff', color: '#5b3fd0', borderRadius: 18, padding: '7px 14px', fontSize: 13, cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.12)' }}>Sphere view</button>;
-  return <Stage job={job} admin={admin} onClassic={() => flip(false)} />;
+  if (!job || on === null) return null;
+  if (!on) return tab !== 'ai' ? null : <button type="button" className="sp-pill" onClick={() => flip(true)} style={{ position: 'fixed', right: 14, bottom: 96, zIndex: 41, border: '1px solid #cdbff7', background: '#fff', color: '#5b3fd0', borderRadius: 18, padding: '7px 14px', fontSize: 13, cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.12)' }}>Sphere view</button>;
+  return <Stage job={job} admin={admin} active={tab === 'ai'} onClassic={() => flip(false)} />;
 }
