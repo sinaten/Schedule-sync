@@ -399,7 +399,21 @@ function Stage({ job, admin, onClassic, active }) {
         </div>
       </div>
       <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
-      <canvas ref={projC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the project" onClick={() => { if (!open && !st.current.busy) summon('project'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('project'); }} style={{ position: 'absolute', right: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
+      <div aria-hidden={false} style={{ position: 'absolute', right: 0, top: 0, width: 118, height: 118, zIndex: 12, pointerEvents: 'none', opacity: open ? 0 : 1, transition: 'opacity .3s' }}>
+        {(() => {   // the name of the project we are in is written round the red orb like a clock face, turning clockwise; the text closes the circle
+          const nm = String(job || '').toUpperCase().slice(0, 28), Rr = 49, circ = 2 * Math.PI * Rr, n = Math.max(1, Math.round(circ / ((nm.length + 5) * 6.6))), txt = (nm + '  \u2022  ').repeat(n);
+          return (
+            <svg viewBox="0 0 118 118" width="118" height="118" style={{ position: 'absolute', left: 0, top: 0 }}>
+              <defs><path id="sp-pring" d={'M59 59 m-' + Rr + ' 0 a' + Rr + ' ' + Rr + ' 0 1 1 ' + 2 * Rr + ' 0 a' + Rr + ' ' + Rr + ' 0 1 1 -' + 2 * Rr + ' 0'} /></defs>
+              <g>
+                <animateTransform attributeName="transform" type="rotate" from="0 59 59" to="360 59 59" dur="40s" repeatCount="indefinite" />
+                <text fontSize="10" fontWeight="600" letterSpacing="1" fill="#ff8a80" stroke="rgba(120,0,0,.55)" strokeWidth=".4" textLength={circ - 2} lengthAdjust="spacing"><textPath href="#sp-pring">{txt}</textPath></text>
+              </g>
+            </svg>
+          );
+        })()}
+        <canvas ref={projC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the project" onClick={() => { if (!open && !st.current.busy) summon('project'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('project'); }} style={{ position: 'absolute', left: 27, top: 27, width: houseSize, height: houseSize, cursor: 'pointer', pointerEvents: open ? 'none' : 'auto' }} />
+      </div>
       <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
         <div className="sp-ovb">{showBody && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
