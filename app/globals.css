@@ -239,3 +239,8 @@ body.ms-sphere .ms-qr.ms-sina{box-shadow:0 0 22px rgba(232,165,143,.35)}
   body.ms-sphere.ms-sp-land .ms-bot.ms-job{left:auto;right:8px;bottom:8px;top:auto;transform:none;width:var(--sp-rw);height:64px;padding:0;flex-direction:row;justify-content:center;align-items:center;gap:12px;background:transparent!important;border:0;box-shadow:none}
   body.ms-sphere.ms-sp-land .ms-bot.ms-job .ms-toast{left:50%;transform:translateX(-50%);bottom:72px;top:auto}
 }
+
+/* AI sphere only: SINA button without the white coin (transparent versions of the images). Undo: delete this block. */
+body.ms-sphere .ms-qr.ms-sina .sina-still{content:url(/sina-ai-space.png)}
+body.ms-sphere .ms-qr.ms-sina .sina-live{content:url(/sina-live-space.webp)}
+body.ms-sphere .ms-qr.ms-sina{background:transparent!important;box-shadow:none!important}
