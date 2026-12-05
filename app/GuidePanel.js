@@ -416,6 +416,12 @@ export default function GuidePanel() {
     return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', m); };
   }, [open]);
   useEffect(() => { document.body.classList.toggle('ss-guide-open', open); document.body.classList.toggle('ss-guide-live', open && voice); return () => { document.body.classList.remove('ss-guide-open'); document.body.classList.remove('ss-guide-live'); }; }, [open, voice]);
+  // lets the AI sphere (AI tab) show whether Sina is listening or talking: body[data-sina] = 'listen' | 'speak' | none
+  useEffect(() => {
+    if (!open) { delete document.body.dataset.sina; return undefined; }
+    const t = setInterval(() => { const r = R.current, v = r.speaking ? 'speak' : (r.hearing || r.mr) ? 'listen' : ''; if (v) { if (document.body.dataset.sina !== v) document.body.dataset.sina = v; } else if (document.body.dataset.sina) delete document.body.dataset.sina; }, 150);
+    return () => { clearInterval(t); delete document.body.dataset.sina; };
+  }, [open]);
   useEffect(() => { if (end.current) end.current.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
   if (!open) return null;
   const flip = async () => {

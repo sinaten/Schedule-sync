@@ -101,7 +101,7 @@ function drawHouse(cv, t) {
 const rgba = (v, a) => 'rgba(' + v.map(Math.round).join(',') + ',' + a + ')';
 const lerp = (x, y, k) => x + (y - x) * k;
 const ease = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-const OP = [{ a: [140, 110, 255], b: [70, 170, 255], h: [230, 220, 255], size: 1, en: .35 }, { a: [40, 120, 255], b: [120, 210, 255], h: [255, 255, 255], size: 1.32, en: 1 }];
+const OP = [{ a: [140, 110, 255], b: [70, 170, 255], h: [230, 220, 255], size: 1, en: .35 }, { a: [175, 205, 255], b: [225, 240, 255], h: [255, 255, 255], size: 1.45, en: 1 }, { a: [255, 130, 35], b: [255, 185, 85], h: [255, 232, 170], size: .62, en: .55 }];   // calm blue, speaking (bigger, whiter), listening (smaller, orange)
 
 function Stage({ job, admin, onClassic }) {
   const tiles = useRef(tilesFor(admin)).current;
@@ -254,15 +254,15 @@ function Stage({ job, admin, onClassic }) {
       if (s.anim) { const p = Math.min(1, (t - s.anim.t0) / s.anim.d), e = ease(p); s.rx = s.anim.rx0 + (s.anim.rx1 - s.anim.rx0) * e; s.ry = s.anim.ry0 + (s.anim.ry1 - s.anim.ry0) * e; if (p >= 1) { const cb = s.anim.cb; s.anim = null; if (cb) cb(); } }
       else if (!s.dragging && !s.still) { s.ry += 0.00017 * dt + s.vel; s.vel *= 0.94; s.rx += (-.18 - s.rx) * 0.03; }
       // orb: speaking (bigger, pulsing) for a moment after a tap, otherwise calm
-      const mode = t < s.speakUntil ? 1 : 0, T = OP[mode];
+      const sn = document.body.dataset.sina, mode = sn === 'speak' || t < s.speakUntil ? 1 : sn === 'listen' ? 2 : 0, T = OP[mode];
       ['a', 'b', 'h'].forEach((n) => { cur[n] = cur[n].map((v, i) => lerp(v, T[n][i], .06)); }); cur.en = lerp(cur.en, T.en, .06);
-      let tg = T.size; if (mode === 1) tg += .14 * Math.abs(Math.sin(sec * 6.1) * Math.cos(sec * 2.3 + .7));
+      let tg = T.size; if (mode === 1) tg += .14 * Math.abs(Math.sin(sec * 6.1) * Math.cos(sec * 2.3 + .7)); else if (mode === 2) tg += .04 * Math.sin(sec * 3);
       cur.size = lerp(cur.size, tg, .12);
       if (sph.current) sph.current.style.transform = 'translateZ(' + (-R) + 'px) rotateX(' + s.rx + 'rad) rotateY(' + s.ry + 'rad)';
       const sx = Math.sin(s.rx), cx = Math.cos(s.rx), sy = Math.sin(s.ry), cy = Math.cos(s.ry), push = R * (1 + (cur.size - 1) * 0.4);
       place.current.forEach((p, i) => {
         const el = tileEls.current[i]; if (!el) return;
-        el.style.transform = 'rotateY(' + p.lon + 'rad) rotateX(' + p.lat + 'rad) translateZ(' + push + 'px)';
+        el.style.transform = 'rotateY(' + p.lon + 'rad) rotateX(' + p.lat + 'rad) translateZ(' + push + 'px) scale(' + (1 + (cur.size - 1) * .4).toFixed(3) + ')';
         const cl = Math.cos(p.lat), x = cl * Math.sin(p.lon), y = -Math.sin(p.lat), z = cl * Math.cos(p.lon), z2 = y * sx + (-x * sy + z * cy) * cx, k = (z2 + 1) / 2;
         el.style.opacity = (0.07 + 0.93 * Math.pow(k, 1.7)).toFixed(3); el.style.pointerEvents = z2 > 0.25 ? 'auto' : 'none';
       });
