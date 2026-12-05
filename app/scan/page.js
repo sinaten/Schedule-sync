@@ -117,6 +117,7 @@ export default function Scan() {
     return () => clearTimeout(t);
   }, [state, internal]);
 
+  useEffect(() => { try { if (window.parent !== window) document.documentElement.classList.add('sc-embed'); } catch (e) { /* ignore */ } }, []); // shown inside a window of the AI sphere: the layout is fitted to the frame (see globals.css, sc-embed)
   return (
     <div className="sc-wrap">
       <button type="button" className="sc-close" aria-label="Close scanner"

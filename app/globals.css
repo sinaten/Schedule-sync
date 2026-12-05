@@ -254,3 +254,11 @@ body.ms-sphere.ss-guide-open{padding-bottom:0}
   body.ms-sphere.ss-guide-open .ms-bot.ms-job{left:0;right:0;bottom:0;top:auto;transform:none;flex-direction:row;justify-content:center;align-items:center;gap:30px;height:64px;padding:0 16px;background:transparent!important;border:0;box-shadow:none;--ms-sm:40px;--ms-big:50px}
   body.ms-sphere.ss-guide-open .ms-bot.ms-job .ms-sm,body.ms-sphere.ss-guide-open .ms-bot.ms-job .ms-qr{box-shadow:none}
 }
+
+/* Scan page inside a window of the AI sphere (only when the page runs in a frame): everything is sized from the frame height, nothing is cut off. Undo: delete this block. */
+.sc-embed .sc-close{display:none}
+.sc-embed .sc-wrap{overflow-y:auto;justify-content:flex-start;padding:8px 0}
+.sc-embed .sc-frame,.sc-embed .sc-found{margin:auto;gap:12px}
+.sc-embed .sc-frame svg{width:min(260px,32vh,64vw);height:auto}
+.sc-embed .sc-frame p{font-size:14px}
+.sc-embed .sc-btn{min-height:44px}
