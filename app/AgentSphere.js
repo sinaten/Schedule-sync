@@ -396,7 +396,7 @@ function Stage({ job, admin, onClassic, active }) {
     const el = root.current; if (!el) return undefined;
     const s = st.current; s.ptr = s.ptr || new Map();
     const dist = () => { const p = [...s.ptr.values()]; return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1; };
-    const zmax = () => { const g = geoRef.current; if (!g) return 1; const D = 2 * (g.R + g.S * .62); return Math.max(1, Math.min(2, Math.min(g.w, g.h) * .95 / D)); };
+    const zmax = () => 2;   // the sphere already fills the stage, so the 2x may go past its edge (turn the sphere to bring an icon into view)
     const dn = (e) => { if (!activeRef.current || openRef.current) return; s.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (s.ptr.size === 1) s.tapDown = [e.clientX, e.clientY]; if (s.ptr.size === 2) { s.d0 = dist(); s.z0 = s.zt || 1; s.pinch = true; s.dragging = false; s.tapDown = null; } };
     const mv = (e) => { if (!s.ptr.has(e.pointerId)) return; s.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (s.ptr.size === 2 && s.pinch) s.zt = Math.max(1, Math.min(zmax(), s.z0 * dist() / s.d0)); };
     const upp = (e) => {
