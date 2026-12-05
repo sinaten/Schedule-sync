@@ -393,7 +393,7 @@ function Stage({ job, admin, onClassic, active }) {
 
   // drag to turn, with a little inertia
   useEffect(() => {   // two fingers spread anywhere on the stage: the sphere grows up to 2x and the orbit cards fade away; one tap anywhere (or choosing an icon) brings everything back
-    const el = root.current; if (!el) return undefined;
+    const el = document;   // anywhere on the screen, not only on the sphere
     const s = st.current; s.ptr = s.ptr || new Map();
     const dist = () => { const p = [...s.ptr.values()]; return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1; };
     const zmax = () => 2;   // the sphere already fills the stage, so the 2x may go past its edge (turn the sphere to bring an icon into view)
@@ -405,9 +405,11 @@ function Stage({ job, admin, onClassic, active }) {
       if (was === 1 && s.tapDown && performance.now() - (s.pinchEnd || 0) > 350 && Math.hypot(e.clientX - s.tapDown[0], e.clientY - s.tapDown[1]) < 12 && (s.zt || 1) > 1.02) s.zt = 1;
       s.tapDown = null;
     };
-    el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', upp); el.addEventListener('pointercancel', upp);
-    return () => { el.removeEventListener('pointerdown', dn); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', upp); el.removeEventListener('pointercancel', upp); };
-  }, [!!geo]);
+    const stop = (e) => { if (activeRef.current && !openRef.current && (e.type.indexOf('gesture') === 0 || (e.touches && e.touches.length === 2))) e.preventDefault(); };   // keep the browser's own page zoom out of it
+    el.addEventListener('pointerdown', dn, true); el.addEventListener('pointermove', mv, true); el.addEventListener('pointerup', upp, true); el.addEventListener('pointercancel', upp, true);
+    el.addEventListener('touchmove', stop, { passive: false }); ['gesturestart', 'gesturechange'].forEach((n) => el.addEventListener(n, stop, { passive: false }));
+    return () => { el.removeEventListener('pointerdown', dn, true); el.removeEventListener('pointermove', mv, true); el.removeEventListener('pointerup', upp, true); el.removeEventListener('pointercancel', upp, true); el.removeEventListener('touchmove', stop); ['gesturestart', 'gesturechange'].forEach((n) => el.removeEventListener(n, stop)); };
+  }, []);
   const down = (e) => { const s = st.current; if (s.busy || open) return; s.dragging = true; s.moved = false; s.px = e.clientX; s.py = e.clientY; };
   const move = (e) => { const s = st.current; if (!s.dragging || s.pinch) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx -= dy * 0.006; if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
   const up = () => { const s = st.current; s.dragging = false; s.rel = performance.now(); setTimeout(() => { s.moved = false; }, 30); };
