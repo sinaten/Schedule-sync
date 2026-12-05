@@ -44,6 +44,15 @@ function fitFrame(fr, key) {
     const z = FIT[key] || .8, st = d.createElement('style'); st.id = 'sp-fit';
     st.textContent = 'html{zoom:' + z + '}body{overflow-x:hidden;overflow-wrap:anywhere}img,svg,video,canvas,table{max-width:100%}' + (key === 'project' ? '.deskbar,.ms-top,.ms-bot,.ms-spacer,.ms-tabs-wrap{display:none!important}body{padding-top:0!important;padding-bottom:0!important}' : '');
     d.head.appendChild(st);
+    if (key === 'project' || key === 'home') {   // choosing a project inside the card moves the whole app into that project (model, issues, inspection, follow-up, weather, Sina and the name round the red orb all follow the address)
+      d.addEventListener('click', (ev) => {
+        const t = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null; if (!t) return;
+        const m = (t.getAttribute('href') || '').match(/^\/j\/([^/?#]+)/); if (!m) return;
+        ev.preventDefault(); ev.stopPropagation();
+        try { sessionStorage.setItem('sp-switch', '1'); localStorage.setItem('ms-tab:' + decodeURIComponent(m[1]), 'ai'); } catch (e2) { /* ignore */ }
+        window.top.location.assign('/j/' + m[1]);
+      }, true);
+    }
   } catch (e) { /* ignore */ }
 }
 const FRAMES = { project: '/?embed=1', home: '/?embed=1', scan: '/scan', admin: '/admin' };
@@ -242,7 +251,7 @@ function Stage({ job, admin, onClassic, active }) {
   const [ready, setReady] = useState(false), pendOpen = useRef(null);
   useEffect(() => {   // after a page refresh the orbit cards (and the open window) come back as they were; Sina's chat text is kept by its own panel
     try {
-      const v = JSON.parse(sessionStorage.getItem('ss-sphere-state') || 'null');
+      const v = JSON.parse(sessionStorage.getItem('ss-sphere-state:' + job) || 'null');
       if (v && Array.isArray(v.wins)) {
         const ks = v.wins.filter((k) => DEFS[k]); let chatOpen = false;
         try { const c = JSON.parse(sessionStorage.getItem('sina-chat') || 'null'); chatOpen = !!(c && c.open); } catch (e) { /* ignore */ }
@@ -253,7 +262,7 @@ function Stage({ job, admin, onClassic, active }) {
     } catch (e) { /* ignore */ }
     setReady(true);
   }, []);
-  useEffect(() => { if (!ready) return; try { sessionStorage.setItem('ss-sphere-state', JSON.stringify({ wins, open })); } catch (e) { /* ignore */ } }, [ready, wins, open]);
+  useEffect(() => { if (!ready) return; try { sessionStorage.setItem('ss-sphere-state:' + job, JSON.stringify({ wins, open })); } catch (e) { /* ignore */ } }, [ready, wins, open]);
   useEffect(() => { const k = pendOpen.current; if (!k || !geo || !active || open) return undefined; pendOpen.current = null; const t = setTimeout(() => openWin(k), 400); return () => clearTimeout(t); }, [geo, active, ready]);
   useEffect(() => {   // in the sphere view Sina's wide bottom panel must never stay open on its own (it remembers being open): only its orbit window may show it
     const t = setInterval(() => {
