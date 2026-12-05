@@ -33,10 +33,10 @@ const tilesFor = (admin) => [
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
   weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
-  sina: { t: 'Sina AI', s: 'Talk to the AI' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
+  sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
-const FRAMES = { home: '/?embed=1', scan: '/scan', admin: '/admin' };
+const FRAMES = { project: '/?embed=1', home: '/?embed=1', scan: '/scan', admin: '/admin' };
 // Sina's chat panel (it normally opens as a wide strip at the bottom) is moved into the window while the window is open, and put back when it goes back to the orbit
 function SinaSlot({ active }) {
   const ref = useRef(null), nodeRef = useRef(null), homeRef = useRef(null);
@@ -105,6 +105,33 @@ function drawHouse(cv, t) {
   c.strokeStyle = 'rgba(120,255,190,.55)'; c.lineWidth = lw * .8; c.beginPath(); c.arc(C, C, r * .93, .25, 1.3); c.stroke();
   c.strokeStyle = 'rgba(170,255,215,.75)'; c.lineWidth = lw * 1.3; c.beginPath(); c.arc(C, C, r, 0, 7); c.stroke();
 }
+// the folder of the red orb (top-right): a thin solid folder with rounded corners, turning on the spot
+const FS = [[-1.5, 0], [1.5, 0], [1.5, 2.1], [-.15, 2.1], [-.4, 2.45], [-1.5, 2.45]];
+const FP = []; FS.forEach((p, i) => { const a = FS[(i + FS.length - 1) % FS.length], b = FS[(i + 1) % FS.length], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), ta = Math.min(.5, .24 / la), tb = Math.min(.5, .24 / lb); const A = [p[0] + (a[0] - p[0]) * ta, p[1] + (a[1] - p[1]) * ta], B = [p[0] + (b[0] - p[0]) * tb, p[1] + (b[1] - p[1]) * tb]; for (let q = 0; q <= 6; q++) { const u = q / 6, m = 1 - u; FP.push([m * m * A[0] + 2 * m * u * p[0] + u * u * B[0], m * m * A[1] + 2 * m * u * p[1] + u * u * B[1]]); } });
+const FV = []; FP.forEach((p) => FV.push([p[0], p[1], -.2])); FP.forEach((p) => FV.push([p[0], p[1], .2]));
+const FN = FP.length, FF = [{ i: [...Array(FN).keys()], k: .3, e: 1 }, { i: [...Array(FN).keys()].map((j) => j + FN), k: 1, e: 1 }];
+for (let j = 0; j < FN; j++) { const k = (j + 1) % FN, dx = FP[k][0] - FP[j][0], dy = FP[k][1] - FP[j][1], L = Math.hypot(dx, dy) || 1; FF.push({ i: [j, k, k + FN, j + FN], k: .45 + .4 * Math.abs(dy / L) + .1 * Math.abs(dx / L), e: 0 }); }
+function drawFolder(cv, t) {
+  const c = cv.getContext('2d'), w = cv.width, C = w / 2, r = w * .46, lw = w / 120;
+  c.clearRect(0, 0, w, w);
+  let g = c.createRadialGradient(C - r * .35, C - r * .4, r * .05, C, C, r); g.addColorStop(0, 'rgba(255,190,185,.30)'); g.addColorStop(.55, 'rgba(235,80,80,.18)'); g.addColorStop(1, 'rgba(170,30,35,.38)');
+  c.fillStyle = g; c.beginPath(); c.arc(C, C, r, 0, 7); c.fill();
+  c.save(); c.beginPath(); c.arc(C, C, r, 0, 7); c.clip();
+  const a = t * .5, sa = Math.sin(a), ca = Math.cos(a), st = Math.sin(.35), ct = Math.cos(.35), sc = r * .3;
+  const Q = FV.map((v) => { const x = v[0], y = v[1] - 1.22, z = v[2], x1 = x * ca + z * sa, z1 = -x * sa + z * ca, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct; return { x: C + x1 * sc, y: C - y1 * sc + r * .04, z: z2 }; });
+  FF.map((f) => ({ f, z: f.i.reduce((s, j) => s + Q[j].z, 0) / f.i.length })).sort((p, q) => q.z - p.z).forEach((o) => {
+    const f = o.f; c.beginPath(); f.i.forEach((j, m) => { if (m) c.lineTo(Q[j].x, Q[j].y); else c.moveTo(Q[j].x, Q[j].y); }); c.closePath();
+    const l = Math.round(110 + f.k * 130), col = 'rgb(' + l + ',' + Math.round(l * .2) + ',' + Math.round(l * .24) + ')'; c.fillStyle = col; c.fill(); c.lineJoin = 'round'; c.lineWidth = f.e ? lw * .8 : lw * .5; c.strokeStyle = f.e ? 'rgba(255,200,195,.7)' : col; c.stroke();
+  });
+  g = c.createRadialGradient(C - r * .45, C - r * .5, r * .4, C + r * .15, C + r * .2, r * 1.15); g.addColorStop(0, 'rgba(30,0,0,0)'); g.addColorStop(.65, 'rgba(25,0,0,.06)'); g.addColorStop(1, 'rgba(15,0,0,.3)'); c.fillStyle = g; c.fillRect(0, 0, w, w);
+  g = c.createRadialGradient(C + r * .1, C + r * 1.02, 0, C + r * .1, C + r * 1.02, r * .7); g.addColorStop(0, 'rgba(255,170,160,.5)'); g.addColorStop(1, 'rgba(255,170,160,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w);
+  c.save(); c.translate(C - r * .42, C - r * .5); c.rotate(-.7); g = c.createLinearGradient(0, -r * .1, 0, r * .12); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,.08)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, r * .42, r * .12, 0, 0, 7); c.fill(); c.restore();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(C - r * .2, C - r * .7, r * .05, 0, 7); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = lw; c.beginPath(); c.arc(C, C, r * .93, 3.5, 5.0); c.stroke();
+  c.strokeStyle = 'rgba(255,150,140,.55)'; c.lineWidth = lw * .8; c.beginPath(); c.arc(C, C, r * .93, .25, 1.3); c.stroke();
+  c.strokeStyle = 'rgba(255,190,180,.8)'; c.lineWidth = lw * 1.3; c.beginPath(); c.arc(C, C, r, 0, 7); c.stroke();
+}
 const rgba = (v, a) => 'rgba(' + v.map(Math.round).join(',') + ',' + a + ')';
 const lerp = (x, y, k) => x + (y - x) * k;
 const ease = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -112,7 +139,7 @@ const OP = [{ a: [140, 110, 255], b: [70, 170, 255], h: [230, 220, 255], size: 1
 
 function Stage({ job, admin, onClassic, active }) {
   const tiles = useRef(tilesFor(admin)).current;
-  const root = useRef(null), wrap = useRef(null), sph = useRef(null), orbC = useRef(null), houseC = useRef(null);
+  const root = useRef(null), wrap = useRef(null), sph = useRef(null), orbC = useRef(null), houseC = useRef(null), projC = useRef(null);
   const tileEls = useRef([]);
   const starC = useRef(null);
   const activeRef = useRef(active); activeRef.current = active;   // the stage stays mounted on the other tabs (hidden) so the orbit, the open window and Sina's chat are kept
@@ -310,6 +337,7 @@ function Stage({ job, admin, onClassic, active }) {
       oc.restore(); oc.globalCompositeOperation = 'source-over'; oc.strokeStyle = rgba(cur.h, .35); oc.lineWidth = k; oc.beginPath(); oc.arc(C, C, rad, 0, 7); oc.stroke();
       orb.style.transform = 'rotateY(' + (-s.ry) + 'rad) rotateX(' + (-s.rx) + 'rad)';
       if (houseC.current) drawHouse(houseC.current, sec);
+      if (projC.current) drawFolder(projC.current, sec);
       const sc2 = starC.current;
       if (sc2) { if (!stars.length) for (let q = 0; q < 70; q++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6, sp: .4 + Math.random() * 1.2 }); const sw = sc2.clientWidth * 2, sh = sc2.clientHeight * 2; if (sc2.width !== sw) { sc2.width = sw; sc2.height = sh; } const sx2 = sc2.getContext('2d'); sx2.clearRect(0, 0, sw, sh); stars.forEach((q) => { sx2.fillStyle = 'rgba(220,230,255,' + (.2 + .5 * Math.abs(Math.sin(sec * q.sp + q.p))).toFixed(2) + ')'; sx2.beginPath(); sx2.arc(q.x * sw, q.y * sh, q.r, 0, 7); sx2.fill(); }); }
       const ob2 = orbitRef.current, ws = winsRef.current;
@@ -371,6 +399,7 @@ function Stage({ job, admin, onClassic, active }) {
         </div>
       </div>
       <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
+      <canvas ref={projC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the project" onClick={() => { if (!open && !st.current.busy) summon('project'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('project'); }} style={{ position: 'absolute', right: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
       <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
         <div className="sp-ovb">{showBody && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
