@@ -1,0 +1,111 @@
+'use client';
+import { useEffect, useState } from 'react';
+import IssuePanel from './IssuePanel';
+import ParcelSteps from './ParcelSteps';
+import { StatusChip, PriorityTag } from './IssueList';
+
+// Pages of the AI sphere only. They READ from the same data as Inspection / Follow-up and never change those pages.
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const day = (s) => (s ? String(s).slice(0, 10) : '');
+// "today's work": the action plan runs today (start date <= today <= end date; one missing date is open-ended, both missing is not today)
+const runsToday = (ap, t) => { if (!ap) return false; const a = day(ap.start_date), b = day(ap.end_date); if (!a && !b) return false; return (!a || a <= t) && (!b || b >= t); };
+const wrap = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fffdf8', color: '#141413', fontSize: 13 };
+
+function useIssues(job) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch('/api/issue?list=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead && j.issues) setRows(j.issues); }).catch(() => { if (!dead) setRows((x) => x || []); });
+    load(); const t = setInterval(() => { if (!document.hidden) load(); }, 30000);
+    return () => { dead = true; clearInterval(t); };
+  }, [job]);
+  return rows;
+}
+const TodayBar = ({ n, what }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 0', fontSize: 12, color: '#6b675c' }}>
+    <b style={{ color: '#141413', fontSize: 13 }}>Today</b> {new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} {'·'} {n} {what}
+  </div>
+);
+const Empty = ({ t }) => (
+  <div style={{ textAlign: 'center', color: '#6b675c', padding: '46px 20px' }}>
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2e9e5b" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 4.5-5" /></svg>
+    <div style={{ fontSize: 15, fontWeight: 700, color: '#141413', marginTop: 8 }}>{t}</div>
+    <div style={{ marginTop: 4 }}>Nothing is planned for today.</div>
+  </div>
+);
+const Wait = () => <div style={{ padding: 24, textAlign: 'center', color: '#8a8576' }}>Loading…</div>;
+
+// Issue card: only the issue cards whose action plan runs today
+export function SphereIssues({ job }) {
+  const rows = useIssues(job), t = ymd(new Date());
+  if (!rows) return <div style={wrap}><Wait /></div>;
+  const list = rows.filter((r) => runsToday(r.ap, t));
+  return (
+    <div style={wrap}>
+      <TodayBar n={list.length} what={list.length === 1 ? 'card' : 'cards'} />
+      {list.length === 0 ? <Empty t="No issue cards today" /> : list.map((r) => (
+        <div key={r.element_id} style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: '#f7f5ef', borderRadius: '12px 12px 0 0', flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 13.5 }}>{r.card}</b>
+            <StatusChip st={r.status} locked />
+            <PriorityTag pr={r.priority} />
+          </div>
+          <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Action plan: only the plans that run today (no weather, no parcels)
+export function SphereAPs({ job }) {
+  const rows = useIssues(job), t = ymd(new Date());
+  if (!rows) return <div style={wrap}><Wait /></div>;
+  const list = rows.filter((r) => runsToday(r.ap, t));
+  return (
+    <div style={wrap}>
+      <TodayBar n={list.length} what={list.length === 1 ? 'plan' : 'plans'} />
+      {list.length === 0 ? <Empty t="No action plans today" /> : list.map((r) => { const ap = r.ap; return (
+        <div key={r.element_id} style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>
+          <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: 11 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
+              <b style={{ fontSize: 13 }}>{ap.jobNo || ('Card ' + r.card)}</b>
+              <StatusChip st={ap.status} locked />
+            </div>
+            <div style={{ padding: '0 12px 6px', fontSize: 12, color: '#6b675c' }}>{r.card} {'·'} {day(ap.start_date) || '…'} to {day(ap.end_date) || '…'}</div>
+            <div style={{ padding: '0 4px 8px' }}><IssuePanel job={job} element={r.element_id} scope="ap" /></div>
+          </div>
+        </div>
+      ); })}
+    </div>
+  );
+}
+
+// Parcel tracking: every parcel of this project, with the carrier's own steps
+export function SphereParcels({ job }) {
+  const [map, setMap] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch('/api/orders?chips=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead) setMap(j.map || {}); }).catch(() => { if (!dead) setMap({}); });
+    load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000);
+    return () => { dead = true; clearInterval(t); };
+  }, [job]);
+  if (!map) return <div style={wrap}><Wait /></div>;
+  const els = Object.keys(map);
+  return (
+    <div style={wrap}>
+      {els.length === 0 ? <div style={{ textAlign: 'center', color: '#6b675c', padding: '46px 20px' }}>No parcels for this project yet.</div> : els.map((e) => (
+        <div key={e} style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10, padding: '8px 10px' }}>
+          <div style={{ fontSize: 12, color: '#6b675c', marginBottom: 4 }}>Element {e}</div>
+          <ParcelSteps job={job} element={e} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Location and Call Sheet: the icon and the page exist; the content comes later
+export function SphereSoon({ title, text }) {
+  return <div style={{ ...wrap, display: 'grid', placeItems: 'center', textAlign: 'center', color: '#6b675c', padding: 24 }}><div><div style={{ fontSize: 16, fontWeight: 700, color: '#141413' }}>{title}</div><div style={{ marginTop: 6 }}>{text}</div></div></div>;
+}
