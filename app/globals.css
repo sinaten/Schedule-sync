@@ -240,7 +240,7 @@ body.ms-sphere .ms-qr.ms-sina{box-shadow:0 0 22px rgba(232,165,143,.35)}
   body.ms-sphere.ms-sp-land .ms-bot.ms-job .ms-toast{left:50%;transform:translateX(-50%);bottom:72px;top:auto}
 }
 
-/* AI sphere only: SINA button without the white coin (transparent versions of the images). Undo: delete this block. */
-body.ms-sphere .ms-qr.ms-sina .sina-still{content:url(/sina-ai-space.png)}
-body.ms-sphere .ms-qr.ms-sina .sina-live{content:url(/sina-live-space.webp)}
-body.ms-sphere .ms-qr.ms-sina{background:transparent!important;box-shadow:none!important}
+/* AI sphere only: SINA button without the white coin (transparent images as backgrounds, works in Safari too). Undo: delete this block. */
+body.ms-sphere .ms-qr.ms-sina img{opacity:0}
+body.ms-sphere .ms-qr.ms-sina{background:url(/sina-ai-space.png) center/100% 100% no-repeat!important;box-shadow:none!important}
+body.ms-sphere.ss-guide-live .ms-qr.ms-sina{background-image:url(/sina-live-space.webp)!important}
