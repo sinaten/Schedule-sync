@@ -360,15 +360,19 @@ function Stage({ job, admin, onClassic, active }) {
       if (projC.current) drawFolder(projC.current, sec);
       const sc2 = starC.current;
       if (sc2) { if (!stars.length) for (let q = 0; q < 70; q++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6, sp: .4 + Math.random() * 1.2 }); const sw = sc2.clientWidth * 2, sh = sc2.clientHeight * 2; if (sc2.width !== sw) { sc2.width = sw; sc2.height = sh; } const sx2 = sc2.getContext('2d'); sx2.clearRect(0, 0, sw, sh); stars.forEach((q) => { sx2.fillStyle = 'rgba(220,230,255,' + (.2 + .5 * Math.abs(Math.sin(sec * q.sp + q.p))).toFixed(2) + ')'; sx2.beginPath(); sx2.arc(q.x * sw, q.y * sh, q.r, 0, 7); sx2.fill(); }); }
-      const ob2 = orbitRef.current, ws = winsRef.current;
+      if (openRef.current) s.zt = 1;
+      if (s.z == null) { s.z = 1; s.zt = 1; }
+      s.z += (s.zt - s.z) * Math.min(1, dt * .012); if (Math.abs(s.zt - s.z) < .002) s.z = s.zt;
+      if (wrap.current) wrap.current.style.scale = s.z > 1.001 ? s.z.toFixed(3) : '1';
+      const vis = Math.max(0, 1 - (s.z - 1) * 6), ob2 = orbitRef.current, ws = winsRef.current;
       if (ob2 && ws.length) {
-        if (!openRef.current && !s.still) { s.orot += .0022 * dt + s.ov; s.ov *= .94; if (Math.abs(s.ov) < .04) s.ov = 0; }
+        if (!openRef.current && !s.still && s.z < 1.02) { s.orot += .0022 * dt + s.ov; s.ov *= .94; if (Math.abs(s.ov) < .04) s.ov = 0; }
         ws.forEach((key, i) => {
           const el = cardEls.current[key]; if (!el) return;
           const a = s.orot + i * 360 / ws.length, z = Math.cos(a * Math.PI / 180), kk = (z + 1) / 2, b0 = Math.min(1, (performance.now() - (bornRef.current[key] || 0)) / 800), en = 1 - Math.pow(1 - b0, 3);
           el.style.width = Math.round(ob2.cw * (.72 + .28 * kk)) + 'px'; el.style.height = Math.round(ob2.ch * (.72 + .28 * kk)) + 'px';
-          el.style.transform = 'translate(-50%,-50%) rotateY(' + a + 'deg) translateZ(' + (ob2.Ro * en) + 'px) rotateY(' + (-a) + 'deg) rotateX(-8deg) scale(' + (.2 + .8 * en).toFixed(3) + ')';
-          el.style.zIndex = String(Math.round(z * 100) + 100); el.style.opacity = ((.5 + .5 * kk) * en).toFixed(3);
+          el.style.transform = 'translate(-50%,-50%) rotateY(' + a + 'deg) translateZ(' + (ob2.Ro * en * (1 + (s.z - 1) * 1.5)) + 'px) rotateY(' + (-a) + 'deg) rotateX(-8deg) scale(' + (.2 + .8 * en).toFixed(3) + ')';
+          el.style.zIndex = String(Math.round(z * 100) + 100); el.style.opacity = ((.5 + .5 * kk) * en * vis).toFixed(3); el.style.pointerEvents = vis > .5 ? 'auto' : 'none';
         });
       }
       if (!s.still) raf = requestAnimationFrame(frame);
@@ -378,8 +382,24 @@ function Stage({ job, admin, onClassic, active }) {
   }, [geo]);
 
   // drag to turn, with a little inertia
+  useEffect(() => {   // two fingers spread anywhere on the stage: the sphere grows up to 2x and the orbit cards fade away; one tap anywhere (or choosing an icon) brings everything back
+    const el = root.current; if (!el) return undefined;
+    const s = st.current; s.ptr = s.ptr || new Map();
+    const dist = () => { const p = [...s.ptr.values()]; return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1; };
+    const zmax = () => { const g = geoRef.current; if (!g) return 1; const D = 2 * (g.R + g.S * .62); return Math.max(1, Math.min(2, Math.min(g.w, g.h) * .95 / D)); };
+    const dn = (e) => { if (!activeRef.current || openRef.current) return; s.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (s.ptr.size === 1) s.tapDown = [e.clientX, e.clientY]; if (s.ptr.size === 2) { s.d0 = dist(); s.z0 = s.zt || 1; s.pinch = true; s.dragging = false; s.tapDown = null; } };
+    const mv = (e) => { if (!s.ptr.has(e.pointerId)) return; s.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (s.ptr.size === 2 && s.pinch) s.zt = Math.max(1, Math.min(zmax(), s.z0 * dist() / s.d0)); };
+    const upp = (e) => {
+      const was = s.ptr.size; if (!s.ptr.has(e.pointerId)) return; s.ptr.delete(e.pointerId);
+      if (was === 2 && s.pinch) { s.pinch = false; s.pinchEnd = performance.now(); return; }
+      if (was === 1 && s.tapDown && performance.now() - (s.pinchEnd || 0) > 350 && Math.hypot(e.clientX - s.tapDown[0], e.clientY - s.tapDown[1]) < 12 && (s.zt || 1) > 1.02) s.zt = 1;
+      s.tapDown = null;
+    };
+    el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', upp); el.addEventListener('pointercancel', upp);
+    return () => { el.removeEventListener('pointerdown', dn); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', upp); el.removeEventListener('pointercancel', upp); };
+  }, [!!geo]);
   const down = (e) => { const s = st.current; if (s.busy || open) return; s.dragging = true; s.moved = false; s.px = e.clientX; s.py = e.clientY; };
-  const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx -= dy * 0.006; if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
+  const move = (e) => { const s = st.current; if (!s.dragging || s.pinch) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx -= dy * 0.006; if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
   const up = () => { const s = st.current; s.dragging = false; s.rel = performance.now(); setTimeout(() => { s.moved = false; }, 30); };
 
   if (!geo) return null;
