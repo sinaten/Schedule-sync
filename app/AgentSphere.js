@@ -27,7 +27,32 @@ const tilesFor = (admin) => [
   { k: 'sina', n: 'Sina', i: 'msg' },
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
 ];
-const DEFS = { model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' } };
+const DEFS = {
+  model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
+  issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
+  home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
+};
+// pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
+const FRAMES = { home: '/?embed=1', scan: '/scan', admin: '/admin' };
+// a part of the current page (not a copy) is moved into the window and put back when the window goes back to the orbit
+function NodeSlot({ pick }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const slot = ref.current, nodes = pick();
+    if (!slot || !nodes.length) return undefined;
+    const rec = nodes.map((n) => ({ n, parent: n.parentNode, next: n.nextSibling, style: n.getAttribute('style') }));
+    nodes.forEach((n) => { slot.appendChild(n); ['display:block', 'position:static', 'visibility:visible', 'left:auto', 'top:auto', 'width:auto', 'height:auto', 'transform:none'].forEach((d) => { const [k, v] = d.split(':'); n.style.setProperty(k, v, 'important'); }); });
+    const t = setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
+    return () => {
+      clearTimeout(t);
+      rec.forEach(({ n, parent, next, style }) => {
+        if (style == null) n.removeAttribute('style'); else n.setAttribute('style', style);
+        try { if (next && next.parentNode === parent) parent.insertBefore(n, next); else parent.appendChild(n); } catch (e) { /* ignore */ }
+      });
+    };
+  }, []);
+  return <div ref={ref} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff', color: '#14284a' }} />;
+}
 // the house of the green orb: 10 points, 9 faces
 const V = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1.1, -1], [1, 1.1, -1], [1, 1.1, 1], [-1, 1.1, 1], [-1, 1.9, 0], [1, 1.9, 0]];
 const F = [[0, 1, 2, 3, .3], [0, 1, 5, 4, .62], [1, 2, 6, 5, .5], [2, 3, 7, 6, .62], [3, 0, 4, 7, .5], [4, 5, 9, 8, .9], [7, 6, 9, 8, .78], [4, 7, 8, -1, .55], [5, 6, 9, -1, .55]];
@@ -108,12 +133,8 @@ function Stage({ job, admin, onClassic }) {
     s.vel = 0; s.anim = { t0: performance.now(), d: 1000, rx0: s.rx, ry0: s.ry, rx1: -p.lat, ry1: s.ry + d, cb };
   };
   const act = (k) => {
-    if (k === 'issue' || k === 'model') summon(k);
-    else if (k === 'issues' || k === 'follow') window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: k }));
-    else if (k === 'home') location.href = '/';
-    else if (k === 'scan') location.href = '/scan';
+    if (DEFS[k]) summon(k);
     else if (k === 'sina') window.dispatchEvent(new Event('ss-guide'));
-    else if (k === 'admin') location.href = '/admin';
   };
   const tap = (i) => {
     const s = st.current;
@@ -287,7 +308,10 @@ function Stage({ job, admin, onClassic }) {
       <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
       <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
-        <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}</div>
+        <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
+          {body && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
+          {body && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
+          {body && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#c9d1e3', pointerEvents: 'none', zIndex: 9 }}>
         <i style={{ width: 8, height: 8, borderRadius: 4, background: '#7cf0d8', flex: 'none' }} /><span style={{ maxWidth: '60%' }}>{status}</span>
