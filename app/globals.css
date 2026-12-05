@@ -221,3 +221,15 @@ nav.deskbar{position:sticky;top:0;z-index:60}
 body.ms-sphere[data-ms-tab="ai"] > main{position:fixed!important;left:-200vw!important;top:0!important;width:100vw!important;height:70vh!important;visibility:hidden!important;pointer-events:none!important}
 body.ms-sphere[data-ms-tab="ai"] > .ms-ai{display:none}
 body.ms-sphere.ms-sp-issue[data-ms-tab="ai"] > .ms-ai{display:block;position:fixed;left:var(--sp-left,0);right:8px;top:calc(var(--sp-top,150px) + 44px);bottom:var(--sp-bot,100px);z-index:35;overflow:auto;background:#fff;border-radius:0 0 22px 22px}
+
+/* AI sphere: the whole page is deep space blue, with the light in the middle; the top buttons, the tabs and the bottom buttons turn into dark glass */
+body.ms-sphere{background:radial-gradient(ellipse 85% 58% at 50% 46%,#1c2f5e 0%,#0e1836 38%,#070c1e 70%,#03050d 100%) fixed,#03050d!important}
+body.ms-sphere .ms-top,body.ms-sphere .ms-tabs-wrap{background:transparent!important;border-bottom-color:transparent!important}
+body.ms-sphere .ms-btn,body.ms-sphere .ms-sm{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.14)!important;box-shadow:none!important;color:#e9edf7!important}
+body.ms-sphere .ms-btn svg{stroke:#e9edf7}
+body.ms-sphere .ms-tabs{background:rgba(255,255,255,.07)!important;border:0.5px solid rgba(255,255,255,.1)}
+body.ms-sphere .ms-tab{color:#aeb6c9!important}
+body.ms-sphere .ms-tab.on{background:rgba(155,135,255,.28)!important;color:#fff!important;box-shadow:none!important}
+body.ms-sphere .ms-bot{background:transparent!important;border-top-color:transparent!important}
+body.ms-sphere .ms-bot::after{background:transparent!important}
+body.ms-sphere .ms-qr.ms-sina{box-shadow:0 0 22px rgba(232,165,143,.35)}

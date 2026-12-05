@@ -60,6 +60,7 @@ function Stage({ job, admin, onClassic }) {
   const tiles = useRef(tilesFor(admin)).current;
   const root = useRef(null), wrap = useRef(null), sph = useRef(null), orbC = useRef(null), houseC = useRef(null);
   const tileEls = useRef([]);
+  const starC = useRef(null);
   const [geo, setGeo] = useState(null);          // { l, t, w, h } of the stage, R, S
   const [winOpen, setWinOpen] = useState(false);
   const [winBody, setWinBody] = useState(false);
@@ -74,7 +75,7 @@ function Stage({ job, admin, onClassic }) {
       const tw = document.querySelector('.ms-tabs-wrap'), bot = document.querySelector('.ms-bot');
       const top = Math.round((tw ? tw.getBoundingClientRect().bottom : 120) + 4);
       const ph = phone();
-      const left = ph ? 8 : 112, right = 8;
+      const left = ph ? 0 : 112, right = ph ? 0 : 8;
       const bottom = ph && bot ? Math.round(bot.getBoundingClientRect().top - 6) : window.innerHeight - 12;
       const w = Math.max(200, window.innerWidth - left - right), h = Math.max(240, bottom - top);
       const R = Math.min(w * .4, h * .36, 300), S = Math.round(Math.max(46, Math.min(88, R * .36)));
@@ -137,6 +138,7 @@ function Stage({ job, admin, onClassic }) {
     const blobs = [...Array(7)].map((_, i) => ({ p: Math.random() * 6, s: .4 + Math.random() * .7, r: .35 + Math.random() * .35, o: i / 7 * 6.28 }));
     const strands = [...Array(9)].map((_, i) => ({ a: i / 9 * 6.28, s: .3 + Math.random() * .5, p: Math.random() * 6 }));
     const cur = JSON.parse(JSON.stringify(OP[0]));
+    const stars = [];
     let raf = 0, dead = false;
     const frame = (t) => {
       if (dead) return;
@@ -171,6 +173,8 @@ function Stage({ job, admin, onClassic }) {
       oc.restore(); oc.globalCompositeOperation = 'source-over'; oc.strokeStyle = rgba(cur.h, .35); oc.lineWidth = k; oc.beginPath(); oc.arc(C, C, rad, 0, 7); oc.stroke();
       orb.style.transform = 'rotateY(' + (-s.ry) + 'rad) rotateX(' + (-s.rx) + 'rad)';
       if (houseC.current) drawHouse(houseC.current, sec);
+      const sc2 = starC.current;
+      if (sc2) { if (!stars.length) for (let q = 0; q < 70; q++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6, sp: .4 + Math.random() * 1.2 }); const sw = sc2.clientWidth * 2, sh = sc2.clientHeight * 2; if (sc2.width !== sw) { sc2.width = sw; sc2.height = sh; } const sx2 = sc2.getContext('2d'); sx2.clearRect(0, 0, sw, sh); stars.forEach((q) => { sx2.fillStyle = 'rgba(220,230,255,' + (.2 + .5 * Math.abs(Math.sin(sec * q.sp + q.p))).toFixed(2) + ')'; sx2.beginPath(); sx2.arc(q.x * sw, q.y * sh, q.r, 0, 7); sx2.fill(); }); }
       if (!s.still) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -191,8 +195,9 @@ function Stage({ job, admin, onClassic }) {
   const wrapT = winOpen ? 'translate(' + (tx - cx).toFixed(1) + 'px,' + (ty - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), ob = Math.round(R * 2 * dpr);
   return (
-    <div ref={root} className="sp-stage" style={{ position: 'fixed', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 22, background: 'radial-gradient(ellipse 80% 60% at 50% 42%,#13203c 0%,#070b17 58%,#04060d 100%)', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+    <div ref={root} className="sp-stage" style={{ position: 'fixed', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 0, background: 'transparent', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <style>{'.sp-tile{position:absolute;border-radius:27%;background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;cursor:pointer;transition:box-shadow .35s,border-color .35s,background .35s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.sp-tile svg{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}.sp-tile.sp-pick{border-color:var(--c);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 28%,transparent),rgba(255,255,255,.05));box-shadow:0 0 0 1px var(--c),0 0 44px -2px var(--c)}'}</style>
+      <canvas ref={starC} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
       <div ref={wrap} onClick={() => { if (winOpen) closeWin(); }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1)', transform: wrapT, zIndex: 8, cursor: winOpen ? 'pointer' : 'grab' }}>
         <div ref={sph} style={{ width: 0, height: 0, position: 'relative', transformStyle: 'preserve-3d' }}>
           <canvas ref={orbC} width={ob} height={ob} style={{ position: 'absolute', left: -R, top: -R, width: R * 2, height: R * 2, pointerEvents: 'none' }} />
