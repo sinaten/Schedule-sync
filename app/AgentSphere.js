@@ -68,7 +68,7 @@ function Stage({ job, admin, onClassic }) {
   const [body, setBody] = useState(false);        // real content is mounted only after the flight
   const winOpen = open === 'model', issueOpen = open === 'issue';
   const ovRef = useRef(null), cardEls = useRef({}), fly = useRef({ busy: false, pending: null, fresh: false });
-  const geoRef = useRef(null), winsRef = useRef([]), openRef = useRef(null), orbitRef = useRef(null);
+  const bornRef = useRef({}), geoRef = useRef(null), winsRef = useRef([]), openRef = useRef(null), orbitRef = useRef(null);
   const [status, setStatus] = useState('Tap an icon, or press Sina');
   const st = useRef({ rx: -.18, ry: 0, vel: 0, anim: null, dragging: false, moved: false, px: 0, py: 0, busy: false, mode: 0, speakUntil: 0, last: 0, R: 160, S: 60, still: false, orot: 0, ov: 0 });
 
@@ -108,7 +108,7 @@ function Stage({ job, admin, onClassic }) {
     s.vel = 0; s.anim = { t0: performance.now(), d: 1000, rx0: s.rx, ry0: s.ry, rx1: -p.lat, ry1: s.ry + d, cb };
   };
   const act = (k) => {
-    if (k === 'issue' || k === 'model') openWin(k);
+    if (k === 'issue' || k === 'model') summon(k);
     else if (k === 'issues' || k === 'follow') window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: k }));
     else if (k === 'home') location.href = '/';
     else if (k === 'scan') location.href = '/scan';
@@ -129,11 +129,22 @@ function Stage({ job, admin, onClassic }) {
   const target = () => { const g = geoRef.current; return { l: Math.round(g.w * .03), t: 8, w: Math.round(g.w * .94), h: Math.max(160, g.h - 46) }; };
   const rectOf = (el) => { const f = root.current.getBoundingClientRect(), r = el.getBoundingClientRect(); return { l: r.left - f.left, t: r.top - f.top, w: r.width, h: r.height }; };
   const box = (ov, b, ry, op) => { ov.style.left = b.l + 'px'; ov.style.top = b.t + 'px'; ov.style.width = b.w + 'px'; ov.style.height = b.h + 'px'; ov.style.transform = 'rotateY(' + ry + 'deg)'; ov.style.opacity = op; };
-  const openWin = (key) => {
+  const openWin = (key) => {   // opens the window in front of the viewer (from its card, or from the sphere when it is not in the orbit yet)
     const f = fly.current; if (f.busy || open) return;
     f.busy = true; f.fresh = !winsRef.current.includes(key); f.pending = key;
+    if (f.fresh) bornRef.current[key] = performance.now() - 5000;
     setWins((w) => (w.includes(key) ? w : [...w, key])); setBody(false); setOpen(key); speak(900); setStatus(DEFS[key].t);
   };
+  // step one: a tile, the house orb or a suggestion only sends a glass card into the orbit; step two (tap the card) opens it
+  const summon = (key) => {
+    const f = fly.current; if (f.busy || open) return;
+    if (winsRef.current.includes(key)) { openWin(key); return; }
+    bornRef.current[key] = performance.now(); setWins((w) => [...w, key]); speak(700); setStatus(DEFS[key].t + ' joined the orbit. Tap it to open');
+  };
+  useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
+    const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct) openWin(d.key); else summon(d.key); };
+    window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
+  });
   const minimize = (remove) => {
     const f = fly.current, ov = ovRef.current; if (!open || f.busy || !ov) return;
     f.busy = true; const key = open, el = cardEls.current[key]; setBody(false);
@@ -220,10 +231,10 @@ function Stage({ job, admin, onClassic }) {
         if (!openRef.current && !s.still) { s.orot += .0022 * dt + s.ov; s.ov *= .94; if (Math.abs(s.ov) < .04) s.ov = 0; }
         ws.forEach((key, i) => {
           const el = cardEls.current[key]; if (!el) return;
-          const a = s.orot + i * 360 / ws.length, z = Math.cos(a * Math.PI / 180), kk = (z + 1) / 2;
+          const a = s.orot + i * 360 / ws.length, z = Math.cos(a * Math.PI / 180), kk = (z + 1) / 2, b0 = Math.min(1, (performance.now() - (bornRef.current[key] || 0)) / 800), en = 1 - Math.pow(1 - b0, 3);
           el.style.width = Math.round(ob2.cw * (.72 + .28 * kk)) + 'px'; el.style.height = Math.round(ob2.ch * (.72 + .28 * kk)) + 'px';
-          el.style.transform = 'translate(-50%,-50%) rotateY(' + a + 'deg) translateZ(' + ob2.Ro + 'px) rotateY(' + (-a) + 'deg) rotateX(-8deg)';
-          el.style.zIndex = String(Math.round(z * 100) + 100); el.style.opacity = (.5 + .5 * kk).toFixed(3);
+          el.style.transform = 'translate(-50%,-50%) rotateY(' + a + 'deg) translateZ(' + (ob2.Ro * en) + 'px) rotateY(' + (-a) + 'deg) rotateX(-8deg) scale(' + (.2 + .8 * en).toFixed(3) + ')';
+          el.style.zIndex = String(Math.round(z * 100) + 100); el.style.opacity = ((.5 + .5 * kk) * en).toFixed(3);
         });
       }
       if (!s.still) raf = requestAnimationFrame(frame);
@@ -273,7 +284,7 @@ function Stage({ job, admin, onClassic }) {
           ))}
         </div>
       </div>
-      <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) openWin('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) openWin('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
+      <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) summon('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) summon('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
       <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
         <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}</div>
