@@ -188,6 +188,13 @@ function Stage({ job, admin, onClassic }) {
     const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current(b.classList.contains('ms-sina') ? 'sina' : 'scan'); };
     document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
   }, []);
+  useEffect(() => {   // in the sphere view Sina's wide bottom panel must never stay open on its own (it remembers being open): only its orbit window may show it
+    const t = setInterval(() => {
+      const n = document.querySelector('.sina-wrap');
+      if (n && !n.closest('.sp-ovb') && openRef.current !== 'sina' && !fly.current.busy) window.dispatchEvent(new Event('ss-guide'));
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
     const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct) openWin(d.key); else summon(d.key); };
     window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
