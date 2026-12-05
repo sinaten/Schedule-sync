@@ -36,6 +36,16 @@ const DEFS = {
   sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
+// the site pages shown in the windows are scaled to the window: smaller text and controls, content wraps instead of being cut; in the Project card the repeated top bar and round buttons are hidden
+const FIT = { project: .78, home: .78, scan: .86, admin: .8 };
+function fitFrame(fr, key) {
+  try {
+    const d = fr.contentDocument; if (!d || !d.head || d.getElementById('sp-fit')) return;
+    const z = FIT[key] || .8, st = d.createElement('style'); st.id = 'sp-fit';
+    st.textContent = 'html{zoom:' + z + '}body{overflow-x:hidden;overflow-wrap:anywhere}img,svg,video,canvas,table{max-width:100%}' + (key === 'project' ? '.deskbar,.ms-top,.ms-bot,.ms-spacer,.ms-tabs-wrap{display:none!important}body{padding-top:0!important;padding-bottom:0!important}' : '');
+    d.head.appendChild(st);
+  } catch (e) { /* ignore */ }
+}
 const FRAMES = { project: '/?embed=1', home: '/?embed=1', scan: '/scan', admin: '/admin' };
 // Sina's chat panel (it normally opens as a wide strip at the bottom) is moved into the window while the window is open, and put back when it goes back to the orbit
 function SinaSlot({ active }) {
@@ -421,7 +431,7 @@ function Stage({ job, admin, onClassic, active }) {
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot active={active} />}</div>
           {showBody && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
           {showBody && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
-          {showBody && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
+          {showBody && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} onLoad={(e) => fitFrame(e.target, open)} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#c9d1e3', pointerEvents: 'none', zIndex: 9 }}>
         <i style={{ width: 8, height: 8, borderRadius: 4, background: '#7cf0d8', flex: 'none' }} /><span style={{ maxWidth: '60%' }}>{status}</span>
