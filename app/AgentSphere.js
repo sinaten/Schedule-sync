@@ -188,10 +188,21 @@ function Stage({ job, admin, onClassic }) {
 
   if (!geo) return null;
   const { R, S } = geo, pad = 10;
-  const winTop = pad, winH = Math.max(200, Math.round(geo.h * 0.58)), winW = geo.w - pad * 2, houseSize = 64;
-  // free strip under the window: the sphere is scaled to fit it and put in the bottom-right corner
-  const free = geo.h - (winTop + winH) - 2 * 8, D = 2 * (R + S * .62), sc = Math.max(.14, Math.min(.5, free / D)), size = D * sc;
-  const tx = geo.w - pad - size / 2, ty = winTop + winH + 8 + free / 2, cx = geo.w / 2, cy = geo.h / 2;
+  const land = geo.w > geo.h * 1.25;   // landscape tablet / laptop: window on the left (4:3), sphere at normal size on the right
+  const D = 2 * (R + S * .62), winTop = pad, houseSize = 64;
+  const winH = land ? Math.max(200, geo.h - pad * 2) : Math.max(200, Math.round(geo.h * 0.58));
+  const winW = land ? Math.min(Math.round(winH * 4 / 3), Math.round(geo.w * 0.66)) : geo.w - pad * 2;
+  let sc, tx, ty;
+  if (land) {
+    const rx0 = pad + winW + pad, rw = geo.w - rx0 - pad;
+    sc = Math.max(.3, Math.min(1, rw / D, (geo.h - pad * 2) / D));
+    tx = rx0 + rw / 2; ty = geo.h / 2;
+  } else {
+    // free strip under the window: the sphere is scaled to fit it and put in the bottom-right corner
+    const free = geo.h - (winTop + winH) - 2 * 8;
+    sc = Math.max(.14, Math.min(.5, free / D)); tx = geo.w - pad - D * sc / 2; ty = winTop + winH + 8 + free / 2;
+  }
+  const cx = geo.w / 2, cy = geo.h / 2;
   const wrapT = winOpen ? 'translate(' + (tx - cx).toFixed(1) + 'px,' + (ty - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), ob = Math.round(R * 2 * dpr);
   return (
