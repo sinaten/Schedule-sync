@@ -184,8 +184,8 @@ function Stage({ job, admin, onClassic }) {
     bornRef.current[key] = performance.now(); setWins((w) => [...w, key]); speak(700); setStatus(DEFS[key].t + ' joined the orbit. Tap it to open');
   };
   const summonRef = useRef(null); summonRef.current = summon;
-  useEffect(() => {   // the SINA round button at the bottom: in the sphere view it sends Sina into the orbit instead of opening the wide panel
-    const h = (e) => { const b = e.target && e.target.closest && e.target.closest('.ms-qr.ms-sina'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current('sina'); };
+  useEffect(() => {   // the SINA and QR round buttons at the bottom: in the sphere view they send Sina / the scanner into the orbit instead of opening the wide panel
+    const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current(b.classList.contains('ms-sina') ? 'sina' : 'scan'); };
     document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
   }, []);
   useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
