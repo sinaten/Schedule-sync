@@ -27,6 +27,7 @@ const tilesFor = (admin) => [
   { k: 'sina', n: 'Sina', i: 'msg' },
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
 ];
+const DEFS = { model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' } };
 // the house of the green orb: 10 points, 9 faces
 const V = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1.1, -1], [1, 1.1, -1], [1, 1.1, 1], [-1, 1.1, 1], [-1, 1.9, 0], [1, 1.9, 0]];
 const F = [[0, 1, 2, 3, .3], [0, 1, 5, 4, .62], [1, 2, 6, 5, .5], [2, 3, 7, 6, .62], [3, 0, 4, 7, .5], [4, 5, 9, 8, .9], [7, 6, 9, 8, .78], [4, 7, 8, -1, .55], [5, 6, 9, -1, .55]];
@@ -62,11 +63,14 @@ function Stage({ job, admin, onClassic }) {
   const tileEls = useRef([]);
   const starC = useRef(null);
   const [geo, setGeo] = useState(null);          // { l, t, w, h } of the stage, R, S
-  const [winOpen, setWinOpen] = useState(false);
-  const [winBody, setWinBody] = useState(false);
-  const [issueOpen, setIssueOpen] = useState(false);
+  const [wins, setWins] = useState([]);          // windows that exist: they turn around the sphere as glass cards
+  const [open, setOpen] = useState(null);         // the window that is open in front of the viewer
+  const [body, setBody] = useState(false);        // real content is mounted only after the flight
+  const winOpen = open === 'model', issueOpen = open === 'issue';
+  const ovRef = useRef(null), cardEls = useRef({}), fly = useRef({ busy: false, pending: null, fresh: false });
+  const geoRef = useRef(null), winsRef = useRef([]), openRef = useRef(null), orbitRef = useRef(null);
   const [status, setStatus] = useState('Tap an icon, or press Sina');
-  const st = useRef({ rx: -.18, ry: 0, vel: 0, anim: null, dragging: false, moved: false, px: 0, py: 0, busy: false, mode: 0, speakUntil: 0, last: 0, R: 160, S: 60, still: false });
+  const st = useRef({ rx: -.18, ry: 0, vel: 0, anim: null, dragging: false, moved: false, px: 0, py: 0, busy: false, mode: 0, speakUntil: 0, last: 0, R: 160, S: 60, still: false, orot: 0, ov: 0 });
 
   // the stage fills the space between the tabs and the bottom buttons
   useEffect(() => {
@@ -76,21 +80,18 @@ function Stage({ job, admin, onClassic }) {
       const top = Math.round((tw ? tw.getBoundingClientRect().bottom : 120) + 4);
       const ph = phone();
       const land = !ph && window.innerWidth > window.innerHeight * 1.15;   // landscape tablet / laptop: the five buttons move under the sphere (right column)
-      const left = ph ? 0 : land ? 8 : 112, right = ph ? 0 : 8;
-      const bottom = ph && bot ? Math.round(bot.getBoundingClientRect().top - 6) : window.innerHeight - (land ? 8 : 12);
+      const left = ph ? 0 : land ? 8 : 112, right = ph || land ? 0 : 8;
+      const bottom = (ph || land) && bot ? Math.round(bot.getBoundingClientRect().top - 6) : window.innerHeight - 12;
       const w = Math.max(200, window.innerWidth - left - right), h = Math.max(240, bottom - top);
-      const rw = land ? Math.round(Math.max(300, Math.min(w * .34, 420))) : 0;
-      document.body.classList.toggle('ms-sp-land', land);
-      document.documentElement.style.setProperty('--sp-rw', rw + 'px');
       const R = Math.min(w * .4, h * .36, 300), S = Math.round(Math.max(46, Math.min(88, R * .36)));
       st.current.R = R; st.current.S = S;
       document.documentElement.style.setProperty('--sp-left', left + 'px'); document.documentElement.style.setProperty('--sp-top', top + 'px'); document.documentElement.style.setProperty('--sp-bot', Math.max(0, window.innerHeight - bottom) + 'px');
-      setGeo({ l: left, t: top, w, h, R, S, land, rw });
+      setGeo({ l: left, t: top, w, h, R, S });
     };
     measure();
     const t = setTimeout(measure, 300);
     window.addEventListener('resize', measure);
-    return () => { clearTimeout(t); window.removeEventListener('resize', measure); document.body.classList.remove('ms-sp-land'); document.documentElement.style.removeProperty('--sp-rw'); document.documentElement.style.removeProperty('--sp-left'); document.documentElement.style.removeProperty('--sp-top'); document.documentElement.style.removeProperty('--sp-bot'); };
+    return () => { clearTimeout(t); window.removeEventListener('resize', measure); document.documentElement.style.removeProperty('--sp-left'); document.documentElement.style.removeProperty('--sp-top'); document.documentElement.style.removeProperty('--sp-bot'); };
   }, []);
 
   // where the tiles sit on the sphere (Fibonacci, latitude about +-60 degrees)
@@ -107,8 +108,7 @@ function Stage({ job, admin, onClassic }) {
     s.vel = 0; s.anim = { t0: performance.now(), d: 1000, rx0: s.rx, ry0: s.ry, rx1: -p.lat, ry1: s.ry + d, cb };
   };
   const act = (k) => {
-    if (k === 'issue') { setIssueOpen(true); setStatus('New issue'); }
-    else if (k === 'model') { setWinOpen(true); setStatus('Model is open'); }
+    if (k === 'issue' || k === 'model') openWin(k);
     else if (k === 'issues' || k === 'follow') window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: k }));
     else if (k === 'home') location.href = '/';
     else if (k === 'scan') location.href = '/scan';
@@ -117,21 +117,57 @@ function Stage({ job, admin, onClassic }) {
   };
   const tap = (i) => {
     const s = st.current;
-    if (s.moved || s.busy || winOpen || issueOpen) return;
+    if (s.moved || s.busy || open) return;
     s.busy = true; speak(1300); setStatus('Opening ' + tiles[i].n + '…');
     tileEls.current[i] && tileEls.current[i].classList.add('sp-pick');
     focusOn(i, () => setTimeout(() => { act(tiles[i].k); s.busy = false; if (tileEls.current[i]) tileEls.current[i].classList.remove('sp-pick'); }, 150));
   };
 
-  // close things
-  const closeWin = () => { setWinBody(false); setWinOpen(false); setStatus('Tap an icon, or press Sina'); };
-  const closeIssue = () => { setIssueOpen(false); setStatus('Tap an icon, or press Sina'); };
-  useEffect(() => { document.body.classList.toggle('ms-sp-issue', issueOpen); return () => document.body.classList.remove('ms-sp-issue'); }, [issueOpen]);
-  useEffect(() => { if (!winOpen) return undefined; const t = setTimeout(() => setWinBody(true), 650); return () => clearTimeout(t); }, [winOpen]);
+  // windows: glass cards turning around the sphere; one tap makes a card fly to the front and become solid
+  const EASE = 'cubic-bezier(.65,0,.2,1)', DUR = 750;
+  const tr = () => ['left', 'top', 'width', 'height', 'transform', 'opacity'].map((p) => p + ' ' + DUR + 'ms ' + EASE).join(',');
+  const target = () => { const g = geoRef.current; return { l: Math.round(g.w * .03), t: 8, w: Math.round(g.w * .94), h: Math.max(160, g.h - 46) }; };
+  const rectOf = (el) => { const f = root.current.getBoundingClientRect(), r = el.getBoundingClientRect(); return { l: r.left - f.left, t: r.top - f.top, w: r.width, h: r.height }; };
+  const box = (ov, b, ry, op) => { ov.style.left = b.l + 'px'; ov.style.top = b.t + 'px'; ov.style.width = b.w + 'px'; ov.style.height = b.h + 'px'; ov.style.transform = 'rotateY(' + ry + 'deg)'; ov.style.opacity = op; };
+  const openWin = (key) => {
+    const f = fly.current; if (f.busy || open) return;
+    f.busy = true; f.fresh = !winsRef.current.includes(key); f.pending = key;
+    setWins((w) => (w.includes(key) ? w : [...w, key])); setBody(false); setOpen(key); speak(900); setStatus(DEFS[key].t);
+  };
+  const minimize = (remove) => {
+    const f = fly.current, ov = ovRef.current; if (!open || f.busy || !ov) return;
+    f.busy = true; const key = open, el = cardEls.current[key]; setBody(false);
+    ov.classList.remove('sp-solid');
+    if (remove || !el) { ov.style.transition = 'transform ' + DUR * .8 + 'ms ' + EASE + ',opacity ' + DUR * .8 + 'ms'; ov.style.transform = 'scale(.2)'; ov.style.opacity = 0; }
+    else { box(ov, rectOf(el), 35, 1); }
+    setTimeout(() => { ov.style.display = 'none'; if (el) el.style.visibility = 'visible'; setOpen(null); if (remove) setWins((w) => w.filter((x) => x !== key)); setStatus('Tap an icon, or press Sina'); f.busy = false; }, DUR);
+  };
+  const closeWin = () => minimize(false), closeIssue = () => minimize(false);
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') { if (winOpen) closeWin(); else if (issueOpen) closeIssue(); } };
+    const f = fly.current, ov = ovRef.current;
+    if (!open || f.pending !== open || !ov) return undefined;
+    f.pending = null;
+    const g = geoRef.current, to = target(), el = cardEls.current[open];
+    let from;
+    if (el && !f.fresh) from = rectOf(el);
+    else { const w = to.w * .16, h = to.h * .16; from = { l: g.w / 2 - w / 2, t: g.h / 2 - h / 2, w, h }; }
+    ov.style.transition = 'none'; ov.classList.remove('sp-solid'); ov.style.display = 'block';
+    box(ov, from, 35, f.fresh ? 0 : 1); if (el) el.style.visibility = 'hidden';
+    void ov.offsetWidth;
+    ov.style.transition = tr(); ov.classList.add('sp-solid'); box(ov, to, 0, 1);
+    const t = setTimeout(() => { f.busy = false; setBody(true); }, DUR + 30);
+    return () => clearTimeout(t);
+  }, [open]);
+  useEffect(() => {
+    const on = open === 'issue' && body, el = document.documentElement.style;
+    document.body.classList.toggle('ms-sp-issue', on);
+    if (on) { const g = geoRef.current, to = target(); el.setProperty('--sp-ol', (g.l + to.l) + 'px'); el.setProperty('--sp-ow', to.w + 'px'); el.setProperty('--sp-ot', (g.t + to.t + 34) + 'px'); el.setProperty('--sp-ob', (window.innerHeight - (g.t + to.t + to.h)) + 'px'); }
+    return () => { document.body.classList.remove('ms-sp-issue'); ['--sp-ol', '--sp-ow', '--sp-ot', '--sp-ob'].forEach((k) => el.removeProperty(k)); };
+  }, [open, body]);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') minimize(false); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [winOpen, issueOpen]);
+  });
 
   // animation loop: sphere, tiles, plasma orb, house
   useEffect(() => {
@@ -179,6 +215,17 @@ function Stage({ job, admin, onClassic }) {
       if (houseC.current) drawHouse(houseC.current, sec);
       const sc2 = starC.current;
       if (sc2) { if (!stars.length) for (let q = 0; q < 70; q++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6, sp: .4 + Math.random() * 1.2 }); const sw = sc2.clientWidth * 2, sh = sc2.clientHeight * 2; if (sc2.width !== sw) { sc2.width = sw; sc2.height = sh; } const sx2 = sc2.getContext('2d'); sx2.clearRect(0, 0, sw, sh); stars.forEach((q) => { sx2.fillStyle = 'rgba(220,230,255,' + (.2 + .5 * Math.abs(Math.sin(sec * q.sp + q.p))).toFixed(2) + ')'; sx2.beginPath(); sx2.arc(q.x * sw, q.y * sh, q.r, 0, 7); sx2.fill(); }); }
+      const ob2 = orbitRef.current, ws = winsRef.current;
+      if (ob2 && ws.length) {
+        if (!openRef.current && !s.still) { s.orot += .0022 * dt + s.ov; s.ov *= .94; if (Math.abs(s.ov) < .04) s.ov = 0; }
+        ws.forEach((key, i) => {
+          const el = cardEls.current[key]; if (!el) return;
+          const a = s.orot + i * 360 / ws.length, z = Math.cos(a * Math.PI / 180), kk = (z + 1) / 2;
+          el.style.width = Math.round(ob2.cw * (.72 + .28 * kk)) + 'px'; el.style.height = Math.round(ob2.ch * (.72 + .28 * kk)) + 'px';
+          el.style.transform = 'translate(-50%,-50%) rotateY(' + a + 'deg) translateZ(' + ob2.Ro + 'px) rotateY(' + (-a) + 'deg) rotateX(-8deg)';
+          el.style.zIndex = String(Math.round(z * 100) + 100); el.style.opacity = (.5 + .5 * kk).toFixed(3);
+        });
+      }
       if (!s.still) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -186,34 +233,25 @@ function Stage({ job, admin, onClassic }) {
   }, [geo]);
 
   // drag to turn, with a little inertia
-  const down = (e) => { const s = st.current; if (s.busy || winOpen || issueOpen) return; s.dragging = true; s.moved = false; s.px = e.clientX; s.py = e.clientY; };
-  const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
+  const down = (e) => { const s = st.current; if (s.busy || open) return; s.dragging = true; s.moved = false; s.px = e.clientX; s.py = e.clientY; };
+  const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
   const up = () => { const s = st.current; s.dragging = false; setTimeout(() => { s.moved = false; }, 30); };
 
   if (!geo) return null;
-  const { R, S } = geo, pad = 10;
-  const land = !!geo.land, barH = 64;   // landscape: window on the left as big as it can be, sphere at normal size above the five buttons on the right
-  const D = 2 * (R + S * .62), winTop = pad, houseSize = 64;
-  const winH = land ? Math.max(200, geo.h - pad * 2) : Math.max(200, Math.round(geo.h * 0.58));
-  const winW = land ? Math.max(260, Math.min(Math.round(winH * 1.5), geo.w - geo.rw - pad * 3)) : geo.w - pad * 2;
-  let sc, tx, ty;
-  if (land) {
-    const rx0 = pad + winW + pad, rw = geo.w - rx0 - pad, ah = geo.h - barH - pad * 3;
-    sc = Math.max(.3, Math.min(1, rw / D, ah / D));
-    tx = rx0 + rw / 2; ty = pad + ah / 2;
-  } else {
-    // free strip under the window: the sphere is scaled to fit it and put in the bottom-right corner
-    const free = geo.h - (winTop + winH) - 2 * 8;
-    sc = Math.max(.14, Math.min(.5, free / D)); tx = geo.w - pad - D * sc / 2; ty = winTop + winH + 8 + free / 2;
-  }
-  const cx = geo.w / 2, cy = geo.h / 2;
-  const wrapT = winOpen ? 'translate(' + (tx - cx).toFixed(1) + 'px,' + (ty - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
+  const { R, S } = geo, pad = 10, houseSize = 64;
+  const D = 2 * (R + S * .62), cx = geo.w / 2, cy = geo.h / 2;
+  const cw = Math.round(Math.max(104, Math.min(geo.w * .22, 170))), ch = Math.round(cw * .68), Ro = Math.round(Math.min(geo.w * .40, 270));
+  // the orbit is lifted so that its lowest card stays above the five round buttons
+  const cyo = Math.round(Math.min(cy, geo.h - 44 - Ro * .26 - ch * .62));
+  const sc = Math.max(.25, Math.min(1, (Ro - cw * .5) * 2 / D));
+  const wrapT = wins.length ? 'translateY(' + (cyo - cy).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : 'none';
+  geoRef.current = geo; winsRef.current = wins; openRef.current = open; orbitRef.current = { Ro, cw, ch };
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), ob = Math.round(R * 2 * dpr);
   return (
     <div ref={root} className="sp-stage" style={{ position: 'fixed', left: geo.l, top: geo.t, width: geo.w, height: geo.h, zIndex: 30, overflow: 'hidden', borderRadius: 0, background: 'transparent', color: '#e9edf7', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
-      <style>{'.sp-tile{position:absolute;border-radius:27%;background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;cursor:pointer;transition:box-shadow .35s,border-color .35s,background .35s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.sp-tile svg{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}.sp-tile.sp-pick{border-color:var(--c);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 28%,transparent),rgba(255,255,255,.05));box-shadow:0 0 0 1px var(--c),0 0 44px -2px var(--c)}'}</style>
+      <style>{'.sp-tile{position:absolute;border-radius:27%;background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);display:grid;place-items:center;cursor:pointer;transition:box-shadow .35s,border-color .35s,background .35s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.sp-tile svg{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}.sp-tile.sp-pick{border-color:var(--c);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 28%,transparent),rgba(255,255,255,.05));box-shadow:0 0 0 1px var(--c),0 0 44px -2px var(--c)}.sp-oc{position:absolute;left:0;top:0;border-radius:9px;border:1px solid rgba(124,240,216,.55);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.03));overflow:hidden;color:#dfe6f5;font-size:12px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);backface-visibility:hidden}.sp-och{display:flex;align-items:center;justify-content:space-between;height:22px;padding:0 5px 0 8px;background:rgba(255,255,255,.08);color:#eaf0ff;white-space:nowrap}.sp-och b,.sp-ovh b{display:grid;place-items:center;border-radius:50%;background:#f09595;color:#14284a;font-weight:500;cursor:pointer}.sp-och b{width:16px;height:16px;font-size:12px}.sp-ocb{padding:7px 9px;color:#b9c6e6}.sp-ov{border-radius:12px;border:1px solid rgba(124,240,216,.6);overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.5);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.03));color:#dfe6f5;transition-property:left,top,width,height,transform,opacity,background-color}.sp-ov.sp-solid{background:#e9eef2;color:#14284a}.sp-ovh{position:absolute;left:0;right:0;top:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 14px;font-size:14px;background:rgba(255,255,255,.08);color:#eaf0ff}.sp-ov.sp-solid .sp-ovh{background:#14284a;color:#dfe6f5}.sp-ovh div{display:flex;gap:8px}.sp-ovh b{width:24px;height:24px;font-size:16px;background:#cfd8e6}.sp-ovh b.x{background:#f09595}.sp-ovb{position:absolute;left:0;right:0;top:34px;bottom:0}'}</style>
       <canvas ref={starC} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
-      <div ref={wrap} onClick={() => { if (winOpen) closeWin(); }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1)', transform: wrapT, zIndex: 8, cursor: winOpen ? 'pointer' : 'grab' }}>
+      <div ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', perspective: 1100, transformOrigin: '50% 50%', transition: 'transform .8s cubic-bezier(.6,0,.25,1),opacity .7s', transform: wrapT, zIndex: 8, cursor: 'grab', opacity: open ? .4 : 1, transitionProperty: 'transform,opacity' }}>
         <div ref={sph} style={{ width: 0, height: 0, position: 'relative', transformStyle: 'preserve-3d' }}>
           <canvas ref={orbC} width={ob} height={ob} style={{ position: 'absolute', left: -R, top: -R, width: R * 2, height: R * 2, pointerEvents: 'none' }} />
           {tiles.map((t, i) => (
@@ -223,24 +261,27 @@ function Stage({ job, admin, onClassic }) {
           ))}
         </div>
       </div>
-      <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!winOpen && !issueOpen && !st.current.busy) { speak(900); setWinOpen(true); setStatus('Model is open'); } }} onKeyDown={(e) => { if (e.key === 'Enter' && !winOpen) setWinOpen(true); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: winOpen ? 0 : 1, pointerEvents: winOpen ? 'none' : 'auto', transition: 'opacity .3s' }} />
-      <div aria-hidden={!winOpen} style={{ position: 'absolute', left: pad, top: winTop, width: winOpen ? winW : houseSize - 8, height: winOpen ? winH : houseSize - 8, borderRadius: winOpen ? 18 : '50%', overflow: 'hidden', background: '#0d1424', border: '1px solid rgba(124,240,216,.5)', opacity: winOpen ? 1 : 0, pointerEvents: winOpen ? 'auto' : 'none', zIndex: 10, transition: 'width .8s cubic-bezier(.6,0,.25,1),height .8s cubic-bezier(.6,0,.25,1),border-radius .8s,opacity .25s' }}>
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 42, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 10px 0 14px', fontSize: 13, opacity: winBody ? 1 : 0, transition: 'opacity .3s' }}>
-          <span>3D model</span>
-          <button type="button" aria-label="Close the model" onClick={closeWin} style={{ width: 32, height: 32, borderRadius: 16, border: 0, background: 'rgba(255,255,255,.12)', color: '#e9edf7', fontSize: 18, cursor: 'pointer' }}>{'×'}</button>
+      <div style={{ position: 'absolute', left: '50%', top: cyo, width: 0, height: 0, perspective: 900, perspectiveOrigin: '50% 38%', zIndex: 9, pointerEvents: 'none', opacity: open ? .4 : 1, transition: 'opacity .7s' }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformStyle: 'preserve-3d', transform: 'rotateX(-14deg)' }}>
+          {wins.map((k) => (
+            <div key={k} ref={(el) => { if (el) cardEls.current[k] = el; else delete cardEls.current[k]; }} className="sp-oc" role="button" tabIndex={0} aria-label={'Open ' + DEFS[k].t} style={{ width: cw, height: ch, pointerEvents: 'auto' }}
+              onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+              onClick={() => { if (!st.current.moved) openWin(k); }} onKeyDown={(e) => { if (e.key === 'Enter') openWin(k); }}>
+              <div className="sp-och"><span>{DEFS[k].t}</span><b role="button" aria-label="Close" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); if (!open) setWins((w) => w.filter((x) => x !== k)); }}>{'×'}</b></div>
+              <div className="sp-ocb">{DEFS[k].s}</div>
+            </div>
+          ))}
         </div>
-        {winBody && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 42, bottom: 0 }} />}
       </div>
-      {issueOpen && (
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', background: 'rgba(7,11,23,.96)', fontSize: 14 }}>
-          <span>New issue</span>
-          <button type="button" aria-label="Close" onClick={closeIssue} style={{ width: 34, height: 34, borderRadius: 17, border: 0, background: 'rgba(255,255,255,.12)', color: '#e9edf7', fontSize: 20, cursor: 'pointer' }}>{'×'}</button>
-        </div>
-      )}
+      <canvas ref={houseC} width={houseSize * 2} height={houseSize * 2} role="button" tabIndex={0} aria-label="Open the 3D model" onClick={() => { if (!open && !st.current.busy) openWin('model'); }} onKeyDown={(e) => { if (e.key === 'Enter' && !open) openWin('model'); }} style={{ position: 'absolute', left: pad - 2, top: pad - 2, width: houseSize, height: houseSize, zIndex: 12, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity .3s' }} />
+      <div ref={ovRef} className="sp-ov" style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
+        <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div><b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
+        <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}</div>
+      </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#c9d1e3', pointerEvents: 'none', zIndex: 9 }}>
         <i style={{ width: 8, height: 8, borderRadius: 4, background: '#7cf0d8', flex: 'none' }} /><span style={{ maxWidth: '60%' }}>{status}</span>
       </div>
-      <button type="button" onClick={onClassic} style={{ position: 'absolute', left: 8, bottom: 6, zIndex: 11, border: '1px solid rgba(255,255,255,.18)', background: 'rgba(255,255,255,.06)', color: '#aeb6c9', borderRadius: 14, padding: '4px 10px', fontSize: 11.5, cursor: 'pointer', opacity: winOpen ? 0 : 1, pointerEvents: winOpen ? 'none' : 'auto' }}>Classic view</button>
+      <button type="button" onClick={onClassic} style={{ position: 'absolute', left: 8, bottom: 6, zIndex: 11, border: '1px solid rgba(255,255,255,.18)', background: 'rgba(255,255,255,.06)', color: '#aeb6c9', borderRadius: 14, padding: '4px 10px', fontSize: 11.5, cursor: 'pointer', opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto' }}>Classic view</button>
     </div>
   );
 }

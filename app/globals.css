@@ -220,7 +220,7 @@ nav.deskbar{position:sticky;top:0;z-index:60}
 /* AI tab as a sphere (AgentSphere.js). The real model section and the issue card stay mounted; they are only moved out of sight and come back inside the sphere's windows. Switch back: "Classic view" button or ?sphere=0 */
 body.ms-sphere[data-ms-tab="ai"] > main{position:fixed!important;left:-200vw!important;top:0!important;width:100vw!important;height:70vh!important;visibility:hidden!important;pointer-events:none!important}
 body.ms-sphere[data-ms-tab="ai"] > .ms-ai{display:none}
-body.ms-sphere.ms-sp-issue[data-ms-tab="ai"] > .ms-ai{display:block;position:fixed;left:var(--sp-left,0);right:8px;top:calc(var(--sp-top,150px) + 44px);bottom:var(--sp-bot,100px);z-index:35;overflow:auto;background:#fff;border-radius:0 0 22px 22px}
+body.ms-sphere.ms-sp-issue[data-ms-tab="ai"] > .ms-ai{display:block;position:fixed;left:var(--sp-ol,0);right:auto;width:var(--sp-ow,100%);top:var(--sp-ot,150px);bottom:var(--sp-ob,100px);z-index:35;overflow:auto;background:#fff;border-radius:0 0 12px 12px}
 
 /* AI sphere: the whole page is deep space blue, with the light in the middle; the top buttons, the tabs and the bottom buttons turn into dark glass */
 body.ms-sphere{background:radial-gradient(ellipse 85% 58% at 50% 46%,#1c2f5e 0%,#0e1836 38%,#070c1e 70%,#03050d 100%) fixed,#03050d!important}
