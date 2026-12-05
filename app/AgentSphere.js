@@ -254,7 +254,7 @@ function Stage({ job, admin, onClassic }) {
       if (s.anim) { const p = Math.min(1, (t - s.anim.t0) / s.anim.d), e = ease(p); s.rx = s.anim.rx0 + (s.anim.rx1 - s.anim.rx0) * e; s.ry = s.anim.ry0 + (s.anim.ry1 - s.anim.ry0) * e; if (p >= 1) { const cb = s.anim.cb; s.anim = null; if (cb) cb(); } }
       else if (!s.dragging && !s.still) { s.ry += 0.00017 * dt + s.vel; s.vel *= 0.94; s.rx += (-.18 - s.rx) * 0.03; }
       // orb: speaking (bigger, pulsing) for a moment after a tap, otherwise calm
-      const sn = document.body.dataset.sina, mode = sn === 'speak' || t < s.speakUntil ? 1 : sn === 'listen' ? 2 : 0, T = OP[mode];
+      const live = document.body.classList.contains('ss-guide-live'), sn = document.body.dataset.sina, mode = (live && sn === 'speak') || t < s.speakUntil ? 1 : live ? 2 : 0, T = OP[mode];   // voice on + Sina talking: big and white; voice on + quiet: small and orange; voice off: standard
       ['a', 'b', 'h'].forEach((n) => { cur[n] = cur[n].map((v, i) => lerp(v, T[n][i], .06)); }); cur.en = lerp(cur.en, T.en, .06);
       let tg = T.size; if (mode === 1) tg += .14 * Math.abs(Math.sin(sec * 6.1) * Math.cos(sec * 2.3 + .7)); else if (mode === 2) tg += .04 * Math.sin(sec * 3);
       cur.size = lerp(cur.size, tg, .12);
