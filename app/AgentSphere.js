@@ -49,7 +49,8 @@ function SinaSlot({ active }) {
       if (!n) { if (tries++ < 40) poll = setTimeout(grab, 60); return; }
       nodeRef.current = n; homeRef.current = { parent: n.parentNode, next: n.nextSibling }; if (ref.current) ref.current.appendChild(n);
     };
-    if (!document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide'));
+    let remembered = false; try { const c0 = JSON.parse(sessionStorage.getItem('sina-chat') || 'null'); remembered = !!(c0 && c0.open); } catch (e) { /* ignore */ }
+    if (!remembered && !document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide'));
     grab();
     return () => {
       dead = true; clearTimeout(poll);
@@ -201,6 +202,22 @@ function Stage({ job, admin, onClassic, active }) {
   useEffect(() => { if (open === 'sina' && body) setSinaLive(true); }, [open, body]);
   useEffect(() => { if (active && document.querySelector('.sina-wrap') && !winsRef.current.includes('sina')) { bornRef.current.sina = performance.now(); setWins((w) => (w.includes('sina') ? w : [...w, 'sina'])); setSinaLive(true); } }, [active]);   // Sina's chat was left open on another tab: it joins the orbit with its chat intact
   useEffect(() => { if (!wins.includes('sina')) setSinaLive(false); }, [wins]);
+  const [ready, setReady] = useState(false), pendOpen = useRef(null);
+  useEffect(() => {   // after a page refresh the orbit cards (and the open window) come back as they were; Sina's chat text is kept by its own panel
+    try {
+      const v = JSON.parse(sessionStorage.getItem('ss-sphere-state') || 'null');
+      if (v && Array.isArray(v.wins)) {
+        const ks = v.wins.filter((k) => DEFS[k]); let chatOpen = false;
+        try { const c = JSON.parse(sessionStorage.getItem('sina-chat') || 'null'); chatOpen = !!(c && c.open); } catch (e) { /* ignore */ }
+        const keep = ks.filter((k) => k !== 'sina' || chatOpen);
+        keep.forEach((k) => { bornRef.current[k] = performance.now() - 5000; });
+        if (keep.length) { setWins(keep); if (keep.includes('sina')) setSinaLive(true); if (v.open && keep.includes(v.open)) pendOpen.current = v.open; }
+      }
+    } catch (e) { /* ignore */ }
+    setReady(true);
+  }, []);
+  useEffect(() => { if (!ready) return; try { sessionStorage.setItem('ss-sphere-state', JSON.stringify({ wins, open })); } catch (e) { /* ignore */ } }, [ready, wins, open]);
+  useEffect(() => { const k = pendOpen.current; if (!k || !geo || !active || open) return undefined; pendOpen.current = null; const t = setTimeout(() => openWin(k), 400); return () => clearTimeout(t); }, [geo, active, ready]);
   useEffect(() => {   // in the sphere view Sina's wide bottom panel must never stay open on its own (it remembers being open): only its orbit window may show it
     const t = setInterval(() => {
       if (!activeRef.current) return;
