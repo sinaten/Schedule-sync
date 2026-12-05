@@ -233,3 +233,9 @@ body.ms-sphere .ms-tab.on{background:rgba(155,135,255,.28)!important;color:#fff!
 body.ms-sphere .ms-bot{background:transparent!important;border-top-color:transparent!important}
 body.ms-sphere .ms-bot::after{background:transparent!important}
 body.ms-sphere .ms-qr.ms-sina{box-shadow:0 0 22px rgba(232,165,143,.35)}
+
+/* AI sphere, landscape tablet / laptop: the five round buttons sit in a row under the sphere (right column). Only with body.ms-sp-land (AI tab, sphere on). Undo: delete this block. */
+@media not all and (pointer:coarse) and (max-width:1024px){
+  body.ms-sphere.ms-sp-land .ms-bot.ms-job{left:auto;right:8px;bottom:8px;top:auto;transform:none;width:var(--sp-rw);height:64px;padding:0;flex-direction:row;justify-content:center;align-items:center;gap:12px;background:transparent!important;border:0;box-shadow:none}
+  body.ms-sphere.ms-sp-land .ms-bot.ms-job .ms-toast{left:50%;transform:translateX(-50%);bottom:72px;top:auto}
+}

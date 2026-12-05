@@ -75,18 +75,22 @@ function Stage({ job, admin, onClassic }) {
       const tw = document.querySelector('.ms-tabs-wrap'), bot = document.querySelector('.ms-bot');
       const top = Math.round((tw ? tw.getBoundingClientRect().bottom : 120) + 4);
       const ph = phone();
-      const left = ph ? 0 : 112, right = ph ? 0 : 8;
-      const bottom = ph && bot ? Math.round(bot.getBoundingClientRect().top - 6) : window.innerHeight - 12;
+      const land = !ph && window.innerWidth > window.innerHeight * 1.15;   // landscape tablet / laptop: the five buttons move under the sphere (right column)
+      const left = ph ? 0 : land ? 8 : 112, right = ph ? 0 : 8;
+      const bottom = ph && bot ? Math.round(bot.getBoundingClientRect().top - 6) : window.innerHeight - (land ? 8 : 12);
       const w = Math.max(200, window.innerWidth - left - right), h = Math.max(240, bottom - top);
+      const rw = land ? Math.round(Math.max(300, Math.min(w * .34, 420))) : 0;
+      document.body.classList.toggle('ms-sp-land', land);
+      document.documentElement.style.setProperty('--sp-rw', rw + 'px');
       const R = Math.min(w * .4, h * .36, 300), S = Math.round(Math.max(46, Math.min(88, R * .36)));
       st.current.R = R; st.current.S = S;
       document.documentElement.style.setProperty('--sp-left', left + 'px'); document.documentElement.style.setProperty('--sp-top', top + 'px'); document.documentElement.style.setProperty('--sp-bot', Math.max(0, window.innerHeight - bottom) + 'px');
-      setGeo({ l: left, t: top, w, h, R, S });
+      setGeo({ l: left, t: top, w, h, R, S, land, rw });
     };
     measure();
     const t = setTimeout(measure, 300);
     window.addEventListener('resize', measure);
-    return () => { clearTimeout(t); window.removeEventListener('resize', measure); document.documentElement.style.removeProperty('--sp-left'); document.documentElement.style.removeProperty('--sp-top'); document.documentElement.style.removeProperty('--sp-bot'); };
+    return () => { clearTimeout(t); window.removeEventListener('resize', measure); document.body.classList.remove('ms-sp-land'); document.documentElement.style.removeProperty('--sp-rw'); document.documentElement.style.removeProperty('--sp-left'); document.documentElement.style.removeProperty('--sp-top'); document.documentElement.style.removeProperty('--sp-bot'); };
   }, []);
 
   // where the tiles sit on the sphere (Fibonacci, latitude about +-60 degrees)
@@ -188,15 +192,15 @@ function Stage({ job, admin, onClassic }) {
 
   if (!geo) return null;
   const { R, S } = geo, pad = 10;
-  const land = geo.w > geo.h * 1.25;   // landscape tablet / laptop: window on the left (4:3), sphere at normal size on the right
+  const land = !!geo.land, barH = 64;   // landscape: window on the left as big as it can be, sphere at normal size above the five buttons on the right
   const D = 2 * (R + S * .62), winTop = pad, houseSize = 64;
   const winH = land ? Math.max(200, geo.h - pad * 2) : Math.max(200, Math.round(geo.h * 0.58));
-  const winW = land ? Math.min(Math.round(winH * 4 / 3), Math.round(geo.w * 0.66)) : geo.w - pad * 2;
+  const winW = land ? Math.max(260, Math.min(Math.round(winH * 1.5), geo.w - geo.rw - pad * 3)) : geo.w - pad * 2;
   let sc, tx, ty;
   if (land) {
-    const rx0 = pad + winW + pad, rw = geo.w - rx0 - pad;
-    sc = Math.max(.3, Math.min(1, rw / D, (geo.h - pad * 2) / D));
-    tx = rx0 + rw / 2; ty = geo.h / 2;
+    const rx0 = pad + winW + pad, rw = geo.w - rx0 - pad, ah = geo.h - barH - pad * 3;
+    sc = Math.max(.3, Math.min(1, rw / D, ah / D));
+    tx = rx0 + rw / 2; ty = pad + ah / 2;
   } else {
     // free strip under the window: the sphere is scaled to fit it and put in the bottom-right corner
     const free = geo.h - (winTop + winH) - 2 * 8;
