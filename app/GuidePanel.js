@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // Sina (the phone's big middle button). Press once: Sina is on (the button shows the moving picture), the phone listens, Sina answers in text and aloud.
 // Press again (or the X): everything stops and the button goes back to the still picture.
@@ -193,7 +194,7 @@ export default function GuidePanel() {
     if (r.rt) { stopRt(); r.voice = false; setVoice(false); }
     r.spk = (r.spk || 0) + 1; r.speaking = false;
     r.draft = null; r.logged = 0; r.dlog = ''; setMsgs([]); setPick(-1); setText(''); setErr('');
-    try { sessionStorage.removeItem('sina-chat'); sessionStorage.removeItem('sina-sid'); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(chatKey()); sessionStorage.removeItem('sina-sid'); } catch (e) { /* ignore */ }
   };
   const close = () => {
     const r = R.current; r.open = false;
@@ -392,7 +393,7 @@ export default function GuidePanel() {
   useEffect(() => {
     setLang(pickLang());
     try {
-      const v = JSON.parse(sessionStorage.getItem('sina-chat') || 'null');
+      const v = JSON.parse(localStorage.getItem(chatKey()) || 'null');
       if (v && Array.isArray(v.msgs)) { R.current.logged = v.msgs.slice(-20).length; const d0 = [...v.msgs].reverse().find((m) => m.draft); if (d0) R.current.dlog = JSON.stringify(d0.draft); setMsgs(v.msgs.slice(-20)); }
       if (v && v.open) { R.current.open = true; setOpen(true); fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; } }).catch(() => {}); }
     } catch (e) { /* ignore */ }
@@ -406,7 +407,7 @@ export default function GuidePanel() {
     window.addEventListener('ss-guide', f);
     return () => { window.removeEventListener('ss-guide', f); stopHear(); stopRt(); stopSv(true); };
   }, []);
-  useEffect(() => { try { sessionStorage.setItem('sina-chat', JSON.stringify({ open, msgs: msgs.slice(-20) })); } catch (e) { /* ignore */ } }, [open, msgs]);
+  useEffect(() => { try { localStorage.setItem(chatKey(), JSON.stringify({ open, msgs: msgs.slice(-20) })); } catch (e) { /* ignore */ } }, [open, msgs]);
   const [bot, setBot] = useState(0);
   useEffect(() => {
     if (!open) return undefined;

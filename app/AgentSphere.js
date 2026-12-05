@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
+const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
 // A green glass orb with a turning house (top-left) opens the 3D model in a window; the sphere then shrinks into the free corner at the bottom-right.
@@ -68,7 +69,7 @@ function SinaSlot({ active }) {
       if (!n) { if (tries++ < 40) poll = setTimeout(grab, 60); return; }
       nodeRef.current = n; homeRef.current = { parent: n.parentNode, next: n.nextSibling }; if (ref.current) ref.current.appendChild(n);
     };
-    let remembered = false; try { const c0 = JSON.parse(sessionStorage.getItem('sina-chat') || 'null'); remembered = !!(c0 && c0.open); } catch (e) { /* ignore */ }
+    let remembered = false; try { const c0 = JSON.parse(localStorage.getItem(chatKey()) || 'null'); remembered = !!(c0 && c0.open); } catch (e) { /* ignore */ }
     if (!remembered && !document.querySelector('.sina-wrap')) window.dispatchEvent(new Event('ss-guide'));
     grab();
     return () => {
@@ -254,7 +255,7 @@ function Stage({ job, admin, onClassic, active }) {
       const v = JSON.parse(sessionStorage.getItem('ss-sphere-state:' + job) || 'null');
       if (v && Array.isArray(v.wins)) {
         const ks = v.wins.filter((k) => DEFS[k]); let chatOpen = false;
-        try { const c = JSON.parse(sessionStorage.getItem('sina-chat') || 'null'); chatOpen = !!(c && c.open); } catch (e) { /* ignore */ }
+        try { const c = JSON.parse(localStorage.getItem(chatKey()) || 'null'); chatOpen = !!(c && c.open); } catch (e) { /* ignore */ }
         const keep = ks.filter((k) => k !== 'sina' || chatOpen);
         keep.forEach((k) => { bornRef.current[k] = performance.now() - 5000; });
         if (keep.length) { setWins(keep); if (keep.includes('sina')) setSinaLive(true); if (v.open && keep.includes(v.open)) pendOpen.current = v.open; }
