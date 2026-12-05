@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
+import WeatherTab from './WeatherTab';
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
 // A green glass orb with a turning house (top-left) opens the 3D model in a window; the sphere then shrinks into the free corner at the bottom-right.
@@ -15,6 +16,7 @@ const IC = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   qr: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 19h2M19 14h2"/>',
   msg: '<path d="M4 5h16v11H9l-5 4z"/>',
+  wx: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M9 13.9v1.6M2.5 9h1.6M13.9 9h1.6M4.4 4.4l1.1 1.1M12.5 12.5l1.1 1.1M13.6 4.4l-1.1 1.1M5.5 12.5l-1.1 1.1"/><path d="M8 21a3.6 3.6 0 0 1 .6-7.1 5 5 0 0 1 9.6 1.1A3 3 0 0 1 17.5 21z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 };
 const tilesFor = (admin) => [
@@ -22,6 +24,7 @@ const tilesFor = (admin) => [
   { k: 'model', n: '3D model', i: 'box' },
   { k: 'issues', n: 'Inspection', i: 'clip' },
   { k: 'follow', n: 'Follow-up', i: 'bell' },
+  { k: 'weather', n: 'Weather', i: 'wx', c: '#ffc46b' },
   { k: 'home', n: 'Jobs', i: 'grid' },
   { k: 'scan', n: 'Scan QR', i: 'qr' },
   { k: 'sina', n: 'Sina', i: 'msg' },
@@ -29,7 +32,7 @@ const tilesFor = (admin) => [
 ];
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
-  issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
+  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
   sina: { t: 'Sina AI', s: 'Talk to the AI' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
@@ -323,7 +326,7 @@ function Stage({ job, admin, onClassic }) {
         <div ref={sph} style={{ width: 0, height: 0, position: 'relative', transformStyle: 'preserve-3d' }}>
           <canvas ref={orbC} width={ob} height={ob} style={{ position: 'absolute', left: -R, top: -R, width: R * 2, height: R * 2, pointerEvents: 'none' }} />
           {tiles.map((t, i) => (
-            <div key={t.k} ref={(el) => { tileEls.current[i] = el; }} className="sp-tile" role="button" tabIndex={0} aria-label={t.n} title={t.n} onClick={() => tap(i)} onKeyDown={(e) => { if (e.key === 'Enter') tap(i); }} style={{ '--c': PAL[i % PAL.length], left: -S / 2, top: -S / 2, width: S, height: S }}>
+            <div key={t.k} ref={(el) => { tileEls.current[i] = el; }} className="sp-tile" role="button" tabIndex={0} aria-label={t.n} title={t.n} onClick={() => tap(i)} onKeyDown={(e) => { if (e.key === 'Enter') tap(i); }} style={{ '--c': t.c || PAL[i % PAL.length], left: -S / 2, top: -S / 2, width: S, height: S }}>
               <svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: IC[t.i] }} />
             </div>
           ))}
@@ -347,6 +350,7 @@ function Stage({ job, admin, onClassic }) {
         <div className="sp-ovb">{body && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
           {body && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot />}</div>
+          {body && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
           {body && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
           {body && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>
