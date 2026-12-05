@@ -251,8 +251,8 @@ function Stage({ job, admin, onClassic }) {
     const frame = (t) => {
       if (dead) return;
       const R = s.R, sec = t / 1000, dt = Math.min(50, t - (s.last || t)); s.last = t;
-      if (s.anim) { const p = Math.min(1, (t - s.anim.t0) / s.anim.d), e = ease(p); s.rx = s.anim.rx0 + (s.anim.rx1 - s.anim.rx0) * e; s.ry = s.anim.ry0 + (s.anim.ry1 - s.anim.ry0) * e; if (p >= 1) { const cb = s.anim.cb; s.anim = null; if (cb) cb(); } }
-      else if (!s.dragging && !s.still) { s.ry += 0.00017 * dt + s.vel; s.vel *= 0.94; }   // the tilt stays where the finger left it, so icons at the bottom or top can be reached
+      if (s.anim) { const p = Math.min(1, (t - s.anim.t0) / s.anim.d), e = ease(p); s.rx = s.anim.rx0 + (s.anim.rx1 - s.anim.rx0) * e; s.ry = s.anim.ry0 + (s.anim.ry1 - s.anim.ry0) * e; if (p >= 1) { const cb = s.anim.cb; s.anim = null; s.rel = t; if (cb) cb(); } }
+      else if (!s.dragging && !s.still) { s.ry += s.vel; s.vel *= 0.94; if (t - (s.rel || 0) > 3000) { s.ry += 0.00017 * dt; const tg = -.18 + 6.2832 * Math.round((s.rx + .18) / 6.2832); s.rx += (tg - s.rx) * 0.03; } }   // 3 s after the finger leaves, the sphere eases back to the slow demo turn   // the tilt stays where the finger left it, so icons at the bottom or top can be reached
       // orb: speaking (bigger, pulsing) for a moment after a tap, otherwise calm
       const live = document.body.classList.contains('ss-guide-live'), sn = document.body.dataset.sina, mode = (live && sn === 'speak') || t < s.speakUntil ? 1 : live ? 2 : 0, T = OP[mode];   // voice on + Sina talking: big and white; voice on + quiet: small and orange; voice off: standard
       ['a', 'b', 'h'].forEach((n) => { cur[n] = cur[n].map((v, i) => lerp(v, T[n][i], .06)); }); cur.en = lerp(cur.en, T.en, .06);
@@ -302,8 +302,8 @@ function Stage({ job, admin, onClassic }) {
 
   // drag to turn, with a little inertia
   const down = (e) => { const s = st.current; if (s.busy || open) return; s.dragging = true; s.moved = false; s.px = e.clientX; s.py = e.clientY; };
-  const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx = Math.max(-1.4, Math.min(1.4, s.rx - dy * 0.006)); if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
-  const up = () => { const s = st.current; s.dragging = false; setTimeout(() => { s.moved = false; }, 30); };
+  const move = (e) => { const s = st.current; if (!s.dragging) return; const dx = e.clientX - s.px, dy = e.clientY - s.py; if (Math.abs(dx) + Math.abs(dy) > 3) s.moved = true; s.px = e.clientX; s.py = e.clientY; s.ry += dx * 0.006; s.rx -= dy * 0.006; if (winsRef.current.length) { s.orot += dx * .5; s.ov = dx * .5; } s.rx = Math.max(-1, Math.min(1, s.rx - dy * 0.006)); s.vel = dx * 0.003; };
+  const up = () => { const s = st.current; s.dragging = false; s.rel = performance.now(); setTimeout(() => { s.moved = false; }, 30); };
 
   if (!geo) return null;
   const { R, S } = geo, pad = 10, houseSize = 64;
