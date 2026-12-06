@@ -401,6 +401,7 @@ export default function GuidePanel() {
   };
   useEffect(() => { const h = () => bumpN((n) => n + 1); window.addEventListener('ss-news-added', h); return () => window.removeEventListener('ss-news-added', h); }, []);
   const tvRef = useRef(null);
+  const LIVE_ONLY = true;   // ONE voice only: the live (Realtime) teacher voice. Set to false to bring back the old record-and-play and browser voices.
   const toggleVoice = () => {
     const r = R.current;
     if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
@@ -412,9 +413,10 @@ export default function GuidePanel() {
       try { au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         .then((stm) => startRt(stm, au).catch((e) => { try { stm.getTracks().forEach((t) => t.stop()); } catch (x) { /* ignore */ } throw e; }))
-        .catch((e) => { stopRt(); r.noRt = true; r.voice = false; setVoice(false); setErr(String((e && e.message) || 'Live voice failed') + '. Tap the wave again to use the classic voice.'); });
+        .catch((e) => { stopRt(); if (!LIVE_ONLY) r.noRt = true; r.voice = false; setVoice(false); setErr(String((e && e.message) || 'Live voice failed') + (LIVE_ONLY ? '. Tap the wave to try again.' : '. Tap the wave again to use the classic voice.')); });
       return;
     }
+    if (LIVE_ONLY) { setErr('Live voice is not available on this phone. You can write.'); return; }
     if (r.svOk && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
       // server voice: unlock the sound player and open the microphone inside this tap
       r.voice = true; setVoice(true); r.sv = true;
