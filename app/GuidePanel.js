@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
 import { manage } from './sphereManager';
+import { VOICE_KEYS, phrasesOf, newsFor, nameOf, NEWS } from './sphereVoice';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // Sina (the phone's big middle button). Press once: Sina is on (the button shows the moving picture), the phone listens, Sina answers in text and aloud.
@@ -27,7 +28,7 @@ export default function GuidePanel() {
   const [voice, setVoice] = useState(false);
   const [pick, setPick] = useState(-1);
   const [size, setSize] = useState('norm');
-  const [lib, setLib] = useState(false);
+  const [lib, setLib] = useState(false), [ph, setPh] = useState(false);
   const router = useRouter();
   const end = useRef(null);
   const R = useRef({ open: false, on: null, busy: false, speaking: false, msgs: [], lang: 'en', rec: null, hearing: false, timer: 0, voice: false, sv: false, svOk: false, stream: null, mr: null, ctx: null, audio: null, svTimer: 0, svAbort: false });
@@ -178,7 +179,7 @@ export default function GuidePanel() {
       try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
       return;
     }
-    const done = manage(t);   // Sina gives the text to the manager first; an agent that claims it does the job, otherwise Sina answers as usual
+    const done = manage(t, r.lang);   // Sina gives the text to the manager first; an agent that claims it does the job, otherwise Sina answers as usual
     if (done) { setText(''); setMsgs([...r.msgs, { role: 'user', content: t }, { role: 'assistant', content: done.text }]); return; }
     const next = [...r.msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
@@ -193,6 +194,10 @@ export default function GuidePanel() {
     setBusy(false); r.busy = false;
     if (R.current.open && R.current.voice) { if (reply) { if (R.current.sv) svSpeak(reply); else speak(reply); } else resume(); }
   }
+  useEffect(() => {   // a new update in the sphere: Sina says one short sentence about it (one at a time, never several together)
+    const h = (e) => { const key = (e.detail && e.detail.key) || 'other'; const line = newsFor(key, R.current.lang); if (!line) return; setMsgs((p) => [...p, { role: 'assistant', content: line }]); if (R.current.open && R.current.voice && !R.current.rt) { try { speak(line); } catch (x) { /* ignore */ } } };
+    window.addEventListener('ss-sina-news', h); return () => window.removeEventListener('ss-sina-news', h);
+  });
   const clearChat = () => {
     const r = R.current;
     stopHear(); stopSv(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -514,6 +519,21 @@ export default function GuidePanel() {
                     <div style={{ color: '#6b675c' }}>{it.words.join(' · ')}</div>
                   </div>
                 ))}
+              </div>
+            )}
+            <button type="button" onClick={() => setPh(!ph)} style={{ width: '100%', marginTop: 8, display: 'flex', justifyContent: 'space-between', border: '1px solid #e5e2d8', background: '#fff', borderRadius: 10, padding: '7px 10px', fontSize: 13, cursor: 'pointer' }}><span>Phrases</span><span>{ph ? '▴' : '▾'}</span></button>
+            {ph && (
+              <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #e5e2d8', borderTop: 0, borderRadius: '0 0 10px 10px', padding: '2px 10px', fontSize: 12.5 }}>
+                {VOICE_KEYS.map((k) => { const p = phrasesOf(k); return (
+                  <div key={k} style={{ padding: '6px 0', borderBottom: '1px solid #f0eee6' }}>
+                    <b style={{ fontWeight: 600 }}>{nameOf(k)}</b> <span style={{ color: '#8a877b' }}>· {p.fa.length + p.en.length}</span>
+                    <div style={{ color: '#6b675c' }}>{p.fa.join(' | ')}</div><div style={{ color: '#6b675c' }}>{p.en.join(' | ')}</div>
+                  </div>
+                ); })}
+                <div style={{ padding: '6px 0' }}>
+                  <b style={{ fontWeight: 600 }}>News</b>
+                  {Object.keys(NEWS).map((k) => <div key={k} style={{ color: '#6b675c' }}>{k}: {NEWS[k].fa.join(' | ')} / {NEWS[k].en.join(' | ')}</div>)}
+                </div>
               </div>
             )}
           </div>

@@ -272,7 +272,15 @@ function Stage({ job, admin, onClassic, active }) {
     window.addEventListener('ss-mail-read', load);
     return () => { dead = true; clearInterval(t); window.removeEventListener('ss-mail-read', load); };
   }, [active, job]);
-  const alertTot = useRef({});
+  const alertTot = useRef({}), prevBadges = useRef(null);
+  useEffect(() => {   // a card's number went up: Sina says one short sentence
+    if (!Object.keys(counts).length) return;   // not loaded yet: what was already waiting is not news
+    const now = {}; for (const k of Object.keys(DEFS)) now[k] = badge(k);
+    const was = prevBadges.current; prevBadges.current = now;
+    if (!was) return;
+    const up = Object.keys(now).find((k) => now[k] > (was[k] || 0));
+    if (up) { try { window.dispatchEvent(new CustomEvent('ss-sina-news', { detail: { key: up === 'issues' ? 'email' : up === 'follow' ? 'ptrack' : up } })); } catch (e) { /* ignore */ } }
+  }, [counts]);
   useEffect(() => {   // the planner agent: when a rule fires, its card joins the orbit with a lit bell. It is never opened for the person.
     if (!active || !job) return undefined;
     return startPlanner(job, (key, n, count) => {
