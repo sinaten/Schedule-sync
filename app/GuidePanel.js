@@ -1,7 +1,7 @@
 'use client';
 import { markSwitch, takeSwitch } from './sphereSwitch';
 import { liveState } from './sphereState';
-import { startKeeper, pkWant, pkTouch, pkClear, pkClosed, pkResume } from './sphereKeeper';
+import { startKeeper, pkWant, pkTouch, pkClear, pkClosed, pkResume, pkScenario, pkIsStart, pkIsStop } from './sphereKeeper';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
@@ -178,6 +178,7 @@ export default function GuidePanel() {
     const t = String(raw || '').trim();
     const r = R.current;
     if (!t || r.busy) return;
+    if (pkIsStop(t)) pkScenario(false); else if (pkIsStart(t)) pkScenario(true);
     pkTouch(); if (pkClosed() && /ادامه|بازش|continue|resume|go on|open it|continuar|继续/i.test(t)) pkResume();
     if (r.rt && r.rt.dc && r.rt.dc.readyState === 'open') {
       setMsgs((p) => [...p, { role: 'user', content: t }]); setText(''); setPick(-1);
@@ -192,7 +193,7 @@ export default function GuidePanel() {
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, news: newsText(jobOf()), state: liveState(), messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok) { reply = j.reply || ''; if (j.issue) pkWant('issue'); if (j.sphere) { const it = runOpener(j.sphere); if (it && !reply) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      if (res.ok) { reply = j.reply || ''; if (j.issue) { pkScenario(true); pkWant('issue'); } if (j.sphere) { const it = runOpener(j.sphere); if (it && !reply) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
       else if (j.error === 'off') { setSt((s) => ({ ...(s || {}), on: false })); } else setErr(j.error || 'No answer');
     } catch (e) { setErr('No connection'); }
@@ -334,7 +335,7 @@ export default function GuidePanel() {
     if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
     if (name === 'fill_card') {
-      pkWant('issue');
+      pkScenario(true); pkWant('issue');
       // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
       if (!r.draft) r.draft = { no: await nextCard(), status: 'Open', priority: '', element: String(window.__ssLastCopy || ''), text: '' };
       if (args && typeof args.text === 'string') r.draft.text = args.text.slice(0, 3000);
@@ -381,7 +382,7 @@ export default function GuidePanel() {
     dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
+      if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) { const tt = String(m.transcript); if (pkIsStop(tt)) pkScenario(false); else if (pkIsStart(tt)) pkScenario(true); pkTouch(); } if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
       else if ((m.type === 'response.output_audio_transcript.done' || m.type === 'response.audio_transcript.done') && m.transcript) setMsgs((p) => [...p, { role: 'assistant', content: String(m.transcript) }]);
       else if (m.type === 'response.function_call_arguments.done') {
         let a = {}; try { a = JSON.parse(m.arguments || '{}'); } catch (x) { a = {}; }

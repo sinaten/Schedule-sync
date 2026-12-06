@@ -32,7 +32,7 @@ export function matchOpen(text) {
 
 // the Opener agent's only job: open the window the manager (Sina) ordered. Nothing else.
 import { pkWant } from './sphereKeeper';
-const KEEP = ['issue', 'model', 'issues', 'isearch', 'email', 'ptrack', 'weather'];   // windows PageKeeper watches
+const KEEP = ['issue', 'model', 'isearch'];   // the windows the issue scenario needs; PageKeeper ignores every other opening (email, weather...) and only works inside the scenario
 export function runOpener(key) {
   const it = LIB.find((i) => i.key === key);
   if (!it || !it.ready || typeof window === 'undefined') return null;
