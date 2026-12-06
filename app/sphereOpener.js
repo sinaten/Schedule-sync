@@ -2,9 +2,9 @@
 // ready:false = the icon is not defined yet, so the command does nothing until we define it.
 export const LIB = [
   { key: 'weather', name: 'Weather', ready: true, words: ['آب و هوا', 'آب وهوا', 'هوا', 'دما', 'weather', 'forecast', 'clima', 'tiempo', '天气'] },
-  { key: 'icard', name: 'Issue card', ready: true, words: ['ایشو کارت', 'کارت ایشو', 'مشکلات امروز', 'issue card', 'issues today', 'problems today'] },
+  { key: 'icard', name: 'Issue card', ready: false, words: ['ایشو کارت', 'کارت ایشو', 'مشکلات امروز', 'issue card', 'issues today', 'problems today'] },
   { key: 'email', name: 'Email', ready: true, words: ['ایمیل', 'ایمیل‌ها', 'email', 'emails', 'mail', 'correo'] },
-  { key: 'aplan', name: 'Action plan', ready: true, words: ['اکشن پلن', 'برنامه عمل', 'برنامه امروز', 'action plan', 'plans today', 'plan de acción'] },
+  { key: 'aplan', name: 'Action plan', ready: false, words: ['اکشن پلن', 'برنامه عمل', 'برنامه امروز', 'action plan', 'plans today', 'plan de acción'] },
   { key: 'ptrack', name: 'Parcel tracking', ready: true, words: ['پارسل', 'بسته', 'مرسوله', 'parcel', 'parcels', 'delivery', 'tracking', 'paquete'] },
   { key: 'model', name: '3D model', ready: true, words: ['مدل', 'مدل سه بعدی', 'ریویت', 'model', '3d', 'revit', 'modelo'] },
   { key: 'project', name: 'Project', ready: true, words: ['پروژه', 'پوشه', 'project', 'folder', 'proyecto'] },

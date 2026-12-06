@@ -29,6 +29,8 @@ const IC = {
   call: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 };
+// hidden from the sphere on purpose (nothing is deleted; remove a name here to bring its icon back): the Inspection bulb already shows the issue and its action plan together
+const HIDDEN = ['icard', 'aplan'];
 const tilesFor = (admin) => [
   { k: 'issue', n: 'Inspection', i: 'insp', c: '#ffd57a' },
   { k: 'model', n: '3D model', i: 'box' },
@@ -45,7 +47,7 @@ const tilesFor = (admin) => [
   { k: 'loc', n: 'Location', i: 'loc', c: '#7fe3ff' },
   { k: 'call', n: 'Call Sheet', i: 'call', c: '#d9a6ff' },
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
-];
+].filter((t) => !HIDDEN.includes(t.k));
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'Inspection', s: 'New issue card' },
   weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Issues list', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
@@ -313,7 +315,7 @@ function Stage({ job, admin, onClassic, active }) {
       if (v && Array.isArray(v.wins)) {
         const ks = v.wins.filter((k) => DEFS[k]); let chatOpen = false;
         try { const c = JSON.parse(localStorage.getItem(chatKey()) || 'null'); chatOpen = !!(c && c.open); } catch (e) { /* ignore */ }
-        const keep = ks.filter((k) => k !== 'sina' || chatOpen);
+        const keep = ks.filter((k) => (k !== 'sina' || chatOpen) && !HIDDEN.includes(k));
         keep.forEach((k) => { bornRef.current[k] = performance.now() - 5000; });
         if (keep.length) { setWins(keep); if (keep.includes('sina')) setSinaLive(true); if (v.open && keep.includes(v.open)) pendOpen.current = v.open; }
       }
