@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LIB, matchOpen } from './sphereOpener';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // Sina (the phone's big middle button). Press once: Sina is on (the button shows the moving picture), the phone listens, Sina answers in text and aloud.
@@ -25,6 +26,7 @@ export default function GuidePanel() {
   const [voice, setVoice] = useState(false);
   const [pick, setPick] = useState(-1);
   const [size, setSize] = useState('norm');
+  const [lib, setLib] = useState(false);
   const router = useRouter();
   const end = useRef(null);
   const R = useRef({ open: false, on: null, busy: false, speaking: false, msgs: [], lang: 'en', rec: null, hearing: false, timer: 0, voice: false, sv: false, svOk: false, stream: null, mr: null, ctx: null, audio: null, svTimer: 0, svAbort: false });
@@ -175,6 +177,13 @@ export default function GuidePanel() {
       try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
       return;
     }
+    if (document.body.classList.contains('ms-sphere')) {   // the opener agent: an open command only opens the window, no AI call, no talking
+      const mo = matchOpen(t);
+      if (mo) {
+        if (mo.ready) { try { window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: mo.key, direct: true } })); } catch (e) { /* ignore */ } }
+        setText(''); setMsgs([...r.msgs, { role: 'user', content: t }, { role: 'assistant', content: mo.ready ? '✓ ' + mo.name : mo.name + ' · not set up yet' }]); return;
+      }
+    }
     const next = [...r.msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
@@ -202,10 +211,10 @@ export default function GuidePanel() {
     r.speaking = false; r.voice = false; setVoice(false); setOpen(false);
   };
   const INTRO = {
-    fa: 'سلام! من سینا هستم، دستیار هوش مصنوعی تو. هر کاری بخواهی قدم به قدم کنارت هستم. فقط بگو چه کاری داری، من توضیح می‌دهم و راهنمایی می‌کنم. هر وقت آماده بودی، بگو «برو و بساز» تا من کار را انجام بدهم. تا آن موقع فقط با هم حرف می‌زنیم.',
-    en: "Hi, I'm Sina, your AI assistant. We'll just talk. Whenever you're ready, say \"go and build it\". Until you say that, I won't do anything.",
-    es: 'Hola, soy Sina, tu asistente de IA. Vamos a conversar. Cuando lo veas necesario, dime «ve y hazlo». Hasta que lo digas, no hago nada.',
-    zh: '你好，我是Sina，你的AI助手。我们先聊聊。需要时对我说“去做吧”。你没说之前，我不会动手。',
+    fa: 'سلام',
+    en: 'Hi',
+    es: 'Hola',
+    zh: '你好',
   };
 
   // Live voice (OpenAI Realtime over WebRTC): the model listens and talks directly; real work is handed to Claude through /api/guide.
@@ -495,6 +504,21 @@ export default function GuidePanel() {
               <button type="button" aria-label="Send" onClick={() => send(text)} disabled={busy} style={{ width: 34, height: 34, border: 0, borderRadius: '50%', background: 'linear-gradient(135deg,#7F5AF0,#3B82F6)', color: '#fff', fontSize: 18, cursor: 'pointer', flex: 'none' }}>{'\u2191'}</button>
             ) : (
               <button type="button" aria-label={voice ? 'Stop voice' : 'Start voice'} onClick={toggleVoice} className={voice ? 'sina-wave on' : 'sina-wave'} style={{ width: 34, height: 34, border: 0, borderRadius: '50%', background: 'linear-gradient(135deg,#7F5AF0,#3B82F6)', cursor: 'pointer', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, padding: 0 }}><b /><b /><b /><b /></button>
+            )}
+          </div>
+        )}
+        {size !== 'min' && (
+          <div style={{ margin: '0 10px 10px' }}>
+            <button type="button" onClick={() => setLib(!lib)} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', border: '1px solid #e5e2d8', background: '#fff', borderRadius: 10, padding: '7px 10px', fontSize: 13, cursor: 'pointer' }}><span>Library</span><span>{lib ? '▴' : '▾'}</span></button>
+            {lib && (
+              <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #e5e2d8', borderTop: 0, borderRadius: '0 0 10px 10px', padding: '2px 10px', fontSize: 12.5 }}>
+                {LIB.map((it) => (
+                  <div key={it.key} style={{ padding: '6px 0', borderBottom: '1px solid #f0eee6' }}>
+                    <b style={{ fontWeight: 600 }}>{it.name}</b>{!it.ready && <span style={{ color: '#8a877b' }}> · soon</span>}
+                    <div style={{ color: '#6b675c' }}>{it.words.join(' · ')}</div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}

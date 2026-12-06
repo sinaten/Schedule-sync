@@ -1,0 +1,28 @@
+// Opener agent: a separate small helper that only opens sphere windows on a spoken or typed command. It never talks and never calls the AI.
+// ready:false = the icon is not defined yet, so the command does nothing until we define it.
+export const LIB = [
+  { key: 'weather', name: 'Weather', ready: true, words: ['آب و هوا', 'آب وهوا', 'هوا', 'دما', 'weather', 'forecast', 'clima', 'tiempo', '天气'] },
+  { key: 'icard', name: 'Issue card', ready: true, words: ['ایشو کارت', 'کارت ایشو', 'مشکلات امروز', 'issue card', 'issues today', 'problems today'] },
+  { key: 'aplan', name: 'Action plan', ready: true, words: ['اکشن پلن', 'برنامه عمل', 'برنامه امروز', 'action plan', 'plans today', 'plan de acción'] },
+  { key: 'ptrack', name: 'Parcel tracking', ready: true, words: ['پارسل', 'بسته', 'مرسوله', 'parcel', 'parcels', 'delivery', 'tracking', 'paquete'] },
+  { key: 'model', name: '3D model', ready: true, words: ['مدل', 'مدل سه بعدی', 'ریویت', 'model', '3d', 'revit', 'modelo'] },
+  { key: 'project', name: 'Project', ready: true, words: ['پروژه', 'پوشه', 'project', 'folder', 'proyecto'] },
+  { key: 'home', name: 'Jobs', ready: true, words: ['جابز', 'همه پروژه', 'لیست پروژه', 'jobs', 'all jobs'] },
+  { key: 'issues', name: 'Inspection', ready: true, words: ['بازرسی', 'اینسپکشن', 'inspection', 'inspect'] },
+  { key: 'follow', name: 'Follow-up', ready: true, words: ['فالو آپ', 'فالوآپ', 'پیگیری', 'follow up', 'follow-up', 'followup'] },
+  { key: 'scan', name: 'Scan QR', ready: true, words: ['اسکن', 'کیوآر', 'دوربین', 'scan', 'qr', 'camera'] },
+  { key: 'admin', name: 'Admin', ready: true, words: ['ادمین', 'تنظیمات', 'admin', 'settings'] },
+  { key: 'loc', name: 'Location', ready: false, words: ['لوکیشن', 'موقعیت', 'location'] },
+  { key: 'call', name: 'Call Sheet', ready: false, words: ['کال شیت', 'تماس', 'شماره', 'call sheet', 'contacts', 'phone'] },
+];
+const VERBS = ['باز', 'بیار', 'نشون', 'نشان', 'برو', 'open', 'show', 'go to', 'abre', 'muestra', '打开'];
+const norm = (s) => String(s || '').toLowerCase().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[‌‏]/g, ' ').replace(/[.,!?؟،]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// returns { key, ready } when the text is an open command for a known icon, otherwise null
+export function matchOpen(text) {
+  const t = norm(text);
+  if (!t || t.length > 60 || !VERBS.some((v) => t.includes(v))) return null;
+  let best = null, bl = 0;
+  for (const it of LIB) for (const w of it.words) { const n = norm(w); if (n.length > bl && t.includes(n)) { best = it; bl = n.length; } }
+  return best ? { key: best.key, ready: best.ready, name: best.name } : null;
+}
