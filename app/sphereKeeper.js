@@ -6,6 +6,8 @@
 const slugOf = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return m ? m[1] : ''; } catch (e) { return ''; } };
 const KEY = () => 'ss-pk:' + slugOf();
 const LIFE = 24 * 3600 * 1000, ACTIVE = 10 * 60 * 1000;
+// ON/OFF SWITCH. false = PageKeeper is on hold: nothing runs, nothing is stored, Sina never hears from it. Set true to bring it back (all the code stays).
+export const PK_ENABLED = false;
 const log = (...a) => { try { console.log('[PageKeeper]', ...a); } catch (e) { /* ignore */ } };
 let hold = 0;
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY()) || 'null'); if (s && Date.now() - s.at < LIFE) return s; } catch (e) { /* ignore */ } return null; };
@@ -14,16 +16,17 @@ const START = /(ثبت|ایجاد|بنویس).{0,25}(ایشو|مشکل)|(ایش�
 const STOP = /(از اول|بس ?(است|کن|ه)|بیخیال|کنسل|لغو)|\b(cancel|stop|start over|never ?mind|forget it)\b/i;
 export const pkIsStart = (t) => START.test(String(t || ''));
 export const pkIsStop = (t) => STOP.test(String(t || ''));
-export function pkScenario(on) { const s = load() || {}; s.scn = !!on; s.at = Date.now(); s.touch = Date.now(); if (!on) { s.want = ''; s.closed = false; s.closes = 0; s.tries = 0; s.seen = false; } save(s); log('scenario', on ? 'on' : 'off'); }
-export function pkOn() { const s = load(); return !!(s && s.scn); }
-export function pkWant(key) { const s = load() || {}; if (!s.scn) return; if (s.want !== key) { s.closes = 0; s.tries = 0; s.closed = false; s.seen = false; } s.want = key; s.at = Date.now(); s.touch = Date.now(); save(s); log('want', key); }
-export function pkTouch() { const s = load(); if (s) { s.touch = Date.now(); save(s); } }
-export function pkClear() { try { localStorage.removeItem(KEY()); } catch (e) { /* ignore */ } log('cleared'); }
-export function pkClosed() { const s = load(); return !!(s && s.closed); }
-export function pkResume() { const s = load(); if (!s || !s.closed) return false; s.closed = false; s.closes = 0; s.tries = 0; s.touch = Date.now(); save(s); hold = Date.now() + 2500; window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: s.want, direct: true, replace: true } })); log('resume asked, opening', s.want); return true; }
-export function pkMemory() { const s = load(); if (!s || !s.want) return ''; return 'window=' + s.want + (s.element ? '; element=' + s.element : '') + (s.priority ? '; priority=' + s.priority : '') + (s.text ? '; text so far="' + String(s.text).slice(0, 160) + '"' : ''); }
-export function pkStatus() { const s = load(); if (!s || !s.want) return 'idle'; return s.closed ? 'PAGE CLOSED (' + s.want + '): do NOT explain and do NOT fill; say one kind sentence that the page is closed and wait' : 'watching ' + s.want; }
+export function pkScenario(on) { if (!PK_ENABLED) return; const s = load() || {}; s.scn = !!on; s.at = Date.now(); s.touch = Date.now(); if (!on) { s.want = ''; s.closed = false; s.closes = 0; s.tries = 0; s.seen = false; } save(s); log('scenario', on ? 'on' : 'off'); }
+export function pkOn() { if (!PK_ENABLED) return false; const s = load(); return !!(s && s.scn); }
+export function pkWant(key) { if (!PK_ENABLED) return; const s = load() || {}; if (!s.scn) return; if (s.want !== key) { s.closes = 0; s.tries = 0; s.closed = false; s.seen = false; } s.want = key; s.at = Date.now(); s.touch = Date.now(); save(s); log('want', key); }
+export function pkTouch() { if (!PK_ENABLED) return; const s = load(); if (s) { s.touch = Date.now(); save(s); } }
+export function pkClear() { if (!PK_ENABLED) return; try { localStorage.removeItem(KEY()); } catch (e) { /* ignore */ } log('cleared'); }
+export function pkClosed() { if (!PK_ENABLED) return false; const s = load(); return !!(s && s.closed); }
+export function pkResume() { if (!PK_ENABLED) return false; const s = load(); if (!s || !s.closed) return false; s.closed = false; s.closes = 0; s.tries = 0; s.touch = Date.now(); save(s); hold = Date.now() + 2500; window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: s.want, direct: true, replace: true } })); log('resume asked, opening', s.want); return true; }
+export function pkMemory() { if (!PK_ENABLED) return ''; const s = load(); if (!s || !s.want) return ''; return 'window=' + s.want + (s.element ? '; element=' + s.element : '') + (s.priority ? '; priority=' + s.priority : '') + (s.text ? '; text so far="' + String(s.text).slice(0, 160) + '"' : ''); }
+export function pkStatus() { if (!PK_ENABLED) return 'off'; const s = load(); if (!s || !s.want) return 'idle'; return s.closed ? 'PAGE CLOSED (' + s.want + '): do NOT explain and do NOT fill; say one kind sentence that the page is closed and wait' : 'watching ' + s.want; }
 export function startKeeper(emit, getDraft) {
+  if (!PK_ENABLED) return () => {};
   const t = setInterval(() => {
     try {
       const s = load(); if (!s || !s.scn || !s.want || !document.body.classList.contains('ms-sphere')) return;     // only inside the issue scenario
