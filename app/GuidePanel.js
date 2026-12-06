@@ -28,6 +28,7 @@ export default function GuidePanel() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [lat, setLat] = useState('');
+  const LIVE_ONLY = true;   // ONE voice only: the live (Realtime) teacher voice. Set to false to bring back the old record-and-play and browser voices.
   const [lang, setLang] = useState('en');
   const [hear, setHear] = useState(false);
   const [voice, setVoice] = useState(false);
@@ -118,6 +119,7 @@ export default function GuidePanel() {
     } catch (e) { setErr('Could not start recording'); r.voice = false; setVoice(false); }
   };
   const svSpeak = async (t) => {
+    if (LIVE_ONLY) return; // ONE voice only
     const r = R.current;
     const my = (r.spk = (r.spk || 0) + 1);
     const parts = []; { const raw = String(t).match(/[^.!?؟۔。！？\n]+[.!?؟۔。！？]*/g) || [String(t)]; let cur = ''; raw.forEach((x) => { cur += x; if (cur.trim().length >= 45) { parts.push(cur.trim()); cur = ''; } }); if (cur.trim()) parts.push(cur.trim()); }
@@ -161,6 +163,7 @@ export default function GuidePanel() {
   const resume = () => { if (R.current.rt) return; if (R.current.sv) svListen(); else startHear(); };
   const speak = (t) => {
     const r = R.current;
+    if (LIVE_ONLY) return; // ONE voice only: the live teacher voice. The phone's own robot voice must never speak.
     try {
       const ss = window.speechSynthesis;
       if (!ss || !t) { resume(); return; }
@@ -409,7 +412,6 @@ export default function GuidePanel() {
   };
   useEffect(() => { const h = () => bumpN((n) => n + 1); window.addEventListener('ss-news-added', h); return () => window.removeEventListener('ss-news-added', h); }, []);
   const tvRef = useRef(null);
-  const LIVE_ONLY = true;   // ONE voice only: the live (Realtime) teacher voice. Set to false to bring back the old record-and-play and browser voices.
   const toggleVoice = () => {
     const r = R.current;
     if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
