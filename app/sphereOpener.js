@@ -26,3 +26,11 @@ export function matchOpen(text) {
   for (const it of LIB) for (const w of it.words) { const n = norm(w); if (n.length > bl && t.includes(n)) { best = it; bl = n.length; } }
   return best ? { key: best.key, ready: best.ready, name: best.name } : null;
 }
+
+// the Opener agent's only job: open the window the manager (Sina) ordered. Nothing else.
+export function runOpener(key) {
+  const it = LIB.find((i) => i.key === key);
+  if (!it || !it.ready || typeof window === 'undefined') return null;
+  try { window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key, direct: true } })); } catch (e) { /* ignore */ }
+  return it;
+}

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LIB, matchOpen } from './sphereOpener';
+import { LIB, runOpener } from './sphereOpener';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // Sina (the phone's big middle button). Press once: Sina is on (the button shows the moving picture), the phone listens, Sina answers in text and aloud.
@@ -177,20 +177,13 @@ export default function GuidePanel() {
       try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
       return;
     }
-    if (document.body.classList.contains('ms-sphere')) {   // the opener agent: an open command only opens the window, no AI call, no talking
-      const mo = matchOpen(t);
-      if (mo) {
-        if (mo.ready) { try { window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: mo.key, direct: true } })); } catch (e) { /* ignore */ } }
-        setText(''); setMsgs([...r.msgs, { role: 'user', content: t }, { role: 'assistant', content: mo.ready ? '✓ ' + mo.name : mo.name + ' · not set up yet' }]); return;
-      }
-    }
     const next = [...r.msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok) { reply = j.reply || ''; if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      if (res.ok) { reply = j.reply || ''; if (j.sphere) { const it = runOpener(j.sphere); if (it) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
       else if (j.error === 'off') { setSt((s) => ({ ...(s || {}), on: false })); } else setErr(j.error || 'No answer');
     } catch (e) { setErr('No connection'); }
