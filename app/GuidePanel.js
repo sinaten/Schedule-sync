@@ -1,4 +1,5 @@
 'use client';
+import { markSwitch, takeSwitch } from './sphereSwitch';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
@@ -408,6 +409,8 @@ export default function GuidePanel() {
   useEffect(() => {
     setLang(pickLang());
     try {
+      const sw = takeSwitch(pickLang());   // the project was just switched: carry the AI tab and the conversation over
+      if (sw) { try { localStorage.setItem(chatKey(), JSON.stringify({ open: sw.open, msgs: sw.msgs })); } catch (e) { /* ignore */ } }
       const v = JSON.parse(localStorage.getItem(chatKey()) || 'null');
       if (v && Array.isArray(v.msgs)) { R.current.logged = v.msgs.slice(-20).length; const d0 = [...v.msgs].reverse().find((m) => m.draft); if (d0) R.current.dlog = JSON.stringify(d0.draft); setMsgs(v.msgs.slice(-20)); }
       if (v && v.open) { R.current.open = true; setOpen(true); fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; } }).catch(() => {}); }
@@ -486,7 +489,7 @@ export default function GuidePanel() {
               {m.role === 'user' ? <div style={{ fontSize: 11, fontWeight: 500, color: '#6b675c', textAlign: 'right', marginBottom: 2 }}>{(st && st.name) || 'You'}</div> : <div style={{ fontSize: 11, fontWeight: 500, marginBottom: 2, background: 'linear-gradient(90deg,#7F5AF0,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', width: 'fit-content' }}>Sina AI</div>}
               <div style={{ maxWidth: '85%', background: m.role === 'user' ? '#f4f3ee' : '#fff', border: m.role === 'user' ? '0' : '1.5px solid #7F5AF0', borderRadius: 12, padding: '8px 11px', fontSize: 14, whiteSpace: 'pre-wrap' }}>
                 {m.content}
-                {m.open && <a href={'/j/' + encodeURIComponent(m.open)} onClick={(e) => { e.preventDefault(); router.push('/j/' + encodeURIComponent(m.open)); }} style={{ display: 'block', marginTop: 8, textAlign: 'center', background: '#D97757', color: '#fff', borderRadius: 8, padding: '7px 10px', textDecoration: 'none', fontSize: 13.5 }}>Open {m.open}</a>}
+                {m.open && <a href={'/j/' + encodeURIComponent(m.open)} onClick={(e) => { e.preventDefault(); markSwitch(encodeURIComponent(m.open)); window.location.assign('/j/' + encodeURIComponent(m.open)); }} style={{ display: 'block', marginTop: 8, textAlign: 'center', background: '#D97757', color: '#fff', borderRadius: 8, padding: '7px 10px', textDecoration: 'none', fontSize: 13.5 }}>Open {m.open}</a>}
                 {m.choices && m.choices.length > 0 && i === msgs.length - 1 && !busy && (
                   <div style={{ marginTop: 8 }}>
                     {m.choices.map((c, k) => (

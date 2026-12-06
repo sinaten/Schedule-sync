@@ -1,4 +1,5 @@
 'use client';
+import { markSwitch } from './sphereSwitch';
 import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
@@ -68,6 +69,7 @@ function fitFrame(fr, key) {
         const m = (t.getAttribute('href') || '').match(/^\/j\/([^/?#]+)/); if (!m) return;
         ev.preventDefault(); ev.stopPropagation();
         try { sessionStorage.setItem('sp-switch', '1'); localStorage.setItem('ms-tab:' + decodeURIComponent(m[1]), 'ai'); } catch (e2) { /* ignore */ }
+        markSwitch(m[1]);
         window.top.location.assign('/j/' + m[1]);
       }, true);
     }
