@@ -27,6 +27,7 @@ export default function GuidePanel() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [lat, setLat] = useState('');
   const [lang, setLang] = useState('en');
   const [hear, setHear] = useState(false);
   const [voice, setVoice] = useState(false);
@@ -244,6 +245,7 @@ export default function GuidePanel() {
   // Live voice (OpenAI Realtime over WebRTC): the model listens and talks directly; real work is handed to Claude through /api/guide.
   const stopRt = () => {
     const r = R.current; const x = r.rt; r.rt = null; if (!x) return;
+    try { if (x.st) clearInterval(x.st); } catch (e) { /* ignore */ }
     try { x.dc && x.dc.close(); } catch (e) { /* ignore */ }
     try { x.pc && x.pc.close(); } catch (e) { /* ignore */ }
     try { x.stm && x.stm.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
@@ -321,7 +323,7 @@ export default function GuidePanel() {
     const el = (d && d.element) || String(window.__ssLastCopy || '');
     const n = d ? stepNo(d) : (el ? 3 : 0);
     const src = srv && srv.length ? srv.filter((l) => l.role !== 'draft').map((l) => ({ role: l.role, content: l.content })) : r.msgs.filter((m) => !m.draft && m.content);
-    const talk = src.slice(-30).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 220)).join('\n');
+    const talk = src.slice(-12).map((m) => (m.role === 'user' ? 'Person: ' : 'You: ') + String(m.content).slice(0, 160)).join('\n');
     let t = 'RESUME. This voice session started again in the middle of a conversation. Do NOT introduce yourself and do NOT repeat earlier steps.\n';
     if (n === 0) t += 'No issue is in progress. Continue the talk below.';
     else if (n === 9) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
@@ -382,17 +384,23 @@ export default function GuidePanel() {
     dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      { const T = r.tm || (r.tm = {}), now = Date.now();
+        if (m.type === 'input_audio_buffer.speech_stopped') { T.stop = now; T.tools = 0; T.n = 0; T.first = 0; }
+        else if (m.type === 'response.output_audio.delta' || m.type === 'response.audio.delta') { if (T.stop && !T.first) { T.first = now; setLat('\u23f1 ' + ((now - T.stop) / 1000).toFixed(1) + ' s from your last word to her voice' + (T.n ? ' \u00b7 ' + T.n + ' tool' + (T.n > 1 ? 's' : '') + ' (' + (T.tools / 1000).toFixed(1) + ' s)' : '')); } } }
       if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) { const tt = String(m.transcript); if (pkIsStop(tt)) pkScenario(false); else if (pkIsStart(tt)) pkScenario(true); pkTouch(); } if (m.type === 'conversation.item.input_audio_transcription.completed' && m.transcript && String(m.transcript).trim()) setMsgs((p) => [...p, { role: 'user', content: String(m.transcript).trim() }]);
       else if ((m.type === 'response.output_audio_transcript.done' || m.type === 'response.audio_transcript.done') && m.transcript) setMsgs((p) => [...p, { role: 'assistant', content: String(m.transcript) }]);
       else if (m.type === 'response.function_call_arguments.done') {
         let a = {}; try { a = JSON.parse(m.arguments || '{}'); } catch (x) { a = {}; }
+        const t0 = Date.now();
         const out = await rtTool(m.name, a);
+        { const T = r.tm || (r.tm = {}); T.tools = (T.tools || 0) + (Date.now() - t0); T.n = (T.n || 0) + 1; }
         try {
           dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: m.call_id, output: JSON.stringify(out) } }));
           dc.send(JSON.stringify({ type: 'response.create' }));
         } catch (x) { /* ignore */ }
       }
     };
+    { let last = ''; const push = () => { try { if (dc.readyState !== 'open') return; const now = liveState(); if (now === last) return; last = now; dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: 'LIVE STATE: ' + now }] } })); } catch (x) { /* ignore */ } }; r.rt.st = setInterval(push, 1200); }
     dc.onclose = () => { const cur = R.current; if (cur.rt && cur.rt.dc === dc && cur.voice) { cur.rt = null; cur.voice = false; setVoice(false); } };
     const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
     const res = await fetch('https://api.openai.com/v1/realtime/calls', { method: 'POST', body: offer.sdp, headers: { Authorization: 'Bearer ' + sj.secret, 'Content-Type': 'application/sdp' } });
@@ -531,6 +539,7 @@ export default function GuidePanel() {
           ))}
           {busy && <div style={{ fontSize: 13, color: '#8a877b' }}>Thinking{'…'}</div>}
           {err && <div style={{ fontSize: 13, color: '#b3261e' }}>{err}</div>}
+          {st && st.admin && voice && lat && <div style={{ fontSize: 12, color: '#8a867a' }}>{lat}</div>}
           <div ref={end} />
         </div>
         {(!st || st.on) && (

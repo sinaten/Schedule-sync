@@ -36,13 +36,13 @@ export async function POST(req) {
     model: process.env.REALTIME_MODEL || 'gpt-realtime',
     instructions,
     audio: {
-      input: { transcription: { model: 'gpt-4o-mini-transcribe', language: lang }, noise_reduction: { type: 'near_field' } },
+      input: { transcription: { model: 'gpt-4o-mini-transcribe', language: lang }, noise_reduction: { type: 'near_field' }, turn_detection: { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 450, create_response: true, interrupt_response: true } },
       output: { voice: process.env.REALTIME_VOICE || 'cedar' },
     },
     tools: [
       { type: 'function', name: 'ask_site', description: 'Look up facts about the site, projects, locations and issue cards, or find/open a project. Allowed anytime.', parameters: { type: 'object', properties: { question: { type: 'string', description: 'What the person wants to know or open, in their own words' }, old_issues: { type: 'boolean', description: 'true ONLY when the question is about an old/earlier issue, an issue or card by number, or searching the issues (slow, 8-10 seconds)' } }, required: ['question'] } },
       { type: 'function', name: 'fill_card', description: 'Write or correct fields of the New issue card on screen. Only the fields you give change.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The issue, as a professional English write-up' }, priority: { type: 'string', enum: ['critical', 'noncritical'] }, element: { type: 'string', description: 'Element number, digits only' } } } },
-      { type: 'function', name: 'get_state', description: 'Read what is really on the screen now (tab, project, open window, selected element). Call it before moving to the next step of the issue scenario.', parameters: { type: 'object', properties: {} } },
+      { type: 'function', name: 'get_state', description: 'Read what is really on the screen now (tab, project, open window, selected element). The latest LIVE STATE already arrives by itself as a system message; call this only if you are unsure.', parameters: { type: 'object', properties: {} } },
       { type: 'function', name: 'get_news', description: 'Get the notifications of the last 24 hours (emails, parcels and so on) with details. Call it when the person asks what is new or about one notification.', parameters: { type: 'object', properties: {} } },
       { type: 'function', name: 'open_icon', description: 'Open a window of the sphere on the screen (weather, email, parcels, model and so on). Use it whenever the person asks to open or show one.', parameters: { type: 'object', properties: { key: { type: 'string', enum: LIB.filter((i) => i.ready).map((i) => i.key) } }, required: ['key'] } },
       { type: 'function', name: 'save_issue', description: 'Save the New issue card. ONLY after the person clearly confirmed.', parameters: { type: 'object', properties: {} } },
