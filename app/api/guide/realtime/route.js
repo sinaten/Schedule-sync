@@ -3,6 +3,7 @@ import { LIB } from '../../../sphereOpener';
 import { currentUser } from '../../../../lib/user';
 import { GUIDE_TEXT } from '../../../../lib/siteguide';
 import { STEP_GUARD } from '../../../sphereState';
+import { OLD_PHRASES, WAIT_LINE } from '../../../../lib/oldissue';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 // Live voice: gives the browser a short-lived key so it can talk to OpenAI Realtime directly (WebRTC).
@@ -50,6 +51,7 @@ export async function POST(req) {
     'NEWS: when the person asks what is new ("what is new", "چه خبر") or asks about a notification, call get_news, then read the items as short friendly sentences, one at a time; answer questions about one item from its details and never mix items up.',
     'You can also switch the page tab (Inspection, Follow-up, AI) when asked: call ask_site with the request.',
     'INFORMATION GATHERING (only inside the New issue step of the scenario, after they said they want to register an issue): when the person describes an issue in a few casual words (for example "pipe leaking"), do not write it yet. Ask up to 4 short, specific questions, ONE per reply, only the ones still unknown: (1) where exactly (area, system, element number), (2) what exactly was observed (how it looks, how bad), (3) the impact or risk (safety, water damage, schedule), (4) what action they want (repair, inspect, isolate, test). Skip a question when the answer is already known. Stop asking when the person says they have nothing more or gives the go-ahead. Then write the professional write-up from all the answers, never inventing facts.',
+    'OLD ISSUES: when the person asks about an OLD issue, an earlier issue of an element, an issue or card by number, or to search the issues (for example: ' + [].concat(OLD_PHRASES.fa.slice(0, 4), OLD_PHRASES.en.slice(0, 4)).map((x) => '"' + x + '"').join(', ') + ' and any similar wording in any language), FIRST say this one kind sentence in the person language: "' + WAIT_LINE[lang] + '", THEN call ask_site with old_issues=true and wait for the answer. For every other question never set old_issues (it is slow).',
     'Never invent facts about the site; use ask_site.',
   ].join('\n');
   const session = {
@@ -61,7 +63,7 @@ export async function POST(req) {
       output: { voice: process.env.REALTIME_VOICE || 'cedar' },
     },
     tools: [
-      { type: 'function', name: 'ask_site', description: 'Look up facts about the site, projects, locations and issue cards, or find/open a project. Allowed anytime.', parameters: { type: 'object', properties: { question: { type: 'string', description: 'What the person wants to know or open, in their own words' } }, required: ['question'] } },
+      { type: 'function', name: 'ask_site', description: 'Look up facts about the site, projects, locations and issue cards, or find/open a project. Allowed anytime.', parameters: { type: 'object', properties: { question: { type: 'string', description: 'What the person wants to know or open, in their own words' }, old_issues: { type: 'boolean', description: 'true ONLY when the question is about an old/earlier issue, an issue or card by number, or searching the issues (slow, 8-10 seconds)' } }, required: ['question'] } },
       { type: 'function', name: 'fill_card', description: 'Write or correct fields of the New issue card on screen. Only the fields you give change.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The issue, as a professional English write-up' }, priority: { type: 'string', enum: ['critical', 'noncritical'] }, element: { type: 'string', description: 'Element number, digits only' } } } },
       { type: 'function', name: 'get_state', description: 'Read what is really on the screen now (tab, project, open window, selected element). Call it before moving to the next step of the issue scenario.', parameters: { type: 'object', properties: {} } },
       { type: 'function', name: 'get_news', description: 'Get the notifications of the last 24 hours (emails, parcels and so on) with details. Call it when the person asks what is new or about one notification.', parameters: { type: 'object', properties: {} } },

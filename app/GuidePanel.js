@@ -359,7 +359,7 @@ export default function GuidePanel() {
     }
     const q = name === 'do_it' ? 'go and build it: ' + String((args && args.summary) || '') : String((args && args.question) || '');
     try {
-      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: [{ role: 'user', content: q.slice(0, 500) }] }) });
+      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, old: !!(args && args.old_issues), messages: [{ role: 'user', content: q.slice(0, 500) }] }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) return { result: j.error || 'Could not do that' };
       if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } }

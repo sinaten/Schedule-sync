@@ -5,6 +5,7 @@ import { LIB } from '../sphereOpener';
 import { phrasesOf, NEWS } from '../sphereVoice';
 import { LINE } from '../sphereSwitch';
 import { STEP_GUARD } from '../sphereState';
+import { OLD_PHRASES, WAIT_LINE } from '../../lib/oldissue';
 
 // Admin > AI > Workflow > Scenarios: everything Sina says and follows, collected in one place to READ. Nothing here changes how Sina works; the real files stay where they are.
 function Sub({ title, tag, children }) {
@@ -50,6 +51,12 @@ export default function RulesView() {
       <Sub title="Spoken voice of the text chat" tag="reads typed answers aloud">
         <Note>File: app/api/guide/speak/route.js</Note>
         <List items={['model: ' + V.tts.model, 'voice: ' + V.tts.voice, 'delivery instruction: ' + V.tts.instructions]} />
+      </Sub>
+      <Sub title="Old issues and search" tag="slow question: about 10 seconds">
+        <Note>File: lib/oldissue.js. Only a question like these makes Sina read the last 400 issues from the database. Before searching she says the waiting sentence.</Note>
+        {Object.entries(OLD_PHRASES).map(([l, a]) => <div key={l} style={{ marginBottom: 6 }}><b>{l}</b><div>{a.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
+        <div style={{ marginTop: 8, fontWeight: 600 }}>Waiting sentence</div>
+        <List items={Object.entries(WAIT_LINE).map(([l, w]) => l + ': ' + w)} />
       </Sub>
       <Sub title="Step guard" tag="rule">
         <Note>File: app/sphereState.js. Sina goes to the next step only when the screen proves the step is done.</Note>

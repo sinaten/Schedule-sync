@@ -3,6 +3,7 @@ import { currentUser, canJob, isAdmin } from '../../../lib/user';
 import { guideReply } from '../../../lib/guideagent';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
+import { wantsOld } from '../../../lib/oldissue';
 export const dynamic = 'force-dynamic';
 
 // The guide is switched off until an admin turns it on (so no tokens are used by accident). Each person: at most 30 questions an hour.
@@ -37,8 +38,11 @@ export async function POST(req) {
   const siteOf = new Map(meta.map((m) => [m.job, (m.value && m.value.siteId) || '']));
   const siteBy = new Map(sites.map((x) => [x.id, x.value || {}]));
   const projects = names.map((n) => { const sv = siteBy.get(siteOf.get(n) || '') || {}; return { name: n, site: sv.name || '', city: [sv.city, sv.country].filter(Boolean).join(', ') }; });
-  let cards = [];
-  try {
+  // the last 400 issues are read only when the question is about old issues / cards / searching (about 8-10 s); otherwise skipped
+  const lastQ = [...(Array.isArray(b.messages) ? b.messages : [])].reverse().find((m) => m && m.role === 'user');
+  const wantOld = b.old === true || wantsOld(lastQ && lastQ.content);
+  let cards = wantOld ? [] : null;
+  if (wantOld) try {
     const isql = await issuesDb();
     const lab = await issueLabeler(isql);
     const ir = await isql`select job, no, description from issues order by updated_at desc limit 400`;
