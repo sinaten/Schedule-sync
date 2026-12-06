@@ -257,6 +257,7 @@ function Stage({ job, admin, onClassic, active }) {
     setWins((w) => (w.includes(key) ? w : [...w, key])); setBody(false); setOpen(key); speak(900); setStatus(DEFS[key].t);
   };
   const openWinRef = useRef(null); openWinRef.current = openWin;
+  if (typeof window !== 'undefined') window.__ssSph = { open, body: !!body };   // read by Sina's step guard
   // step one: a tile, the house orb or a suggestion only sends a glass card into the orbit; step two (tap the card) opens it
   const summon = (key) => {
     const f = fly.current; if (f.busy || open || !activeRef.current) return;
