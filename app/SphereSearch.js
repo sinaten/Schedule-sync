@@ -22,7 +22,7 @@ export default function SphereSearch({ job, id, x, y }) {
   const pencil = () => {
     try {
       window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: '', element: String(id) } }));   // also switches to the AI tab
-      setTimeout(() => window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'issue', direct: true } })), 450);
+      setTimeout(() => window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'issue', direct: true, replace: true } })), 450);
     } catch (e) { /* ignore */ }
   };
   const lens = () => { if (hit.length) { setOn(true); setNone(false); } else { setNone(true); setTimeout(() => setNone(false), 2200); } };

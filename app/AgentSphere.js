@@ -256,6 +256,7 @@ function Stage({ job, admin, onClassic, active }) {
     if (f.fresh) bornRef.current[key] = performance.now() - 5000;
     setWins((w) => (w.includes(key) ? w : [...w, key])); setBody(false); setOpen(key); speak(900); setStatus(DEFS[key].t);
   };
+  const openWinRef = useRef(null); openWinRef.current = openWin;
   // step one: a tile, the house orb or a suggestion only sends a glass card into the orbit; step two (tap the card) opens it
   const summon = (key) => {
     const f = fly.current; if (f.busy || open || !activeRef.current) return;
@@ -337,7 +338,7 @@ function Stage({ job, admin, onClassic, active }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
-    const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct) openWin(d.key); else summon(d.key); };
+    const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct && d.replace && openRef.current && openRef.current !== d.key) { minimize(false); setTimeout(() => { if (openWinRef.current) openWinRef.current(d.key); }, DUR + 150); return; } if (d.direct) openWin(d.key); else summon(d.key); };   // replace: the open window (the model) goes back to the orbit first, then the asked window opens
     window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
   });
   const minimize = (remove) => {
