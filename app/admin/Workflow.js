@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { SCENARIO_TITLE, SCENARIO_RULES, SCENARIO_STEPS } from '../../lib/scenario';
 
 // Admin > Workflow. For now only the place for Milestones, so it is not forgotten. The order and the steps are set up later.
 export default function Workflow() {
@@ -18,6 +19,13 @@ export default function Workflow() {
             <div className="muted" style={{ fontSize: 14 }}>Planned: a QR code can be a milestone. Scanning it records the photo, time and place, and the step (for example Orientation done) is marked as finished by itself.</div>
           </div>
         )}
+      </div>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 10, background: '#fff', maxWidth: 720, marginTop: 12, padding: '12px 14px' }}>
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>Scenario: {SCENARIO_TITLE}</div>
+        <div className="muted" style={{ fontSize: 14, marginBottom: 8 }}>{SCENARIO_RULES} Sina reads this scenario from here.</div>
+        <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {SCENARIO_STEPS.map((s) => <li key={s.t}><b>{s.t}.</b> {s.say}</li>)}
+        </ol>
       </div>
     </>
   );
