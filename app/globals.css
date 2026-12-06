@@ -91,7 +91,7 @@ tr.rowp td:first-child{box-shadow:inset 4px 0 var(--amber)}
 /* Issues / Follow-up switch under the phone top bar (only on a job page; stays put while scrolling) */
 .ms-tabs-wrap{display:none}
 @media (pointer:coarse) and (max-width:1024px){
-  .ms-tabs-wrap{display:block;position:sticky;top:calc(max(env(safe-area-inset-top),10px) + 61px);z-index:45;background:#fff;padding:10px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+  .ms-tabs-wrap{display:block;position:-webkit-sticky;position:sticky;top:var(--ms-hh,calc(max(env(safe-area-inset-top),10px) + 61px));z-index:60;background:#fff;padding:10px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
   .ms-tabs{display:flex;gap:3px;padding:3px;background:#f4f3ee;border-radius:14px}
   .ms-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0;border:0;border-radius:11px;background:transparent;font:inherit;font-size:14.5px;font-weight:500;color:#8a877b;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .ms-tab i{width:7px;height:7px;border-radius:50%;opacity:.55}

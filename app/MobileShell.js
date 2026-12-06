@@ -24,6 +24,13 @@ export default function MobileShell({ name, role, admin }) {
   useEffect(() => { if (tab !== 'ai') { setSlotOn(false); return undefined; } const t = setTimeout(() => setSlotOn(true), 200); return () => clearTimeout(t); }, [tab]);
   useEffect(() => { const f = () => setTab('ai'); window.addEventListener('ss-ai-fill', f); const g = (e) => { const t = e && e.detail; if (t === 'issues' || t === 'follow' || t === 'ai') setTab(t); }; window.addEventListener('ss-set-tab', g); return () => { window.removeEventListener('ss-ai-fill', f); window.removeEventListener('ss-set-tab', g); }; }, []);
   const [job, setJob] = useState('');
+  // the three tabs (Inspection / Follow-up / AI) stay frozen under the top bar on every page: their offset is the REAL height of the top bar, measured, not a guess
+  useEffect(() => {
+    const f = () => { try { const h = document.querySelector('.ms-top'); if (h && h.offsetHeight) document.documentElement.style.setProperty('--ms-hh', h.getBoundingClientRect().height + 'px'); } catch (e) { /* ignore */ } };
+    f(); const ts = [300, 1000, 2500].map((d) => setTimeout(f, d));
+    window.addEventListener('resize', f); window.addEventListener('orientationchange', f); window.addEventListener('load', f);
+    return () => { ts.forEach(clearTimeout); window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); window.removeEventListener('load', f); };
+  }, [job]);
   // the page below the tabs follows the choice: Issues shows the normal job page (model), Follow-up is empty for now and is the default
   useEffect(() => { if (job) ss.set('ms-tab:' + job, tab); }, [tab, job]);
   useEffect(() => {
