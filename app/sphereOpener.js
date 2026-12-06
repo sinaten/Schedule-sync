@@ -31,11 +31,10 @@ export function matchOpen(text) {
 }
 
 // the Opener agent's only job: open the window the manager (Sina) ordered. Nothing else.
-import { pkWant } from './sphereKeeper';
-const KEEP = ['issue', 'model', 'isearch'];   // the windows the issue scenario needs; PageKeeper ignores every other opening (email, weather...) and only works inside the scenario
+const KEEP = ['issue', 'model', 'isearch'];   // the windows the issue scenario needs
 export function runOpener(key) {
   const it = LIB.find((i) => i.key === key);
   if (!it || !it.ready || typeof window === 'undefined') return null;
-  try { window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key, direct: true } })); if (KEEP.includes(key)) pkWant(key); } catch (e) { /* ignore */ }
+  try { window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key, direct: true } })); } catch (e) { /* ignore */ }
   return it;
 }

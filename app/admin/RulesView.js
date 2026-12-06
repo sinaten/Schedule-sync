@@ -104,7 +104,6 @@ export default function RulesView() {
           'Step guard: app/sphereState.js',
           'Words, warm and news sentences, fixed sentences: app/sphereOpener.js, sphereVoice.js, sphereManager.js, sphereSwitch.js, sphereRules.js',
           'Spoken voice of the text chat: app/api/guide/speak/route.js',
-          'PageKeeper (on hold): app/sphereKeeper.js',
         ]} />
       </Sub>
     </>
