@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
+import { startPlanner } from './sphereRules';
 import { SphereIssues, SphereAPs, SphereParcels, SphereSoon } from './SphereLists';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
@@ -264,10 +265,20 @@ function Stage({ job, admin, onClassic, active }) {
   useEffect(() => {
     if (!active) return undefined;
     let dead = false;
-    const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts({ issues: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 }); }).catch(() => {});
+    const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts((c) => ({ ...c, issues: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 })); }).catch(() => {});
     load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000);
     window.addEventListener('ss-mail-read', load);
     return () => { dead = true; clearInterval(t); window.removeEventListener('ss-mail-read', load); };
+  }, [active, job]);
+  const alertTot = useRef({});
+  useEffect(() => {   // the planner agent: when a rule fires, its card joins the orbit with a lit bell. It is never opened for the person.
+    if (!active || !job) return undefined;
+    return startPlanner(job, (key, n) => {
+      if (!DEFS[key]) return;
+      alertTot.current[key] = (alertTot.current[key] || 0) + n;
+      setCounts((c) => ({ ...c, [key]: alertTot.current[key] }));
+      if (!winsRef.current.includes(key) && !openRef.current && !fly.current.busy) { bornRef.current[key] = performance.now(); setWins((w) => (w.includes(key) ? w : [...w, key])); }
+    });
   }, [active, job]);
   const badge = (k) => Math.max(0, (counts[k] || 0) - (clearedRef.current[k] || 0));
   const [ready, setReady] = useState(false), pendOpen = useRef(null);

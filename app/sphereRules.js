@@ -1,0 +1,26 @@
+// Planner agent: no AI, it only runs rules. Each rule looks at data and, when its condition is true, tells the sphere to put a card into the orbit with a lit bell.
+// It never opens a window and never covers what the person is doing. A new rule = one new row in RULES.
+// Rule 1: a parcel of this person's work changed status -> the Parcel tracking card joins the orbit with a bell.
+const seenKey = (job) => 'ss-parcel-seen:' + job;
+const RULES = [
+  {
+    id: 'parcel-changed', card: 'ptrack',
+    check: async (job) => {
+      const j = await fetch('/api/orders?chips=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!j || !j.map) return 0;
+      const me = j.me || '', now = {};
+      for (const e of Object.keys(j.map)) for (const p of j.map[e]) { if (me && p.author === me) now[p.id] = String(p.status || '') + '|' + String(p.last_scan || ''); }
+      let was = null;
+      try { was = JSON.parse(localStorage.getItem(seenKey(job)) || 'null'); } catch (e) { was = null; }
+      try { localStorage.setItem(seenKey(job), JSON.stringify(now)); } catch (e) { /* ignore */ }
+      if (!was) return 0;   // first look: nothing counts as changed
+      return Object.keys(now).filter((id) => was[id] !== undefined && was[id] !== now[id]).length;
+    },
+  },
+];
+export function startPlanner(job, emit) {
+  let dead = false;
+  const run = async () => { if (dead || document.hidden) return; for (const r of RULES) { try { const n = await r.check(job); if (!dead && n > 0) emit(r.card, n); } catch (e) { /* ignore */ } } };
+  run(); const t = setInterval(run, 60000);
+  return () => { dead = true; clearInterval(t); };
+}

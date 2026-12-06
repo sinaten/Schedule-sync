@@ -17,10 +17,10 @@ export async function GET(req) {
   const sql = await ordersDb();
   if (new URL(req.url).searchParams.get('chips')) {
     await parcelsDb().catch(() => {});
-    const rs = await sql`select o.id, o.elements, o.status, o.eta, o.tracking, o.carrier, o.last_scan, o.steps, o.title, (select p.label from parcels p where p.order_id = o.id and p.label is not null limit 1) as label from orders o where o.job = ${job} and o.elements is not null and o.elements <> ''`;
+    const rs = await sql`select o.id, o.elements, o.status, o.eta, o.tracking, o.carrier, o.last_scan, o.steps, o.title, o.author, (select p.label from parcels p where p.order_id = o.id and p.label is not null limit 1) as label from orders o where o.job = ${job} and o.elements is not null and o.elements <> ''`;
     const map = {};
-    for (const r of rs) for (const e of elsOf(r.elements)) (map[e] ||= []).push({ id: r.id, status: r.status, eta: r.eta, label: r.label, tracking: r.tracking, carrier: r.carrier, last_scan: r.last_scan, steps: r.steps, title: r.title });
-    return Response.json({ map });
+    for (const r of rs) for (const e of elsOf(r.elements)) (map[e] ||= []).push({ id: r.id, status: r.status, eta: r.eta, label: r.label, tracking: r.tracking, carrier: r.carrier, last_scan: r.last_scan, steps: r.steps, title: r.title, author: r.author });
+    return Response.json({ map, me: nm(u) });
   }
   const orders = await sql`select id, elements, title, details, author, drop_token, drop_name, tracking, carrier, status, status_note, eta, last_scan, checked_at, created_at from orders where job = ${job} order by created_at desc, id desc`;
   const all = await dropsOf(sql, job);
