@@ -1,0 +1,97 @@
+'use client';
+import { useState } from 'react';
+import { RULES_VIEW } from '../../lib/rulesview';
+import { LIB } from '../sphereOpener';
+import { phrasesOf, NEWS } from '../sphereVoice';
+import { LINE } from '../sphereSwitch';
+import { STEP_GUARD } from '../sphereState';
+
+// Admin > Workflow > Scenarios: everything Sina says and follows, collected in one place to READ. Nothing here changes how Sina works; the real files stay where they are.
+function Sub({ title, tag, children }) {
+  const [o, setO] = useState(false);
+  return (
+    <div style={{ border: '1px solid var(--line)', borderRadius: 8, marginTop: 8 }}>
+      <button type="button" aria-expanded={o} onClick={() => setO(!o)} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 12px', border: 0, background: 'transparent', font: 'inherit', fontWeight: 600, color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' }}>
+        <span>{title}{tag && <span style={{ marginLeft: 8, fontWeight: 400, fontSize: 12, color: 'var(--mut)' }}>{tag}</span>}</span>
+        <span aria-hidden="true" style={{ marginLeft: 'auto', width: 7, height: 7, borderRight: '2px solid var(--mut)', borderBottom: '2px solid var(--mut)', transform: o ? 'rotate(45deg)' : 'rotate(-45deg)' }} />
+      </button>
+      {o && <div style={{ padding: '0 12px 10px', fontSize: 13, lineHeight: 1.55 }}>{children}</div>}
+    </div>
+  );
+}
+const List = ({ items }) => <ol style={{ margin: '6px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map((x, i) => <li key={i} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{x}</li>)}</ol>;
+const Note = ({ children }) => <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>{children}</div>;
+const Chip = ({ children }) => <span style={{ display: 'inline-block', border: '1px solid var(--line)', borderRadius: 12, padding: '1px 9px', margin: '2px 4px 2px 0', fontSize: 12 }}>{children}</span>;
+
+export default function RulesView() {
+  const V = RULES_VIEW;
+  const keys = LIB.map((i) => i.key);
+  const newsKeys = Object.keys(NEWS);
+  return (
+    <>
+      <Sub title="Tone and personality" tag="voice + text">
+        <Note>Lines that set how Sina talks. File: lib/guideagent.js (text), app/api/guide/realtime/route.js (voice).</Note>
+        <List items={V.voice.filter((x) => /PERSONA|Speak|man:|teacher|NO INITIATIVE|language/i.test(x)).concat(V.text.filter((x) => /PERSONA|BE BRIEF|NO INITIATIVE/i.test(x)))} />
+      </Sub>
+      <Sub title="Voice: all instructions" tag="live voice, in order">
+        <Note>File: app/api/guide/realtime/route.js. Read when a voice session starts, so turn the voice off and on after a change.</Note>
+        <List items={V.voice} />
+        <div style={{ marginTop: 8, fontWeight: 600 }}>Session settings</div>
+        <List items={Object.entries(V.session).map(([k, v]) => k + ': ' + v)} />
+        <div style={{ marginTop: 8, fontWeight: 600 }}>Tools the voice can call</div>
+        <List items={V.tools} />
+        <div style={{ marginTop: 8, fontWeight: 600 }}>First greeting</div>
+        <List items={V.intro} />
+      </Sub>
+      <Sub title="Text chat: all instructions" tag="typed chat">
+        <Note>File: lib/guideagent.js. Read on every typed message.</Note>
+        <List items={V.text} />
+      </Sub>
+      <Sub title="Spoken voice of the text chat" tag="reads typed answers aloud">
+        <Note>File: app/api/guide/speak/route.js</Note>
+        <List items={['model: ' + V.tts.model, 'voice: ' + V.tts.voice, 'delivery instruction: ' + V.tts.instructions]} />
+      </Sub>
+      <Sub title="Step guard" tag="rule">
+        <Note>File: app/sphereState.js. Sina goes to the next step only when the screen proves the step is done.</Note>
+        <List items={[STEP_GUARD]} />
+      </Sub>
+      <Sub title="Words that open an icon" tag="typed and voice">
+        <Note>File: app/sphereOpener.js. Say any of these and the window opens.</Note>
+        {LIB.map((i) => <div key={i.key} style={{ marginBottom: 6 }}><b>{i.name}</b>{!i.ready && ' (not set up yet)'}<div>{i.words.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
+      </Sub>
+      <Sub title="Warm sentences per icon" tag="one at a time">
+        <Note>File: app/sphereVoice.js. When an icon opens, Sina says one of these.</Note>
+        {keys.map((k) => { const p = phrasesOf(k); const n = (p.fa || []).length + (p.en || []).length; return n ? <div key={k} style={{ marginBottom: 6 }}><b>{k}</b><div>{(p.fa || []).concat(p.en || []).map((w, i) => <Chip key={i}>{w}</Chip>)}</div></div> : null; })}
+      </Sub>
+      <Sub title="News sentences" tag="24 h memory">
+        <Note>File: app/sphereVoice.js. Said when a card's number goes up.</Note>
+        {newsKeys.map((k) => <div key={k} style={{ marginBottom: 6 }}><b>{k}</b><div>{['fa', 'en'].flatMap((l) => (NEWS[k][l] || [])).map((w, i) => <Chip key={i}>{w}</Chip>)}</div></div>)}
+      </Sub>
+      <Sub title="Fixed sentences" tag="written in code, no AI">
+        <Note>These come straight from the code, so they do not follow the tone above until they are rewritten.</Note>
+        <List items={[
+          'Opening an icon (app/sphereManager.js): "<warm sentence> · ✓ <name>"',
+          'Icon not set up (app/sphereManager.js): "<name> · not set up yet"',
+          'Open command with no known icon (app/sphereManager.js): "متوجه نشدم، کدوم رو باز کنم؟" / "I didn\'t get that, which one should I open?"',
+          'After a project switch (app/sphereSwitch.js):\n' + Object.entries(LINE).map(([l, f]) => l + ': ' + f('<project>')).join('\n'),
+          'Planner (app/sphereRules.js): parcel status changed, "Email from <sender> about card <card>"',
+        ]} />
+      </Sub>
+      <Sub title="Planner rules" tag="rules">
+        <Note>File: app/sphereRules.js. Checked every minute inside the sphere.</Note>
+        <List items={['Rule 1: a parcel status of your own order changes, the Parcel tracking card goes to the orbit with a bell (not opened).', 'Rule 2: a new email on a card, the Email card goes to the orbit with a bell.']} />
+      </Sub>
+      <Sub title="Where each lives" tag="file map">
+        <List items={[
+          'Voice instructions and tools: app/api/guide/realtime/route.js',
+          'Text instructions: lib/guideagent.js',
+          'Site guide read by both: lib/siteguide.js, with the scenario from lib/scenario.js',
+          'Step guard: app/sphereState.js',
+          'Words, warm and news sentences, fixed sentences: app/sphereOpener.js, sphereVoice.js, sphereManager.js, sphereSwitch.js, sphereRules.js',
+          'Spoken voice of the text chat: app/api/guide/speak/route.js',
+          'PageKeeper (on hold): app/sphereKeeper.js',
+        ]} />
+      </Sub>
+    </>
+  );
+}

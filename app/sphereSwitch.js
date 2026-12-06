@@ -2,7 +2,7 @@
 // and (only when the issue scenario was running) lets Sina go on from the Model step instead of starting again.
 const K = 'ss-switch';
 const FLOW = /ثبت|ایشو|مشکل|issue|problem|register|incidencia|问题/i;
-const LINE = {
+export const LINE = {
   fa: (n) => 'آفرین! پروژه‌ی «' + n + '» انتخاب شد. حالا مدل رو باز می‌کنیم: آیکون سبز، بالا سمت راست. بگرد، قطعه‌ی مشکل‌دار رو پیدا کن و روش بزن. وقتی شماره‌ش اومد بگو.',
   en: (n) => 'Well done! Project "' + n + '" is selected. Now let\'s open the model: the green icon, top right. Look around, find the faulty part and touch it. Tell me when its number appears.',
   es: (n) => '¡Muy bien! Proyecto "' + n + '" elegido. Ahora abrimos el modelo: el icono verde, arriba a la derecha. Busca la pieza con el problema y tócala. Dime cuando aparezca su número.',
