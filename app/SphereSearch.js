@@ -2,26 +2,39 @@
 import { useState, useEffect } from 'react';
 import { useIssues, InspItem } from './SphereLists';
 
-// Issue search (AI sphere only): in the 3D model window, when the part number in the popup is mentioned in any issue card or action plan,
+// Element popup icons (every 3D model window): pencil = new issue for this part; magnifier = Issue search (shown always, dim when no card mentions it).
+// Issue search: in the 3D model window, when the part number in the popup is mentioned in any issue card or action plan,
 // a magnifier-with-house icon appears under the Copy button. It opens a sheet listing every such card, each complete (issue, action plan below).
 const has = (txt, id) => !!txt && new RegExp('(^|\\D)' + id + '(\\D|$)').test(String(txt));
 const Icon = () => (
   <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="rgba(159,230,255,.1)" stroke="#bfe9ff" strokeWidth="2.4" /><path d="M10 18 L16 12 L22 18 V22 H10 Z" fill="none" stroke="#bfe9ff" strokeWidth="1.8" strokeLinejoin="round" /><path d="M13 19 L15.5 21.5 L19.5 16.5" fill="none" stroke="#7fe3a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M24 24 L33 33" stroke="#bfe9ff" strokeWidth="3.4" strokeLinecap="round" /></svg>
 );
+const Pen = () => (
+  <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><path d="M9 31 L11 24 L26 9 L31 14 L16 29 Z" fill="none" stroke="#ffd57a" strokeWidth="2.2" strokeLinejoin="round" /><path d="M23 12 L28 17" stroke="#ffd57a" strokeWidth="2.2" /><path d="M9 31 L16 29" stroke="#ffd57a" strokeWidth="2.2" /></svg>
+);
+const btn = { position: 'relative', width: 40, height: 40, borderRadius: 20, border: '1px solid rgba(191,233,255,.5)', background: 'rgba(20,20,19,.88)', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer' };
 export default function SphereSearch({ job, id, x, y }) {
   const [on, setOn] = useState(false);
-  const [sphere, setSphere] = useState(false);
-  useEffect(() => { setSphere(typeof document !== 'undefined' && document.body.classList.contains('ms-sphere')); }, []);
-  useEffect(() => { setOn(false); }, [id]);
-  const rows = useIssues(sphere ? job : '');
-  if (!sphere || !id || !rows) return null;
-  const hit = rows.filter((r) => String(r.element_id) === String(id) || has(r.description, id) || (r.ap && has(r.ap.body, id)));
-  if (!hit.length) return null;
+  const [none, setNone] = useState(false);
+  useEffect(() => { setOn(false); setNone(false); }, [id]);
+  const rows = useIssues(job);
+  const hit = (rows || []).filter((r) => String(r.element_id) === String(id) || has(r.description, id) || (r.ap && has(r.ap.body, id)));
+  const pencil = () => {
+    try {
+      window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: '', element: String(id) } }));   // also switches to the AI tab
+      setTimeout(() => window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'issue', direct: true } })), 450);
+    } catch (e) { /* ignore */ }
+  };
+  const lens = () => { if (hit.length) { setOn(true); setNone(false); } else { setNone(true); setTimeout(() => setNone(false), 2200); } };
   return (
     <>
-      <button type="button" onClick={() => setOn(true)} aria-label={'Issue search ' + id} style={{ position: 'absolute', left: x, top: y + 36, zIndex: 11, pointerEvents: 'auto', width: 40, height: 40, borderRadius: 20, border: '1px solid rgba(191,233,255,.6)', background: 'rgba(10,26,51,.9)', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer' }}>
-        <Icon /><span style={{ position: 'absolute', right: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, background: '#e5484d', color: '#fff', fontSize: 11, lineHeight: '16px', textAlign: 'center' }}>{hit.length}</span>
-      </button>
+      <div style={{ position: 'absolute', left: x, top: y + 36, zIndex: 11, pointerEvents: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+        <button type="button" onClick={pencil} aria-label={'New issue for ' + id} style={btn}><Pen /></button>
+        <button type="button" onClick={lens} aria-label={'Issue search ' + id} style={{ ...btn, opacity: hit.length ? 1 : 0.4 }}>
+          <Icon />{hit.length > 0 && <span style={{ position: 'absolute', right: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, background: '#e5484d', color: '#fff', fontSize: 11, lineHeight: '16px', textAlign: 'center' }}>{hit.length}</span>}
+        </button>
+        {none && <span style={{ background: 'rgba(20,20,19,.88)', color: '#fff', fontSize: 12, borderRadius: 10, padding: '4px 9px', whiteSpace: 'nowrap' }}>No card found</span>}
+      </div>
       {on && (
         <div style={{ position: 'absolute', left: 6, right: 6, top: 6, bottom: 6, zIndex: 30, pointerEvents: 'auto', background: '#fffdf8', color: '#141413', borderRadius: 14, overflow: 'auto', fontSize: 13 }}>
           <div style={{ position: 'sticky', top: 0, zIndex: 2, background: '#fffdf8', padding: '10px 12px', borderBottom: '1px solid #ece8dc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
