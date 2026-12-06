@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
 import { startPlanner } from './sphereRules';
-import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereSoon } from './SphereLists';
+import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereInspect, SphereSoon } from './SphereLists';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
@@ -184,6 +184,8 @@ function Stage({ job, admin, onClassic, active }) {
   const [wins, setWins] = useState([]);          // windows that exist: they turn around the sphere as glass cards
   const [open, setOpen] = useState(null);         // the window that is open in front of the viewer
   const [body, setBody] = useState(false);        // real content is mounted only after the flight
+  const [inspAll, setInspAll] = useState(false);
+  useEffect(() => { if (open !== 'issues') setInspAll(false); }, [open]);
   const [sinaLive, setSinaLive] = useState(false);   // Sina's chat stays alive (voice too) while its window is only a card in the orbit
   const showBody = body && active;
   const winOpen = open === 'model', issueOpen = open === 'issue';
@@ -522,7 +524,7 @@ function Stage({ job, admin, onClassic, active }) {
       <div ref={ovRef} className={'sp-ov' + (alertOn && open ? ' sp-glow' : '')} style={{ display: 'none', position: 'absolute', zIndex: 20 }}>
         <div className="sp-ovh"><span>{open ? DEFS[open].t : ''}</span><div style={{ display: 'flex', alignItems: 'center' }}>{open && <em className={'sp-nb' + ((counts[open] || 0) > 0 ? '' : ' sp-nb0')} style={{ margin: '0 8px 0 0' }} aria-label={(counts[open] || 0) ? (counts[open]) + ' new' : 'No news'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 003.4 0" /></svg>{(counts[open] || 0) > 0 ? counts[open] : ''}</em>}<b role="button" aria-label="Minimize" onClick={() => minimize(false)}>{'–'}</b><b className="x" role="button" aria-label="Close" onClick={() => minimize(true)}>{'×'}</b></div></div>
         <div className="sp-ovb">{showBody && open === 'model' && <ModelSlot element="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
-          {showBody && open === 'issues' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} />}
+          {showBody && open === 'issues' && (inspAll ? <NodeSlot pick={() => Array.from(document.querySelectorAll('body > main > :not(.v3-wrap)'))} /> : <SphereInspect job={job} onAll={() => setInspAll(true)} />)}
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot active={active} />}</div>
           {showBody && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
           {showBody && open === 'icard' && <SphereIssues job={job} />}

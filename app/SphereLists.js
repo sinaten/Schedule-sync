@@ -139,3 +139,42 @@ export function SphereMail({ job }) {
     </div>
   );
 }
+
+// Inspection (the lamp): the issues with their linked action plan that this person may see. Today on top, the next 3 days below it for planning.
+const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const startsSoon = (ap, t, t3) => { if (!ap) return false; const a = day(ap.start_date); return !!a && a > t && a <= t3; };
+function InspItem({ job, r }) {
+  const ap = r.ap;
+  return (
+    <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: '#f7f5ef', borderRadius: '12px 12px 0 0', flexWrap: 'wrap' }}>
+        <b style={{ fontSize: 13.5 }}>{r.card}</b><StatusChip st={r.status} locked /><PriorityTag pr={r.priority} />
+      </div>
+      <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} portalCam /></div>
+      {ap && (
+        <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
+            <b style={{ fontSize: 13 }}>{ap.jobNo || ('Card ' + r.card)}</b><StatusChip st={ap.status} locked />
+          </div>
+          <div style={{ padding: '0 12px 6px', fontSize: 12, color: '#6b675c' }}>{day(ap.start_date) || '…'} to {day(ap.end_date) || '…'}</div>
+          <div style={{ padding: '0 4px 8px' }}><IssuePanel job={job} element={r.element_id} scope="ap" portalCam /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+export function SphereInspect({ job, onAll }) {
+  const rows = useIssues(job), t = ymd(new Date()), t3 = plusDays(3);
+  if (!rows) return <div style={wrap}><Wait /></div>;
+  const today = rows.filter((r) => runsToday(r.ap, t)), soon = rows.filter((r) => !runsToday(r.ap, t) && startsSoon(r.ap, t, t3));
+  return (
+    <div style={wrap}>
+      <TodayBar n={today.length} what={today.length === 1 ? 'issue' : 'issues'} />
+      {today.length === 0 ? <Empty t="Nothing today" /> : today.map((r) => <InspItem key={r.element_id} job={job} r={r} />)}
+      <div style={{ padding: '14px 12px 0', fontSize: 12, color: '#6b675c' }}><b style={{ color: '#141413', fontSize: 13 }}>Next 3 days</b> {'·'} {soon.length}</div>
+      {soon.length === 0 ? <Empty t="Nothing planned" /> : soon.map((r) => <InspItem key={r.element_id} job={job} r={r} />)}
+      {onAll && <div style={{ textAlign: 'center', padding: '8px 0 16px' }}><button type="button" onClick={onAll} style={{ border: '1px solid #d9d5c8', background: '#fff', borderRadius: 16, padding: '6px 14px', fontSize: 13, cursor: 'pointer' }}>Show all issues</button></div>}
+    </div>
+  );
+}
