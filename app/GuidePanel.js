@@ -1,6 +1,7 @@
 'use client';
 import { markSwitch, takeSwitch } from './sphereSwitch';
 import { liveState } from './sphereState';
+import { startKeeper, pkWant, pkTouch, pkClear, pkClosed, pkResume } from './sphereKeeper';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
@@ -177,6 +178,7 @@ export default function GuidePanel() {
     const t = String(raw || '').trim();
     const r = R.current;
     if (!t || r.busy) return;
+    pkTouch(); if (pkClosed() && /ادامه|بازش|continue|resume|go on|open it|continuar|继续/i.test(t)) pkResume();
     if (r.rt && r.rt.dc && r.rt.dc.readyState === 'open') {
       setMsgs((p) => [...p, { role: 'user', content: t }]); setText(''); setPick(-1);
       try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
@@ -190,13 +192,30 @@ export default function GuidePanel() {
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, news: newsText(jobOf()), state: liveState(), messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok) { reply = j.reply || ''; if (j.sphere) { const it = runOpener(j.sphere); if (it && !reply) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      if (res.ok) { reply = j.reply || ''; if (j.issue) pkWant('issue'); if (j.sphere) { const it = runOpener(j.sphere); if (it && !reply) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
       else if (j.error === 'off') { setSt((s) => ({ ...(s || {}), on: false })); } else setErr(j.error || 'No answer');
     } catch (e) { setErr('No connection'); }
     setBusy(false); r.busy = false;
     if (R.current.open && R.current.voice) { if (reply) { if (R.current.sv) svSpeak(reply); else speak(reply); } else resume(); }
   }
+  useEffect(() => {
+    const T = {
+      closed: { fa: 'الان صفحه بسته شده، نمی‌تونم توضیح بدم یا پر کنم. بازش کنی از همین‌جا ادامه می‌دیم.', en: 'The page is closed now, so I cannot explain or fill it. Open it again and we go on from here.', es: 'La página está cerrada, no puedo explicar ni rellenar. Ábrela y seguimos desde aquí.', zh: '页面已关闭，我现在无法讲解或填写。重新打开后我们从这里继续。' },
+      resumed: { fa: 'صفحه باز شد. از همون‌جا که بودیم ادامه می‌دیم.', en: 'The page is open again. We go on from where we stopped.', es: 'La página está abierta de nuevo. Seguimos donde lo dejamos.', zh: '页面已重新打开，我们从刚才停下的地方继续。' },
+    };
+    const stop = startKeeper((ev, mem) => {
+      const r = R.current; const line = (T[ev] && (T[ev][r.lang] || T[ev].en)) || '';
+      if (line) setMsgs((p) => [...p, { role: 'assistant', content: line }]);
+      if (r.rt && r.rt.dc && r.rt.dc.readyState === 'open') {
+        const note = ev === 'closed'
+          ? 'PAGEKEEPER: the page is closed. Stop explaining and stop filling. Say ONE short kind sentence that the page is closed, then wait.'
+          : 'PAGEKEEPER: the page is open again. Continue from where we stopped, do not restart and do not repeat finished steps. Memory: ' + mem;
+        try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: note }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (x) { /* ignore */ }
+      } else if (r.open && r.voice && line) { try { speak(line); } catch (x) { /* ignore */ } }
+    }, () => R.current.draft);
+    return stop;
+  }, []);
   useEffect(() => {   // a new update in the sphere: Sina says one short sentence about it (one at a time, never several together)
     const h = (e) => { const key = (e.detail && e.detail.key) || 'other'; const line = newsFor(key, R.current.lang); if (!line) return; setMsgs((p) => [...p, { role: 'assistant', content: line }]); if (R.current.open && R.current.voice && !R.current.rt) { try { speak(line); } catch (x) { /* ignore */ } } };
     window.addEventListener('ss-sina-news', h); return () => window.removeEventListener('ss-sina-news', h);
@@ -245,7 +264,7 @@ export default function GuidePanel() {
     try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: 'ai' })); window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: { text: d.text || '', priority: d.priority || 'noncritical', element: d.element || '' } })); } catch (e) { /* ignore */ }
   };
   const jobOf = () => { const m = /^\/j\/([^/]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]) : ''; };
-  const markSaved = (el, card) => { postLog({ link: { element: el || '', card: card || '' } }); setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true, savedEl: el || '' } } : z)); }); };
+  const markSaved = (el, card) => { pkClear(); postLog({ link: { element: el || '', card: card || '' } }); setMsgs((p) => { const i = p.map((z) => !!z.draft).lastIndexOf(true); return i < 0 ? p : p.map((z, k) => (k === i ? { ...z, draft: { ...z.draft, saved: true, savedEl: el || '' } } : z)); }); };
   const verifyIssue = async (job, el, text) => {
     try { const x = await fetch('/api/issue?job=' + encodeURIComponent(job) + '&element=' + encodeURIComponent(el), { cache: 'no-store' }).then((q) => q.json()); return !!(x && x.issue && String(x.issue.description || '').trim() === String(text || '').trim()); } catch (e) { return false; }
   };
@@ -315,6 +334,7 @@ export default function GuidePanel() {
     if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
     if (name === 'fill_card') {
+      pkWant('issue');
       // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
       if (!r.draft) r.draft = { no: await nextCard(), status: 'Open', priority: '', element: String(window.__ssLastCopy || ''), text: '' };
       if (args && typeof args.text === 'string') r.draft.text = args.text.slice(0, 3000);
