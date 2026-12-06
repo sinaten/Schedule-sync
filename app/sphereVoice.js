@@ -2,7 +2,7 @@
 const NAMES = {
   weather: ['آب و هوا', 'the weather'], icard: ['ایشو کارت', 'the issue cards'], email: ['ایمیل', 'your email'], aplan: ['اکشن پلن', 'the action plans'],
   ptrack: ['بسته‌ها', 'the parcels'], model: ['مدل', 'the model'], project: ['پروژه', 'the project'], home: ['لیست پروژه‌ها', 'your jobs'],
-  issue: ['بازرسی', 'inspection'], issues: ['لیست ایشو', 'the issues list'], follow: ['فالو آپ', 'follow-up'], scan: ['اسکن', 'the scanner'], admin: ['ادمین', 'admin'],
+  issue: ['ایشو جدید', 'a new issue'], issues: ['بازرسی', 'inspection'], follow: ['فالو آپ', 'follow-up'], scan: ['اسکن', 'the scanner'], admin: ['ادمین', 'admin'],
 };
 export const phrasesOf = (key) => {
   const n = NAMES[key]; if (!n) return { fa: [], en: [] };

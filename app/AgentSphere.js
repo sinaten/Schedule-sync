@@ -32,9 +32,9 @@ const IC = {
 // hidden from the sphere on purpose (nothing is deleted; remove a name here to bring its icon back): the Inspection bulb already shows the issue and its action plan together
 const HIDDEN = ['icard', 'aplan'];
 const tilesFor = (admin) => [
-  { k: 'issue', n: 'Inspection', i: 'insp', c: '#ffd57a' },
+  { k: 'issue', n: 'New issue', i: 'pen' },
   { k: 'model', n: '3D model', i: 'box' },
-  { k: 'issues', n: 'Issues list', i: 'clip' },
+  { k: 'issues', n: 'Inspection', i: 'insp', c: '#ffd57a' },
   { k: 'follow', n: 'Follow-up', i: 'bell' },
   { k: 'weather', n: 'Weather', i: 'wx', c: '#ffc46b' },
   { k: 'home', n: 'Jobs', i: 'grid' },
@@ -49,8 +49,8 @@ const tilesFor = (admin) => [
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
 ].filter((t) => !HIDDEN.includes(t.k));
 const DEFS = {
-  model: { t: '3D model', s: 'Revit model' }, issue: { t: 'Inspection', s: 'New issue card' },
-  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Issues list', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
+  model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
+  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
   sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
