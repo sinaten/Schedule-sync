@@ -20,6 +20,7 @@ const RULES = [
   {   // Rule 2: any new email for a card of this project -> the Email card joins the orbit; its bell number comes from the mail alerts
     id: 'mail-new', card: 'email', count: false,
     check: async (job) => {
+      await fetch('/api/mail-poll', { cache: 'no-store' }).catch(() => null);
       const j = await fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       return j && Array.isArray(j.items) ? j.items.filter((it) => it.job === job).length : 0;
     },

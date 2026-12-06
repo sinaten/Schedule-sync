@@ -267,7 +267,7 @@ function Stage({ job, admin, onClassic, active }) {
   useEffect(() => {
     if (!active) return undefined;
     let dead = false;
-    const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts((c) => ({ ...c, issues: (j.items || []).filter((it) => it.job === job).length, email: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 })); }).catch(() => {});
+    const load = () => fetch('/api/mail-poll', { cache: 'no-store' }).catch(() => null).then(() => fetch('/api/mail-alerts', { cache: 'no-store' })).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts((c) => ({ ...c, issues: (j.items || []).filter((it) => it.job === job).length, email: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 })); }).catch(() => {});
     load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000);
     window.addEventListener('ss-mail-read', load);
     return () => { dead = true; clearInterval(t); window.removeEventListener('ss-mail-read', load); };
