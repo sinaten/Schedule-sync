@@ -104,7 +104,7 @@ function richView(t, key, cvs) {
 }
 const apKeep = new Set();
 const apClosed = new Set();
-function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
+export function ActionPlan({ job, r, can, post, reload, openPan, forceOpen, cvs }) {
   const planLabel = usePlanLabel(job, r.element_id);
   const ap = r.ap;
   const apKey = job + '|' + r.element_id;

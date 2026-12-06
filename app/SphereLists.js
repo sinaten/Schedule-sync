@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import IssuePanel from './IssuePanel';
 import ParcelSteps from './ParcelSteps';
 import IssueMail from './IssueMail';
-import { StatusChip, PriorityTag } from './IssueList';
+import { StatusChip, PriorityTag, ActionPlan } from './IssueList';
 
 // Pages of the AI sphere only. They READ from the same data as Inspection / Follow-up and never change those pages.
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -144,26 +144,22 @@ export function SphereMail({ job }) {
 const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const startsSoon = (ap, t, t3) => { if (!ap) return false; const a = day(ap.start_date); return !!a && a > t && a <= t3; };
 export function InspItem({ job, r, rows }) {
-  const ap = r.ap;
+  const [cvs, setCvs] = useState([]);
+  const [pan, setPan] = useState(null);
+  useEffect(() => { fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((x) => x.json()).then((j) => { if (j.views) setCvs(j.views); }).catch(() => {}); }, [job]);
+  const post = (b) => fetch('/api/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, element: r.element_id, ...b }) });
+  const reload = () => { if (rows && rows.reload) rows.reload(); };
   return (
     <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: '#f7f5ef', borderRadius: '12px 12px 0 0', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 13.5 }}>{r.card}</b><StatusChip st={r.status} locked /><PriorityTag pr={r.priority} />
       </div>
       <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} portalCam /></div>
-      {!ap && rows && rows.can && (
-        <div style={{ padding: '8px 12px', borderTop: '1px solid #efece3' }}>
-          <button type="button" onClick={async () => { try { await fetch('/api/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, element: r.element_id, action: 'ap-create' }) }); } catch (e) { /* ignore */ } if (rows.reload) rows.reload(); }} style={{ border: '1px solid #e8710a', background: '#fff', color: '#e8710a', borderRadius: 14, padding: '5px 14px', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Convert to Action Plan</button>
-        </div>
-      )}
-      {ap && (
-        <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, color: '#2c7a47' }}>ACTION PLAN</span>
-            <b style={{ fontSize: 13 }}>{ap.jobNo || ('Card ' + r.card)}</b><StatusChip st={ap.status} locked />
-          </div>
-          <div style={{ padding: '0 12px 6px', fontSize: 12, color: '#6b675c' }}>{day(ap.start_date) || '…'} to {day(ap.end_date) || '…'}</div>
-          <div style={{ padding: '0 4px 8px' }}><IssuePanel job={job} element={r.element_id} scope="ap" portalCam /></div>
+      {/* the very same Action plan form as the Inspection tab (Convert button, dates, how to solve it, assignees, Save) */}
+      <ActionPlan cvs={cvs} job={job} r={r} can={!!(rows && rows.can)} post={post} reload={reload} openPan={(x) => setPan({ element: r.element_id, scope: 'ap', ...x })} />
+      {pan && (
+        <div style={{ position: 'fixed', left: 0, top: -6000, width: '100vw', zIndex: 2500 }}>
+          <IssuePanel key={pan.element + pan.sheet + (pan.cam ? 'c' : '') + (pan.scope || '')} job={job} element={pan.element} scope={pan.scope || 'issue'} initialSheet={pan.sheet} autoCam={!!pan.cam} onMsg={() => {}} onClose={() => { setPan(null); reload(); }} />
         </div>
       )}
     </div>
