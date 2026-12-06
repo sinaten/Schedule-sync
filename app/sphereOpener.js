@@ -10,6 +10,7 @@ export const LIB = [
   { key: 'project', name: 'Project', ready: true, words: ['پروژه', 'پوشه', 'project', 'folder', 'proyecto'] },
   { key: 'home', name: 'Jobs', ready: true, words: ['جابز', 'همه پروژه', 'لیست پروژه', 'jobs', 'all jobs'] },
   { key: 'issue', name: 'New issue', ready: true, words: ['ایشو جدید', 'ایشو بساز', 'new issue', 'report a problem'] },
+  { key: 'isearch', name: 'Issue search', ready: true, words: ['سرچ ایشو', 'جستجوی ایشو', 'جست و جوی ایشو', 'issue search', 'search issues', 'search issue'] },
   { key: 'issues', name: 'Inspection', ready: true, words: ['بازرسی', 'اینسپکشن', 'لیست ایشو', 'inspection', 'inspect', 'issues list'] },
   { key: 'follow', name: 'Follow-up', ready: true, words: ['فالو آپ', 'فالوآپ', 'پیگیری', 'follow up', 'follow-up', 'followup'] },
   { key: 'scan', name: 'Scan QR', ready: true, words: ['اسکن', 'کیوآر', 'دوربین', 'scan', 'qr', 'camera'] },

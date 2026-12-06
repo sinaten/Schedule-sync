@@ -1,5 +1,6 @@
 'use client';
 import { markSwitch } from './sphereSwitch';
+import { IssueSearchPanel } from './SphereSearch';
 import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
@@ -22,6 +23,7 @@ const IC = {
   msg: '<path d="M4 5h16v11H9l-5 4z"/>',
   wx: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M9 13.9v1.6M2.5 9h1.6M13.9 9h1.6M4.4 4.4l1.1 1.1M12.5 12.5l1.1 1.1M13.6 4.4l-1.1 1.1M5.5 12.5l-1.1 1.1"/><path d="M8 21a3.6 3.6 0 0 1 .6-7.1 5 5 0 0 1 9.6 1.1A3 3 0 0 1 17.5 21z"/>',
   email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  isrch: '<circle cx="10.5" cy="10.5" r="7"/><path d="M6.8 11.6 10.5 8l3.7 3.6V14H6.8z"/><path d="M8.9 11.8l1.3 1.3 2.3-2.7"/><path d="M15.8 15.8 21 21"/>',
   insp: '<path d="M12 2.5C8.5 2.5 6.5 5 6.5 7.8c0 2 1.1 3.2 2.3 4.4V14h6.4v-1.8c1.2-1.2 2.3-2.4 2.3-4.4C17.5 5 15.5 2.5 12 2.5z"/><path d="M9.6 16.8h4.8M10.4 19.2h3.2"/><circle cx="11.2" cy="7.4" r="2.6"/><path d="M10.1 7.5l.9.9 1.8-1.9M13.2 9.5l2.2 2.2"/>',
   icard: '<path d="M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9z"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
   aplan: '<circle cx="12" cy="12" r="1"/><path d="M11.3 2.1A10 10 0 1 0 21.9 12.7"/><path d="M8.5 5A7 7 0 1 0 19 15.5"/><path d="m12 12 9-9"/><path d="M17 3h4v4"/>',
@@ -36,6 +38,7 @@ const tilesFor = (admin) => [
   { k: 'issue', n: 'New issue', i: 'pen' },
   { k: 'model', n: '3D model', i: 'box' },
   { k: 'issues', n: 'Inspection', i: 'insp', c: '#ffd57a' },
+  { k: 'isearch', n: 'Issue search', i: 'isrch', c: '#bfe9ff' },
   { k: 'follow', n: 'Follow-up', i: 'bell' },
   { k: 'weather', n: 'Weather', i: 'wx', c: '#ffc46b' },
   { k: 'home', n: 'Jobs', i: 'grid' },
@@ -51,7 +54,7 @@ const tilesFor = (admin) => [
 ].filter((t) => !HIDDEN.includes(t.k));
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
-  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
+  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, isearch: { t: 'Issue search', s: 'All issues, with filters' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
   sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
@@ -532,6 +535,7 @@ function Stage({ job, admin, onClassic, active }) {
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot active={active} />}</div>
           {showBody && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
           {showBody && open === 'icard' && <SphereIssues job={job} />}
+          {showBody && open === 'isearch' && <IssueSearchPanel job={job} />}
           {showBody && open === 'email' && <SphereMail job={job} />}
           {showBody && open === 'aplan' && <SphereAPs job={job} />}
           {showBody && open === 'ptrack' && <SphereParcels job={job} />}
