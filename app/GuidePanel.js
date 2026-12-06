@@ -305,7 +305,7 @@ export default function GuidePanel() {
     let t = 'RESUME. This voice session started again in the middle of a conversation. Do NOT introduce yourself and do NOT repeat earlier steps.\n';
     if (n === 0) t += 'No issue is in progress. Continue the talk below.';
     else if (n === 9) t += 'The issue ' + ((d && d.no) || '') + ' was already saved. Nothing is in progress; ask what they need next.';
-    else t += 'Issue flow steps: 1 project, 2 element, 3 tick the status in the parameter list under the model, 4 card number and status, 5 Critical or Non-critical, 6 who writes the text and the questions, 7 the professional text, 8 confirmation, 9 saved.\nDone so far: ' + (n > 1 ? 'steps 1 to ' + (n - 1) : 'none') + '. Card ' + ((d && d.no) || 'not made yet') + ', element ' + (el || 'not set') + ', priority ' + ((d && d.priority) || 'not set') + ', text ' + ((d && d.text) ? '"' + d.text.slice(0, 400) + '"' : 'not written') + '.\nContinue from step ' + n + ' (' + STEPS[n - 1] + ').' + (n === 8 ? ' Read the text back in one sentence and ask if you may register it.' : '');
+    else t += 'Scenario steps: 1 Project, 2 Model, 3 Choose (pencil or magnifier), 4 New issue, 5 Seen before, 6 Finish. Call get_state to see which step is really done.\nDone so far: ' + (n > 1 ? 'steps 1 to ' + (n - 1) : 'none') + '. Card ' + ((d && d.no) || 'not made yet') + ', element ' + (el || 'not set') + ', priority ' + ((d && d.priority) || 'not set') + ', text ' + ((d && d.text) ? '"' + d.text.slice(0, 400) + '"' : 'not written') + '.\nContinue from step ' + n + ' (' + STEPS[n - 1] + ').' + (n === 8 ? ' Read the text back in one sentence and ask if you may register it.' : '');
     if (talk) t += '\nRecent conversation:\n' + talk;
     return { text: t, n };
   };
