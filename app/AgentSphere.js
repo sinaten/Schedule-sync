@@ -30,9 +30,9 @@ const IC = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 };
 const tilesFor = (admin) => [
-  { k: 'issue', n: 'New issue', i: 'pen' },
+  { k: 'issue', n: 'Inspection', i: 'insp', c: '#ffd57a' },
   { k: 'model', n: '3D model', i: 'box' },
-  { k: 'issues', n: 'Inspection', i: 'insp', c: '#ffd57a' },
+  { k: 'issues', n: 'Issues list', i: 'clip' },
   { k: 'follow', n: 'Follow-up', i: 'bell' },
   { k: 'weather', n: 'Weather', i: 'wx', c: '#ffc46b' },
   { k: 'home', n: 'Jobs', i: 'grid' },
@@ -47,8 +47,8 @@ const tilesFor = (admin) => [
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
 ];
 const DEFS = {
-  model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
-  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
+  model: { t: '3D model', s: 'Revit model' }, issue: { t: 'Inspection', s: 'New issue card' },
+  weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Issues list', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
   sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
