@@ -420,7 +420,7 @@ export default function GuidePanel() {
       fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; if (j.on === false) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } else if (R.current.auto) { R.current.auto = false; if (tvRef.current && !R.current.voice) tvRef.current(); } } }).catch(() => {});
     };
     window.addEventListener('ss-guide', f);
-    const dv = () => { const r = R.current; if (r.voice) return; if (r.open && r.on !== null) { if (tvRef.current) tvRef.current(); } else r.auto = true; };   // two quick taps on the Sina button start the voice talk
+    const dv = () => { const r = R.current; if (r.voice) { if (tvRef.current) tvRef.current(); return; } r.auto = true; if (!r.open) f(); else { r.auto = false; if (tvRef.current) tvRef.current(); } };   // two quick taps on the Sina button switch the voice talk on or off; the chat page is not shown
     window.addEventListener('ss-sina-voice', dv);
     return () => { window.removeEventListener('ss-guide', f); window.removeEventListener('ss-sina-voice', dv); stopHear(); stopRt(); stopSv(true); };
   }, []);

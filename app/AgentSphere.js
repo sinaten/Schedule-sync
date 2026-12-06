@@ -256,8 +256,12 @@ function Stage({ job, admin, onClassic, active }) {
     bornRef.current[key] = performance.now(); setWins((w) => [...w, key]); speak(700); setStatus(DEFS[key].t + ' joined the orbit. Tap it to open');
   };
   const summonRef = useRef(null); summonRef.current = summon;
+  const dtRef = useRef(null); dtRef.current = () => { if (!activeRef.current) return; if (!winsRef.current.includes('sina')) { bornRef.current.sina = performance.now(); setWins((w) => (w.includes('sina') ? w : [...w, 'sina'])); } setSinaLive(true); };
   useEffect(() => {   // the SINA and QR round buttons at the bottom: in the sphere view they send Sina / the scanner into the orbit instead of opening the wide panel
-    const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current(b.classList.contains('ms-sina') ? 'sina' : 'scan'); if (b.classList.contains('ms-sina')) { const nw = Date.now(); if (nw - (window.__ssSinaTap || 0) < 700) { window.__ssSinaTap = 0; try { window.dispatchEvent(new Event('ss-sina-voice')); } catch (x) { /* ignore */ } } else window.__ssSinaTap = nw; } };
+    const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (!b.classList.contains('ms-sina')) { if (summonRef.current) summonRef.current('scan'); return; }
+      // Sina button: one tap sends/opens the card as before (after a short wait); two quick taps only switch the voice on or off and keep the card turning round the sphere, the chat stays closed
+      if (window.__ssSinaT) { clearTimeout(window.__ssSinaT); window.__ssSinaT = 0; if (dtRef.current) dtRef.current(); try { window.dispatchEvent(new Event('ss-sina-voice')); } catch (x) { /* ignore */ } }
+      else window.__ssSinaT = setTimeout(() => { window.__ssSinaT = 0; if (summonRef.current) summonRef.current('sina'); }, 350); };
     document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
   }, []);
   useEffect(() => { if (open === 'sina' && body) setSinaLive(true); }, [open, body]);
@@ -321,7 +325,7 @@ function Stage({ job, admin, onClassic, active }) {
     const t = setInterval(() => {
       if (!activeRef.current) return;
       const n = document.querySelector('.sina-wrap');
-      if (n && !n.closest('.sp-ovb') && openRef.current !== 'sina' && !fly.current.busy) window.dispatchEvent(new Event('ss-guide'));
+      if (n && !n.closest('.sp-ovb') && openRef.current !== 'sina' && !fly.current.busy && !document.body.classList.contains('ss-guide-live')) window.dispatchEvent(new Event('ss-guide'));
     }, 500);
     return () => clearInterval(t);
   }, []);
