@@ -308,6 +308,7 @@ export default function GuidePanel() {
   };
   const rtTool = async (name, args) => {
     const r = R.current;
+    if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
     if (name === 'fill_card') {
       // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
       if (!r.draft) r.draft = { no: await nextCard(), status: 'Open', priority: '', element: String(window.__ssLastCopy || ''), text: '' };

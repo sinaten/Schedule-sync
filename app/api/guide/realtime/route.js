@@ -1,4 +1,5 @@
 import { db } from '../../../../lib/db';
+import { LIB } from '../../../sphereOpener';
 import { currentUser } from '../../../../lib/user';
 import { GUIDE_TEXT } from '../../../../lib/siteguide';
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,7 @@ export async function POST(req) {
     'Give the issue walkthrough one step at a time and wait for the person after each step. Walkthrough facts:',
     walk,
     project ? `The person is now in the project "${project}". After your first words, tell them so and ask once if they want to go to another of their projects; if yes, call ask_site (it shows their projects as options to tick).` : 'The person is not inside a project page right now.',
+    'OPENING SPHERE WINDOWS: when the person asks to open or show one of these windows, call open_icon with its key and then say ONE very short friendly sentence (for example "Sure, here is your email"); never say you have no access to them, and never read the key out. Keys: '+LIB.filter((i) => i.ready).map((i) => i.key + ' = ' + i.name + ' (' + i.words.join(', ') + ')').join('; ')+'. If the window is not in this list, say it is not set up yet.',
     'You can also switch the page tab (Inspection, Follow-up, AI) when asked: call ask_site with the request.',
     'INFORMATION GATHERING: when the person describes an issue in a few casual words (for example "pipe leaking"), do not write it yet. Ask up to 4 short, specific questions, ONE per reply, only the ones still unknown: (1) where exactly (area, system, element number), (2) what exactly was observed (how it looks, how bad), (3) the impact or risk (safety, water damage, schedule), (4) what action they want (repair, inspect, isolate, test). Skip a question when the answer is already known. Stop asking when the person says they have nothing more or gives the go-ahead. Then write the professional write-up from all the answers, never inventing facts.',
     'Never invent facts about the site; use ask_site.',
@@ -58,6 +60,7 @@ export async function POST(req) {
     tools: [
       { type: 'function', name: 'ask_site', description: 'Look up facts about the site, projects, locations and issue cards, or find/open a project. Allowed anytime.', parameters: { type: 'object', properties: { question: { type: 'string', description: 'What the person wants to know or open, in their own words' } }, required: ['question'] } },
       { type: 'function', name: 'fill_card', description: 'Write or correct fields of the New issue card on screen. Only the fields you give change.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The issue, as a professional English write-up' }, priority: { type: 'string', enum: ['critical', 'noncritical'] }, element: { type: 'string', description: 'Element number, digits only' } } } },
+      { type: 'function', name: 'open_icon', description: 'Open a window of the sphere on the screen (weather, email, parcels, model and so on). Use it whenever the person asks to open or show one.', parameters: { type: 'object', properties: { key: { type: 'string', enum: LIB.filter((i) => i.ready).map((i) => i.key) } }, required: ['key'] } },
       { type: 'function', name: 'save_issue', description: 'Save the New issue card. ONLY after the person clearly confirmed.', parameters: { type: 'object', properties: {} } },
       { type: 'function', name: 'manager_register', description: 'Ask the manager to check that the issue is really registered, and to register it itself if it is not. Use it when the person says the issue was not saved or not registered, or when save_issue failed.', parameters: { type: 'object', properties: {} } },
     ],
