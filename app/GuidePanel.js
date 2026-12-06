@@ -188,7 +188,7 @@ export default function GuidePanel() {
     try {
       const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, news: newsText(jobOf()), messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok) { reply = j.reply || ''; if (j.sphere) { const it = runOpener(j.sphere); if (it) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
+      if (res.ok) { reply = j.reply || ''; if (j.sphere) { const it = runOpener(j.sphere); if (it && !reply) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
       else if (j.error === 'off') { setSt((s) => ({ ...(s || {}), on: false })); } else setErr(j.error || 'No answer');
     } catch (e) { setErr('No connection'); }
