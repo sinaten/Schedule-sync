@@ -386,8 +386,11 @@ export default function GuidePanel() {
     const dc = pc.createDataChannel('oai-events');
     r.rt = { pc, dc, stm, au };
     dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: RESUME_SAY } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
+    r.respOn = false; r.needResp = false; r.pend = 0;
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'response.created') r.respOn = true;
+      else if (m.type === 'response.done') { r.respOn = false; if (r.needResp && !r.pend) { r.needResp = false; try { dc.send(JSON.stringify({ type: 'response.create' })); } catch (x) { /* ignore */ } } }
       { const T = r.tm || (r.tm = {}), now = Date.now();
         if (m.type === 'input_audio_buffer.speech_stopped') { T.stop = now; T.tools = 0; T.n = 0; T.first = 0; }
         else if (m.type === 'response.output_audio.delta' || m.type === 'response.audio.delta') { if (T.stop && !T.first) { T.first = now; setLat('\u23f1 ' + ((now - T.stop) / 1000).toFixed(1) + ' s from your last word to her voice' + (T.n ? ' \u00b7 ' + T.n + ' tool' + (T.n > 1 ? 's' : '') + ' (' + (T.tools / 1000).toFixed(1) + ' s)' : '')); } } }
@@ -396,12 +399,15 @@ export default function GuidePanel() {
       else if (m.type === 'response.function_call_arguments.done') {
         let a = {}; try { a = JSON.parse(m.arguments || '{}'); } catch (x) { a = {}; }
         const t0 = Date.now();
+        r.pend = (r.pend || 0) + 1;
         const out = await rtTool(m.name, a);
         { const T = r.tm || (r.tm = {}); T.tools = (T.tools || 0) + (Date.now() - t0); T.n = (T.n || 0) + 1; }
         try {
           dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: m.call_id, output: JSON.stringify(out) } }));
-          dc.send(JSON.stringify({ type: 'response.create' }));
         } catch (x) { /* ignore */ }
+        // ONE answer only: several tools in the same turn never start several voices; the answer starts once, after the current one has ended and every tool is back
+        r.pend = Math.max(0, (r.pend || 1) - 1);
+        if (!r.pend) { if (r.respOn) r.needResp = true; else { try { dc.send(JSON.stringify({ type: 'response.create' })); } catch (x) { /* ignore */ } } }
       }
     };
     { let last = ''; const push = () => { try { if (dc.readyState !== 'open') return; const now = liveState(); if (now === last) return; last = now; dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: 'LIVE STATE: ' + now }] } })); } catch (x) { /* ignore */ } }; r.rt.st = setInterval(push, 1200); }
