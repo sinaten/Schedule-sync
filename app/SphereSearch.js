@@ -41,7 +41,7 @@ export default function SphereSearch({ job, id, x, y }) {
             <div><b style={{ fontSize: 14 }}>Issue search</b><div style={{ fontSize: 12, color: '#6b675c' }}>Element {id} {'·'} {hit.length} {hit.length === 1 ? 'card' : 'cards'}</div></div>
             <button type="button" onClick={() => setOn(false)} aria-label="Close" style={{ width: 26, height: 26, borderRadius: 13, border: '1px solid #d9d5c8', background: '#fff', cursor: 'pointer', padding: 0 }}>{'×'}</button>
           </div>
-          {hit.map((r) => <InspItem key={r.element_id} job={job} r={r} />)}
+          {hit.map((r) => <InspItem key={r.element_id} job={job} r={r} rows={rows} />)}
         </div>
       )}
     </>

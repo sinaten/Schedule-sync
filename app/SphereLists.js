@@ -16,7 +16,7 @@ export function useIssues(job) {
   const [rows, setRows] = useState(null);
   useEffect(() => {
     let dead = false;
-    const load = () => fetch('/api/issue?list=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead && j.issues) setRows(j.issues); }).catch(() => { if (!dead) setRows((x) => x || []); });
+    const load = () => fetch('/api/issue?list=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead && j.issues) setRows(Object.assign(j.issues, { can: !!j.can, reload: load })); }).catch(() => { if (!dead) setRows((x) => x || []); });
     load(); const t = setInterval(() => { if (!document.hidden) load(); }, 30000);
     return () => { dead = true; clearInterval(t); };
   }, [job]);
@@ -143,7 +143,7 @@ export function SphereMail({ job }) {
 // Inspection (the lamp): the issues with their linked action plan that this person may see. Today on top, the next 3 days below it for planning.
 const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const startsSoon = (ap, t, t3) => { if (!ap) return false; const a = day(ap.start_date); return !!a && a > t && a <= t3; };
-export function InspItem({ job, r }) {
+export function InspItem({ job, r, rows }) {
   const ap = r.ap;
   return (
     <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>
@@ -151,6 +151,11 @@ export function InspItem({ job, r }) {
         <b style={{ fontSize: 13.5 }}>{r.card}</b><StatusChip st={r.status} locked /><PriorityTag pr={r.priority} />
       </div>
       <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} portalCam /></div>
+      {!ap && rows && rows.can && (
+        <div style={{ padding: '8px 12px', borderTop: '1px solid #efece3' }}>
+          <button type="button" onClick={async () => { try { await fetch('/api/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, element: r.element_id, action: 'ap-create' }) }); } catch (e) { /* ignore */ } if (rows.reload) rows.reload(); }} style={{ border: '1px solid #e8710a', background: '#fff', color: '#e8710a', borderRadius: 14, padding: '5px 14px', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Convert to Action Plan</button>
+        </div>
+      )}
       {ap && (
         <div style={{ borderTop: '1.5px solid #8fcfa2', background: '#eef8f0', borderRadius: '0 0 11px 11px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', flexWrap: 'wrap' }}>
@@ -171,9 +176,9 @@ export function SphereInspect({ job, onAll }) {
   return (
     <div style={wrap}>
       <TodayBar n={today.length} what={today.length === 1 ? 'issue' : 'issues'} />
-      {today.length === 0 ? <Empty t="Nothing today" /> : today.map((r) => <InspItem key={r.element_id} job={job} r={r} />)}
+      {today.length === 0 ? <Empty t="Nothing today" /> : today.map((r) => <InspItem key={r.element_id} job={job} r={r} rows={rows} />)}
       <div style={{ padding: '14px 12px 0', fontSize: 12, color: '#6b675c' }}><b style={{ color: '#141413', fontSize: 13 }}>Next 3 days</b> {'·'} {soon.length}</div>
-      {soon.length === 0 ? <Empty t="Nothing planned" /> : soon.map((r) => <InspItem key={r.element_id} job={job} r={r} />)}
+      {soon.length === 0 ? <Empty t="Nothing planned" /> : soon.map((r) => <InspItem key={r.element_id} job={job} r={r} rows={rows} />)}
       {onAll && <div style={{ textAlign: 'center', padding: '8px 0 16px' }}><button type="button" onClick={onAll} style={{ border: '1px solid #d9d5c8', background: '#fff', borderRadius: 16, padding: '6px 14px', fontSize: 13, cursor: 'pointer' }}>Show all issues</button></div>}
     </div>
   );
