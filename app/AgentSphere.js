@@ -67,7 +67,7 @@ function fitFrame(fr, key) {
     }
   } catch (e) { /* ignore */ }
 }
-const FRAMES = { project: '/?embed=1', home: '/?embed=1', scan: '/scan', admin: '/admin' };
+const FRAMES = { project: '/?embed=1', home: '/?embed=1', scan: '/scan?embed=1', admin: '/admin' };
 // Sina's chat panel (it normally opens as a wide strip at the bottom) is moved into the window while the window is open, and put back when it goes back to the orbit
 function SinaSlot({ active }) {
   const ref = useRef(null), nodeRef = useRef(null), homeRef = useRef(null);

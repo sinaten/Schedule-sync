@@ -50,7 +50,7 @@ export function SphereIssues({ job }) {
             <StatusChip st={r.status} locked />
             <PriorityTag pr={r.priority} />
           </div>
-          <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} /></div>
+          <div style={{ background: '#fbeedb', borderTop: '3px solid #e8710a', padding: '2px 4px 8px' }}><IssuePanel job={job} element={r.element_id} portalCam /></div>
         </div>
       ))}
     </div>
@@ -74,7 +74,7 @@ export function SphereAPs({ job }) {
               <StatusChip st={ap.status} locked />
             </div>
             <div style={{ padding: '0 12px 6px', fontSize: 12, color: '#6b675c' }}>{r.card} {'·'} {day(ap.start_date) || '…'} to {day(ap.end_date) || '…'}</div>
-            <div style={{ padding: '0 4px 8px' }}><IssuePanel job={job} element={r.element_id} scope="ap" /></div>
+            <div style={{ padding: '0 4px 8px' }}><IssuePanel job={job} element={r.element_id} scope="ap" portalCam /></div>
           </div>
         </div>
       ); })}

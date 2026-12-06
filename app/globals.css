@@ -262,3 +262,7 @@ body.ms-sphere.ss-guide-open{padding-bottom:0}
 .sc-embed .sc-frame svg{width:min(260px,32vh,64vw);height:auto}
 .sc-embed .sc-frame p{font-size:14px}
 .sc-embed .sc-btn{min-height:44px}
+/* AI sphere windows: pop-ups of the cards (Comments, Files, Gallery) open on the card itself, sized to the card; the camera is opened on the whole screen through a portal */
+.sp-ovb{contain:layout}
+.sp-ovb div[style*="z-index: 2000"]{bottom:0!important}
+.sp-ovb div[style*="z-index: 2000"][style*="inset"]{padding-bottom:16px!important}

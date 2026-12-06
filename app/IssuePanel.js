@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { upload as blobUpload } from '@vercel/blob/client';
 import { TOKEN, camToEdit, camFromEdit } from '../lib/camviews';
 import CamIcon from './CamIcon';
@@ -66,7 +67,7 @@ function Sheet({ children, name, foot, close, dock }) {
 }
 
 // Issue card of one part: description, comments chat, files and photos.
-export default function IssuePanel({ job, element, onMsg, initialSheet = '', autoCam = false, scope = 'issue', onClose, seen = -1 }) {
+export default function IssuePanel({ job, element, onMsg, initialSheet = '', autoCam = false, scope = 'issue', onClose, seen = -1, portalCam = false }) {
   const [d, setD] = useState(null);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(false);
@@ -281,11 +282,14 @@ export default function IssuePanel({ job, element, onMsg, initialSheet = '', aut
         <button type="button" style={tab} onClick={() => setSheet('photos')}>Gallery{cnt(photos.length)}</button>
       </div>
 
-      {cam && (
+      {cam && (portalCam && typeof document !== 'undefined' ? createPortal(
+        <div onClick={(e) => e.stopPropagation()} style={{ position: 'fixed', inset: 0, zIndex: 3000, background: '#141413' }}>
+          <iframe src="/scan" title="Camera" allow="camera; microphone; geolocation" style={{ width: '100%', height: '100%', border: 0 }} />
+        </div>, document.body) : (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: '#141413' }}>
           <iframe src="/scan" title="Camera" allow="camera; microphone; geolocation" style={{ width: '100%', height: '100%', border: 0 }} />
         </div>
-      )}
+      ))}
       {view && (
         <div onClick={() => setView(null)} style={{ position: 'fixed', inset: 0, zIndex: 3500, background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {view.kind === 'video' ? <video src={url(view.pathname)} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: '100vw', maxHeight: '100vh' }} /> : <img src={url(view.pathname)} alt="" style={{ maxWidth: '100vw', maxHeight: '100vh', objectFit: 'contain' }} />}
