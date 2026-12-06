@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import Users from './Users';
 import ProjectHub from './ProjectHub';
-import Workflow from './Workflow';
 import ApiTab from './ApiTab';
 import DataMapping from './DataMapping';
 import Settings from './Settings';
@@ -22,7 +21,7 @@ import Followers from './Followers';
 import BoxTab from './BoxTab';
 
 export default function AdminTabs({ initialTab, media }) {
-  const [tab, setTab] = useState(['users', 'projects', 'workflow', 'datamap', 'media', 'analysis', 'manage', 'settings', 'ai', 'followers', 'box'].includes(initialTab) ? initialTab : 'users');
+  const [tab, setTab] = useState(['users', 'projects', 'datamap', 'media', 'analysis', 'manage', 'settings', 'ai', 'followers', 'box'].includes(initialTab) ? initialTab : initialTab === 'workflow' ? 'ai' : 'users');
   const [idn, setIdn] = useState(0);
   const [dead, setDead] = useState(0);
   useEffect(() => { fetch('/api/parcels?count=1', { cache: 'no-store' }).then((r) => r.json()).then((j) => setDead(j.count || 0)).catch(() => {}); }, []);
@@ -32,8 +31,8 @@ export default function AdminTabs({ initialTab, media }) {
   );
   return (
     <>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>{t('users', 'Users')}{t('projects', 'Projects')}{t('workflow', 'Workflow')}{t('datamap', idn > 0 ? <>Data mapping <span style={{ background: '#d64545', color: '#fff', borderRadius: 999, fontSize: 12, padding: '1px 7px', marginLeft: 4 }}>{idn}</span></> : 'Data mapping')}{t('media', 'Photos & videos')}{t('analysis', 'Analysis')}{t('manage', 'User manage')}{t('settings', 'Settings')}{t('ai', 'AI')}{t('api', 'API')}{t('followers', 'Followers')}{t('box', dead > 0 ? <>Box <span style={{ background: '#d64545', color: '#fff', borderRadius: 999, fontSize: 12, padding: '1px 7px', marginLeft: 4 }}>{dead}</span></> : 'Box')}</div>
-      {tab === 'users' ? <Users /> : tab === 'projects' ? <ProjectHub /> : tab === 'workflow' ? <Workflow /> : tab === 'datamap' ? <><DataMapping /><IdFormat /></> : tab === 'media' ? media : tab === 'analysis' ? <Analysis /> : tab === 'manage' ? <UserManage /> : tab === 'ai' ? <AiAdmin /> : tab === 'api' ? <ApiTab /> : tab === 'followers' ? <Followers /> : tab === 'box' ? <BoxTab /> : <><Settings /><CamQrTable /><ColourRules /><FadeSettings /><div style={{ marginTop: 28 }}><MediaRules /></div><p className="muted" style={{ fontSize: 13, margin: '10px 0' }}>Photo distance (green / orange) moved to AI {'\u203a'} Agents {'\u203a'} Eyes of Sina {'\u203a'} Location Guard.</p><AccessRules /><UserAccess /><HistoryRules /></>}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>{t('users', 'Users')}{t('projects', 'Projects')}{t('datamap', idn > 0 ? <>Data mapping <span style={{ background: '#d64545', color: '#fff', borderRadius: 999, fontSize: 12, padding: '1px 7px', marginLeft: 4 }}>{idn}</span></> : 'Data mapping')}{t('media', 'Photos & videos')}{t('analysis', 'Analysis')}{t('manage', 'User manage')}{t('settings', 'Settings')}{t('ai', 'AI')}{t('api', 'API')}{t('followers', 'Followers')}{t('box', dead > 0 ? <>Box <span style={{ background: '#d64545', color: '#fff', borderRadius: 999, fontSize: 12, padding: '1px 7px', marginLeft: 4 }}>{dead}</span></> : 'Box')}</div>
+      {tab === 'users' ? <Users /> : tab === 'projects' ? <ProjectHub /> : tab === 'datamap' ? <><DataMapping /><IdFormat /></> : tab === 'media' ? media : tab === 'analysis' ? <Analysis /> : tab === 'manage' ? <UserManage /> : tab === 'ai' ? <AiAdmin /> : tab === 'api' ? <ApiTab /> : tab === 'followers' ? <Followers /> : tab === 'box' ? <BoxTab /> : <><Settings /><CamQrTable /><ColourRules /><FadeSettings /><div style={{ marginTop: 28 }}><MediaRules /></div><p className="muted" style={{ fontSize: 13, margin: '10px 0' }}>Photo distance (green / orange) moved to AI {'\u203a'} Agents {'\u203a'} Eyes of Sina {'\u203a'} Location Guard.</p><AccessRules /><UserAccess /><HistoryRules /></>}
     </>
   );
 }

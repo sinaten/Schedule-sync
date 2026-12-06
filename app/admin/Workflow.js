@@ -3,7 +3,7 @@ import { useState } from 'react';
 import RulesView from './RulesView';
 import { SCENARIO_TITLE, SCENARIO_RULES, SCENARIO_STEPS } from '../../lib/scenario';
 
-// Admin > Workflow. For now only the place for Milestones, so it is not forgotten. The order and the steps are set up later.
+// Admin > AI > Workflow. For now only the place for Milestones, so it is not forgotten. The order and the steps are set up later.
 export default function Workflow() {
   const [open, setOpen] = useState(true);
   const [sc, setSc] = useState(true);

@@ -6,7 +6,7 @@ import { phrasesOf, NEWS } from '../sphereVoice';
 import { LINE } from '../sphereSwitch';
 import { STEP_GUARD } from '../sphereState';
 
-// Admin > Workflow > Scenarios: everything Sina says and follows, collected in one place to READ. Nothing here changes how Sina works; the real files stay where they are.
+// Admin > AI > Workflow > Scenarios: everything Sina says and follows, collected in one place to READ. Nothing here changes how Sina works; the real files stay where they are.
 function Sub({ title, tag, children }) {
   const [o, setO] = useState(false);
   return (
