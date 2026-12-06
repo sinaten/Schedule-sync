@@ -1,3 +1,4 @@
+import { OPEN_LINES } from '../lib/syncvoice';
 // Sina's short warm sentences. One random sentence per time, never several together. The Phrases dropdown in the AI tab lists them.
 const NAMES = {
   weather: ['آب و هوا', 'the weather'], icard: ['ایشو کارت', 'the issue cards'], email: ['ایمیل', 'your email'], aplan: ['اکشن پلن', 'the action plans'],
@@ -7,8 +8,8 @@ const NAMES = {
 export const phrasesOf = (key) => {
   const n = NAMES[key]; if (!n) return { fa: [], en: [] };
   return {
-    fa: ['چشم، اینم ' + n[0], 'اوکی، ' + n[0] + ' رو باز کردم برات', 'بفرما، ' + n[0], 'الان ' + n[0] + ' رو میارم'],
-    en: ["Sure, here's " + n[1], 'On it!', 'Done, ' + n[1] + ' is open', 'Here you go'],
+    fa: OPEN_LINES.fa(n[0]),
+    en: OPEN_LINES.en(n[1]),
   };
 };
 export const NEWS = {

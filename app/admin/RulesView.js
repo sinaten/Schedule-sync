@@ -6,6 +6,9 @@ import { phrasesOf, NEWS } from '../sphereVoice';
 import { LINE } from '../sphereSwitch';
 import { STEP_GUARD } from '../sphereState';
 import { OLD_PHRASES, WAIT_LINE } from '../../lib/oldissue';
+import { SYNC_ITEMS, TTS_STYLE } from '../../lib/syncvoice';
+import { buildVoiceInstructions } from '../../lib/voiceprompt';
+import { SYSTEM } from '../../lib/guideagent';
 
 // Admin > AI > Workflow > Scenarios: everything Sina says and follows, collected in one place to READ. Nothing here changes how Sina works; the real files stay where they are.
 function Sub({ title, tag, children }) {
@@ -25,11 +28,16 @@ const Note = ({ children }) => <div className="muted" style={{ fontSize: 13, mar
 const Chip = ({ children }) => <span style={{ display: 'inline-block', border: '1px solid var(--line)', borderRadius: 12, padding: '1px 9px', margin: '2px 4px 2px 0', fontSize: 12 }}>{children}</span>;
 
 export default function RulesView() {
-  const V = RULES_VIEW;
+  // voice, text and spoken-voice instructions are built live from the real code, so this page never shows an old copy
+  const V = { ...RULES_VIEW, voice: buildVoiceInstructions({ name: '(the person)', lang: 'en', project: '(project)' }).split('\n').filter(Boolean), text: SYSTEM('(the person)', '(role)', [], null).split('\n').filter(Boolean), tts: { ...RULES_VIEW.tts, instructions: TTS_STYLE } };
   const keys = LIB.map((i) => i.key);
   const newsKeys = Object.keys(NEWS);
   return (
     <>
+      <Sub title="Sync Voice" tag="the ONE place where tone is written">
+        <Note>File: lib/syncvoice.js. Live voice, the text agent (Claude), the scenario and the spoken voice all read these lines from here. Change one there and all of them follow; never write tone anywhere else.</Note>
+        <List items={SYNC_ITEMS.map(([k, v]) => k + ': ' + v)} />
+      </Sub>
       <Sub title="Tone and personality" tag="voice + text">
         <Note>Lines that set how Sina talks. File: lib/guideagent.js (text), app/api/guide/realtime/route.js (voice).</Note>
         <List items={V.voice.filter((x) => /PERSONA|Speak|man:|teacher|NO INITIATIVE|language/i.test(x)).concat(V.text.filter((x) => /PERSONA|BE BRIEF|NO INITIATIVE/i.test(x)))} />
