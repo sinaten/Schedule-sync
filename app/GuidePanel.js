@@ -1,6 +1,7 @@
 'use client';
 import { markSwitch, takeSwitch } from './sphereSwitch';
 import { liveState } from './sphereState';
+import { RESUME_SAY } from '../lib/syncvoice';
 import { startKeeper, pkWant, pkTouch, pkClear, pkClosed, pkResume, pkScenario, pkIsStart, pkIsStop } from './sphereKeeper';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -384,7 +385,7 @@ export default function GuidePanel() {
     stm.getTracks().forEach((t) => pc.addTrack(t, stm));
     const dc = pc.createDataChannel('oai-events');
     r.rt = { pc, dc, stm, au };
-    dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say in one very short sentence that we continue, then ask what the next step needs, as the RESUME note says. Do not introduce yourself.' } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
+    dc.onopen = async () => { if (R.current.msgs.length) { try { let srv = null; try { const q = await fetch('/api/guide/chatlog?sid=' + encodeURIComponent(getSid()), { cache: 'no-store' }); if (q.ok) { const j = await q.json(); if (j && Array.isArray(j.lines)) srv = j.lines; } } catch (x) { srv = null; } const b = resumeBrief(srv); dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: b.text }] } })); dc.send(JSON.stringify({ type: 'response.create', response: { instructions: RESUME_SAY } })); } catch (x) { /* ignore */ } return; } if (!R.current.msgs.length) { dc.send(JSON.stringify({ type: 'response.create', response: { instructions: 'Say this introduction now, word for word: ' + sj.intro + (sj.project ? ' Then, in one short sentence, tell the person that they are now in the project ' + sj.project + ' and ask if they want to go to another project of theirs.' : '') } })); } };
     dc.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       { const T = r.tm || (r.tm = {}), now = Date.now();

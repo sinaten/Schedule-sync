@@ -1,6 +1,7 @@
 import { db } from '../../../../lib/db';
 import { LIB } from '../../../sphereOpener';
 import { currentUser } from '../../../../lib/user';
+import { INTRO } from '../../../../lib/syncvoice';
 import { buildVoiceInstructions } from '../../../../lib/voiceprompt';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -8,12 +9,6 @@ export const maxDuration = 30;
 // Needs OPENAI_API_KEY in Vercel; Sina must be on. 8 live sessions per hour per person. The real work still goes through /api/guide (Claude).
 const hits = new Map();
 const LANGNAME = { en: 'English', fa: 'Persian (Farsi)', es: 'Spanish', zh: 'Chinese' };
-const INTRO = {
-  fa: 'سلام! من سینا هستم، دستیار هوش مصنوعی تو. هر کاری بخواهی قدم به قدم کنارت هستم. فقط بگو چه کاری داری، من توضیح می‌دهم و راهنمایی می‌کنم. وقتی همه چیز آماده شد، از تو تأیید می‌گیرم و بعد ثبتش می‌کنم.',
-  en: "Hi! I'm Sina, your AI assistant. I'm with you step by step in whatever you need. Just tell me what you want to do and I'll explain and guide you. When everything is ready I'll ask for your confirmation and then register it.",
-  es: '¡Hola! Soy Sina, tu asistente de IA. Te acompaño paso a paso en lo que necesites. Cuéntame qué quieres hacer y te explico y te guío. Cuando todo esté listo, te pido confirmación y lo registro.',
-  zh: '你好！我是Sina，你的AI助手。无论你要做什么，我都会一步一步陪着你。告诉我你想做什么，我来讲解和引导。一切准备好后，我会请你确认，然后帮你登记。',
-};
 export async function POST(req) {
   const u = await currentUser();
   if (!u) return Response.json({ error: 'Sign in' }, { status: 401 });
