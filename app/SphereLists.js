@@ -12,7 +12,7 @@ const day = (s) => (s ? String(s).slice(0, 10) : '');
 const runsToday = (ap, t) => { if (!ap) return false; const a = day(ap.start_date), b = day(ap.end_date); if (!a && !b) return false; return (!a || a <= t) && (!b || b >= t); };
 const wrap = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fffdf8', color: '#141413', fontSize: 13 };
 
-function useIssues(job) {
+export function useIssues(job) {
   const [rows, setRows] = useState(null);
   useEffect(() => {
     let dead = false;
@@ -143,7 +143,7 @@ export function SphereMail({ job }) {
 // Inspection (the lamp): the issues with their linked action plan that this person may see. Today on top, the next 3 days below it for planning.
 const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const startsSoon = (ap, t, t3) => { if (!ap) return false; const a = day(ap.start_date); return !!a && a > t && a <= t3; };
-function InspItem({ job, r }) {
+export function InspItem({ job, r }) {
   const ap = r.ap;
   return (
     <div style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10 }}>

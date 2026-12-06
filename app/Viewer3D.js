@@ -4,6 +4,7 @@ import IssuePanel from './IssuePanel';
 import Snapshots from './Snapshots';
 import CamViews from './CamViews';
 import { linkNums } from './ElemLinks';
+import SphereSearch from './SphereSearch';
 import { useEffect, useRef, useState } from 'react';
 import { fadeColor } from '../lib/fade';
 
@@ -754,6 +755,7 @@ export default function Viewer3D({ job = '', kiosk = null }) {
         <div ref={box} className="v3-box" style={{ position: 'relative', height: ready ? 480 : 0, touchAction: 'none' }} />
         {ready && job && <SectionBoxes job={job} getVw={() => viewer.current} />}
         {copyBtn}
+        {cp && popId && !cpHide ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
         {frame && <div style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, border: '2.5px dashed #e8710a', borderRadius: 6, pointerEvents: 'none', zIndex: 9 }} />}
         {ready && (
           <div
