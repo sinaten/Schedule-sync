@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
+import { manage } from './sphereManager';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // Sina (the phone's big middle button). Press once: Sina is on (the button shows the moving picture), the phone listens, Sina answers in text and aloud.
@@ -177,6 +178,8 @@ export default function GuidePanel() {
       try { r.rt.dc.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } })); r.rt.dc.send(JSON.stringify({ type: 'response.create' })); } catch (e) { /* ignore */ }
       return;
     }
+    const done = manage(t);   // Sina gives the text to the manager first; an agent that claims it does the job, otherwise Sina answers as usual
+    if (done) { setText(''); setMsgs([...r.msgs, { role: 'user', content: t }, { role: 'assistant', content: done.text }]); return; }
     const next = [...r.msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
