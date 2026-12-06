@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import IssuePanel from './IssuePanel';
 import ParcelSteps from './ParcelSteps';
+import IssueMail from './IssueMail';
 import { StatusChip, PriorityTag } from './IssueList';
 
 // Pages of the AI sphere only. They READ from the same data as Inspection / Follow-up and never change those pages.
@@ -108,4 +109,33 @@ export function SphereParcels({ job }) {
 // Location and Call Sheet: the icon and the page exist; the content comes later
 export function SphereSoon({ title, text }) {
   return <div style={{ ...wrap, display: 'grid', placeItems: 'center', textAlign: 'center', color: '#6b675c', padding: 24 }}><div><div style={{ fontSize: 16, fontWeight: 700, color: '#141413' }}>{title}</div><div style={{ marginTop: 6 }}>{text}</div></div></div>;
+}
+
+// Email card: only the emails that came back for the issue cards of this project (the Issue card itself has no email part)
+export function SphereMail({ job }) {
+  const [rows, setRows] = useState(null), [sel, setSel] = useState('');
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch('/api/issue-mail?all=1&job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead) setRows(j.mails || []); }).catch(() => { if (!dead) setRows([]); });
+    load(); const t = setInterval(() => { if (!document.hidden) load(); }, 30000); window.addEventListener('ss-mail-read', load);
+    return () => { dead = true; clearInterval(t); window.removeEventListener('ss-mail-read', load); };
+  }, [job]);
+  if (!rows) return <div style={wrap}><Wait /></div>;
+  const pick = (m) => {
+    setSel(sel === m.element_id ? '' : m.element_id);
+    if (!m.seen) fetch('/api/mail-alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, element: m.element_id }) }).then(() => { try { window.dispatchEvent(new Event('ss-mail-read')); } catch (e) { /* ignore */ } }).catch(() => {});
+  };
+  return (
+    <div style={wrap}>
+      {rows.length === 0 ? <div style={{ textAlign: 'center', color: '#6b675c', padding: '46px 20px' }}>No emails yet.</div> : rows.map((m) => (
+        <div key={m.id} style={{ border: '1px solid #e7e3d8', borderRadius: 12, background: '#fff', margin: 10, padding: '8px 10px' }}>
+          <div role="button" tabIndex={0} onClick={() => pick(m)} onKeyDown={(e) => { if (e.key === 'Enter') pick(m); }} style={{ cursor: 'pointer' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{m.label || 'Issue card'}{m.subject ? ' · ' + m.subject : ''}</b>{!m.seen && <span style={{ color: '#b3261e', fontSize: 12 }}>New</span>}</div>
+            <div style={{ color: '#6b675c', marginTop: 2 }}>{m.alert ? '⚠ ' : ''}{m.summary || m.from_addr}</div>
+          </div>
+          {sel === m.element_id && <div style={{ marginTop: 8 }}><IssueMail job={job} element={m.element_id} /></div>}
+        </div>
+      ))}
+    </div>
+  );
 }

@@ -18,6 +18,14 @@ export async function GET(req) {
   const q = new URL(req.url).searchParams, job = q.get('job') || '', element = q.get('element') || '';
   if (!u || !job || !canJob(u, job)) return no();
   const sql = await mailDb();
+  if (q.get('all')) {   // every received email of this project (the sphere's Email card)
+    const all = await sql`select id, element_id, from_addr, subject, summary, alert, created_at from issue_mails where job = ${job} and dir = 'in' order by created_at desc limit 60`;
+    let seen = new Set();
+    try { seen = new Set((await sql`select mail_id from mail_reads where username = ${u.name || ''}`).map((r) => r.mail_id)); } catch (e) { /* optional */ }
+    const labels = {};
+    try { const isql = await issuesDb(); const lab = (await issueLabeler(isql))(job); for (const r of await isql`select element_id, no from issues where job = ${job}`) if (r.no) labels[r.element_id] = lab(r.no); } catch (e) { /* optional */ }
+    return Response.json({ mails: all.map((r) => ({ ...r, seen: seen.has(r.id), label: labels[r.element_id] || '' })) });
+  }
   let rows = await sql`select id, dir, from_addr, to_addr, cc, subject, summary, body, alert, by_user, created_at from issue_mails where job = ${job} and element_id = ${element} order by created_at desc limit 30`;
   try {
     const seen = new Set((await sql`select mail_id from mail_reads where username = ${u.name || ''}`).map((r) => r.mail_id));

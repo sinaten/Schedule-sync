@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
 import { startPlanner } from './sphereRules';
-import { SphereIssues, SphereAPs, SphereParcels, SphereSoon } from './SphereLists';
+import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereSoon } from './SphereLists';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
@@ -20,6 +20,7 @@ const IC = {
   qr: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 19h2M19 14h2"/>',
   msg: '<path d="M4 5h16v11H9l-5 4z"/>',
   wx: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M9 13.9v1.6M2.5 9h1.6M13.9 9h1.6M4.4 4.4l1.1 1.1M12.5 12.5l1.1 1.1M13.6 4.4l-1.1 1.1M5.5 12.5l-1.1 1.1"/><path d="M8 21a3.6 3.6 0 0 1 .6-7.1 5 5 0 0 1 9.6 1.1A3 3 0 0 1 17.5 21z"/>',
+  email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   icard: '<path d="M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9z"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
   aplan: '<circle cx="12" cy="12" r="1"/><path d="M11.3 2.1A10 10 0 1 0 21.9 12.7"/><path d="M8.5 5A7 7 0 1 0 19 15.5"/><path d="m12 12 9-9"/><path d="M17 3h4v4"/>',
   ptrack: '<circle cx="5" cy="17" r="2"/><circle cx="15" cy="17" r="2"/><path d="M7 17h6"/><path d="M3 17V6a1 1 0 0 1 1-1h9v12"/><path d="M13 8h4l3 3v6h-3"/>',
@@ -37,6 +38,7 @@ const tilesFor = (admin) => [
   { k: 'scan', n: 'Scan QR', i: 'qr' },
   { k: 'sina', n: 'Sina', i: 'msg' },
   { k: 'icard', n: 'Issue card', i: 'icard', c: '#ff8a80' },
+  { k: 'email', n: 'Email', i: 'email', c: '#8fb8ff' },
   { k: 'aplan', n: 'Action plan', i: 'aplan', c: '#7be0b0' },
   { k: 'ptrack', n: 'Parcel tracking', i: 'ptrack', c: '#ffc46b' },
   { k: 'loc', n: 'Location', i: 'loc', c: '#7fe3ff' },
@@ -46,7 +48,7 @@ const tilesFor = (admin) => [
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
   weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
-  sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
+  sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
 // the site pages shown in the windows are scaled to the window: smaller text and controls, content wraps instead of being cut; in the Project card the repeated top bar and round buttons are hidden
@@ -265,7 +267,7 @@ function Stage({ job, admin, onClassic, active }) {
   useEffect(() => {
     if (!active) return undefined;
     let dead = false;
-    const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts((c) => ({ ...c, issues: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 })); }).catch(() => {});
+    const load = () => fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (dead || !j) return; setCounts((c) => ({ ...c, issues: (j.items || []).filter((it) => it.job === job).length, email: (j.items || []).filter((it) => it.job === job).length, follow: j.parcels || 0, sina: j.inspector || 0 })); }).catch(() => {});
     load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000);
     window.addEventListener('ss-mail-read', load);
     return () => { dead = true; clearInterval(t); window.removeEventListener('ss-mail-read', load); };
@@ -499,6 +501,7 @@ function Stage({ job, admin, onClassic, active }) {
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: open === 'sina' ? 'block' : 'none' }}>{sinaLive && <SinaSlot active={active} />}</div>
           {showBody && open === 'weather' && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'auto', background: '#fff' }}><WeatherTab job={job} bare /></div>}
           {showBody && open === 'icard' && <SphereIssues job={job} />}
+          {showBody && open === 'email' && <SphereMail job={job} />}
           {showBody && open === 'aplan' && <SphereAPs job={job} />}
           {showBody && open === 'ptrack' && <SphereParcels job={job} />}
           {showBody && open === 'loc' && <SphereSoon title="Location" text="Coming soon. You will tell me what goes here." />}
