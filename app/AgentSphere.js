@@ -428,7 +428,11 @@ function Stage({ job, admin, onClassic, active }) {
   if (!geo) return null;
   const { R, S } = geo, pad = 10, houseSize = 64;
   const D = 2 * (R + S * .62), cx = geo.w / 2, cy = geo.h / 2;
-  const cw = Math.round(Math.max(104, Math.min(geo.w * .22, 170))), ch = Math.round(cw * .68), Ro = Math.round(Math.min(geo.w * .40, 270));
+  // the more cards, the wider the orbit (so they never overlap); when the screen has no more room the cards shrink a little instead
+  const cw0 = Math.round(Math.max(104, Math.min(geo.w * .22, 170))), Ro0 = Math.round(Math.min(geo.w * .40, 270)), nW = wins.length;
+  const need = nW * cw0 * 1.08 / (2 * Math.PI), maxR = Math.max(Ro0, geo.w / 2 - cw0 * .45);
+  const Ro = Math.round(Math.min(Math.max(Ro0, need), maxR)), kc = need > Ro ? Math.max(.55, Ro / need) : 1;
+  const cw = Math.round(cw0 * kc), ch = Math.round(cw * .68);
   // the orbit is lifted so that its lowest card stays above the five round buttons
   const cyo = Math.round(Math.min(cy, geo.h - 44 - Ro * .26 - ch * .62));
   const sc = Math.max(.25, Math.min(1, (Ro - cw * .5) * 2 / D));
