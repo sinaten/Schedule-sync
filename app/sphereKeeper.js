@@ -1,5 +1,5 @@
 // PageKeeper: while Sina explains or fills a page of the AI sphere, once a second it checks that the page is really open.
-// - closed and not seen open: one command to open it (never when it is already open, so nothing flickers)
+// - nothing is open and the page was not seen open: one command to open it (never when it is open, and never while another window is open, so nothing flickers)
 // - closed again by the person twice, or it never opens: it stops, tells Sina "the page is closed" (no explaining, no filling) and keeps a memory
 // - when the page is open again: Sina goes on from the remembered point, not from the start
 // Every decision is logged with the prefix [PageKeeper].
@@ -31,6 +31,7 @@ export function startKeeper(emit, getDraft) {
         else if (!s.seen) { s.seen = true; save(s); }
         return;
       }
+      if (sph.open) return;                                        // the person is in another window (for example the model): never fight that
       if (s.closed || Date.now() < hold) return;                   // stopped, or still waiting after an open command
       if (s.seen) { s.closes = (s.closes || 0) + 1; s.seen = false; } else { s.tries = (s.tries || 0) + 1; }
       if ((s.closes || 0) >= 2 || (s.tries || 0) >= 2) { s.closed = true; save(s); log('page closed, stop', s.want); emit('closed', pkMemory()); return; }
