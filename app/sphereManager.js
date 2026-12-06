@@ -19,5 +19,8 @@ const AGENTS = [
 export function manage(text, lang) {
   if (typeof document === 'undefined' || !document.body.classList.contains('ms-sphere')) return null;
   for (const a of AGENTS) { if (a.claims(text)) return a.run(text, lang); }
+  // a short "open ..." command that names no known icon: Sina says she did not understand, instead of guessing
+  const t = String(text || '').toLowerCase().trim();
+  if (t.length <= 30 && /(باز کن|بازکن|open|abre|打开)/.test(t)) return { text: lang === 'fa' ? 'متوجه نشدم، کدوم رو باز کنم؟' : "I didn't get that, which one should I open?" };
   return null;
 }
