@@ -38,7 +38,7 @@ const tilesFor = (admin) => [
   { k: 'scan', n: 'Scan QR', i: 'qr' },
   { k: 'sina', n: 'Sina', i: 'msg' },
   { k: 'icard', n: 'Issue card', i: 'icard', c: '#ff8a80' },
-  { k: 'email', n: 'Email', i: 'email', c: '#8fb8ff' },
+  { k: 'email', n: 'Email', i: 'email', c: '#4aa3ff' },
   { k: 'aplan', n: 'Action plan', i: 'aplan', c: '#7be0b0' },
   { k: 'ptrack', n: 'Parcel tracking', i: 'ptrack', c: '#ffc46b' },
   { k: 'loc', n: 'Location', i: 'loc', c: '#7fe3ff' },
@@ -275,10 +275,9 @@ function Stage({ job, admin, onClassic, active }) {
   const alertTot = useRef({});
   useEffect(() => {   // the planner agent: when a rule fires, its card joins the orbit with a lit bell. It is never opened for the person.
     if (!active || !job) return undefined;
-    return startPlanner(job, (key, n) => {
+    return startPlanner(job, (key, n, count) => {
       if (!DEFS[key]) return;
-      alertTot.current[key] = (alertTot.current[key] || 0) + n;
-      setCounts((c) => ({ ...c, [key]: alertTot.current[key] }));
+      if (count) { alertTot.current[key] = (alertTot.current[key] || 0) + n; setCounts((c) => ({ ...c, [key]: alertTot.current[key] })); }
       if (!winsRef.current.includes(key) && !openRef.current && !fly.current.busy) { bornRef.current[key] = performance.now(); setWins((w) => (w.includes(key) ? w : [...w, key])); }
     });
   }, [active, job]);

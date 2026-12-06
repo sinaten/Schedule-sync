@@ -17,10 +17,17 @@ const RULES = [
       return Object.keys(now).filter((id) => was[id] !== undefined && was[id] !== now[id]).length;
     },
   },
+  {   // Rule 2: any new email for a card of this project -> the Email card joins the orbit; its bell number comes from the mail alerts
+    id: 'mail-new', card: 'email', count: false,
+    check: async (job) => {
+      const j = await fetch('/api/mail-alerts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      return j && Array.isArray(j.items) ? j.items.filter((it) => it.job === job).length : 0;
+    },
+  },
 ];
 export function startPlanner(job, emit) {
   let dead = false;
-  const run = async () => { if (dead || document.hidden) return; for (const r of RULES) { try { const n = await r.check(job); if (!dead && n > 0) emit(r.card, n); } catch (e) { /* ignore */ } } };
+  const run = async () => { if (dead || document.hidden) return; for (const r of RULES) { try { const n = await r.check(job); if (!dead && n > 0) emit(r.card, n, r.count !== false); } catch (e) { /* ignore */ } } };
   run(); const t = setInterval(run, 60000);
   return () => { dead = true; clearInterval(t); };
 }
