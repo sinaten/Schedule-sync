@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIB, runOpener } from './sphereOpener';
 import { manage } from './sphereManager';
+import { getNews, newsText, hoursLeft } from './sphereNews';
 import { VOICE_KEYS, phrasesOf, newsFor, nameOf, NEWS } from './sphereVoice';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
@@ -28,7 +29,7 @@ export default function GuidePanel() {
   const [voice, setVoice] = useState(false);
   const [pick, setPick] = useState(-1);
   const [size, setSize] = useState('norm');
-  const [lib, setLib] = useState(false), [ph, setPh] = useState(false);
+  const [lib, setLib] = useState(false), [ph, setPh] = useState(false), [nw, setNw] = useState(false), [, bumpN] = useState(0);
   const router = useRouter();
   const end = useRef(null);
   const R = useRef({ open: false, on: null, busy: false, speaking: false, msgs: [], lang: 'en', rec: null, hearing: false, timer: 0, voice: false, sv: false, svOk: false, stream: null, mr: null, ctx: null, audio: null, svTimer: 0, svAbort: false });
@@ -185,7 +186,7 @@ export default function GuidePanel() {
     setMsgs(next); setText(''); setBusy(true); r.busy = true; setErr(''); stopHear(); stopSv(false);
     let reply = '';
     try {
-      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
+      const res = await fetch('/api/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: r.lang, onJob: document.body.hasAttribute('data-ms-job'), tab: document.body.getAttribute('data-ms-tab') || '', path: location.pathname, news: newsText(jobOf()), messages: next.filter((m) => !m.draft).map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await res.json().catch(() => ({}));
       if (res.ok) { reply = j.reply || ''; if (j.sphere) { const it = runOpener(j.sphere); if (it) reply = '✓ ' + it.name; } if (j.tab) { try { window.dispatchEvent(new CustomEvent('ss-set-tab', { detail: j.tab })); } catch (e) { /* ignore */ } } if (j.issue) { try { window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: j.issue })); } catch (e) { /* ignore */ } }
       setPick(-1); setMsgs([...next, { role: 'assistant', content: reply, open: j.open || null, choices: Array.isArray(j.choices) ? j.choices : [] }]); }
@@ -308,6 +309,7 @@ export default function GuidePanel() {
   };
   const rtTool = async (name, args) => {
     const r = R.current;
+    if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
     if (name === 'fill_card') {
       // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
@@ -373,6 +375,7 @@ export default function GuidePanel() {
     if (!res.ok) throw new Error('Live voice could not connect (' + res.status + ')');
     await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
   };
+  useEffect(() => { const h = () => bumpN((n) => n + 1); window.addEventListener('ss-news-added', h); return () => window.removeEventListener('ss-news-added', h); }, []);
   const tvRef = useRef(null);
   const toggleVoice = () => {
     const r = R.current;
@@ -539,6 +542,15 @@ export default function GuidePanel() {
                   <b style={{ fontWeight: 600 }}>News</b>
                   {Object.keys(NEWS).map((k) => <div key={k} style={{ color: '#6b675c' }}>{k}: {NEWS[k].fa.join(' | ')} / {NEWS[k].en.join(' | ')}</div>)}
                 </div>
+              </div>
+            )}
+            <button type="button" onClick={() => setNw(!nw)} style={{ width: '100%', marginTop: 8, display: 'flex', justifyContent: 'space-between', border: '1px solid #e5e2d8', background: '#fff', borderRadius: 10, padding: '7px 10px', fontSize: 13, cursor: 'pointer' }}><span>News</span><span>{getNews(jobOf()).length} {nw ? '▴' : '▾'}</span></button>
+            {nw && (
+              <div style={{ maxHeight: 200, overflowY: 'auto', border: '1px solid #e5e2d8', borderTop: 0, borderRadius: '0 0 10px 10px', padding: '2px 10px', fontSize: 12.5 }}>
+                <div style={{ color: '#8a877b', padding: '6px 0' }}>Kept 24 hours, then erased.</div>
+                {getNews(jobOf()).length === 0 ? <div style={{ color: '#6b675c', padding: '4px 0 8px' }}>No news yet.</div> : getNews(jobOf()).slice().reverse().map((x) => (
+                  <div key={x.id} style={{ padding: '6px 0', borderBottom: '1px solid #f0eee6' }}>{x.text}<span style={{ color: '#8a877b' }}> · {hoursLeft(x)}h left</span></div>
+                ))}
               </div>
             )}
           </div>
