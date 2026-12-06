@@ -372,6 +372,7 @@ export default function GuidePanel() {
     if (!res.ok) throw new Error('Live voice could not connect (' + res.status + ')');
     await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
   };
+  const tvRef = useRef(null);
   const toggleVoice = () => {
     const r = R.current;
     if (r.voice) { r.voice = false; setVoice(false); stopHear(); stopRt(); stopSv(true); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } r.speaking = false; return; }
@@ -412,10 +413,12 @@ export default function GuidePanel() {
       if (r.open) { close(); return; }
       r.open = true; setOpen(true); setSize('norm');
       try { const ss = window.speechSynthesis; if (ss) { ss.cancel(); ss.getVoices(); } } catch (e) { /* ignore */ }
-      fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; if (j.on === false) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } } }).catch(() => {});
+      fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; if (j.on === false) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } else if (R.current.auto) { R.current.auto = false; if (tvRef.current && !R.current.voice) tvRef.current(); } } }).catch(() => {});
     };
     window.addEventListener('ss-guide', f);
-    return () => { window.removeEventListener('ss-guide', f); stopHear(); stopRt(); stopSv(true); };
+    const dv = () => { const r = R.current; if (r.voice) return; if (r.open && r.on !== null) { if (tvRef.current) tvRef.current(); } else r.auto = true; };   // two quick taps on the Sina button start the voice talk
+    window.addEventListener('ss-sina-voice', dv);
+    return () => { window.removeEventListener('ss-guide', f); window.removeEventListener('ss-sina-voice', dv); stopHear(); stopRt(); stopSv(true); };
   }, []);
   useEffect(() => { try { localStorage.setItem(chatKey(), JSON.stringify({ open, msgs: msgs.slice(-20) })); } catch (e) { /* ignore */ } }, [open, msgs]);
   const [bot, setBot] = useState(0);
@@ -441,6 +444,7 @@ export default function GuidePanel() {
     if (r.ok) { setSt((s) => ({ ...s, on: j.on })); R.current.on = j.on; if (!j.on) { stopHear(); stopSv(true); R.current.voice = false; setVoice(false); } } else setErr(j.error || 'Could not change');
   };
   const chLang = (l) => { setLang(l); R.current.lang = l; setMsgs([]); R.current.msgs = []; setErr(''); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } R.current.speaking = false; if (R.current.sv) { stopSv(false); if (R.current.voice) setTimeout(svListen, 250); } try { localStorage.setItem('sina-lang', l); } catch (e) { /* ignore */ } stopHear(); if (R.current.voice && !R.current.sv) setTimeout(startHear, 200); };
+  tvRef.current = toggleVoice;
   return (
     <div className="sina-wrap" style={{ position: 'fixed', left: 0, right: 0, bottom: bot ? bot : 'calc(var(--ms-sm, 44px) + 28px + env(safe-area-inset-bottom))', zIndex: 2000, pointerEvents: 'none' }}>
       <div className="sina-box" data-size={size} style={{ pointerEvents: 'auto', width: '100%', maxWidth: 'none', background: '#fff', borderRadius: 0, display: 'flex', flexDirection: 'column', height: size === 'min' ? 'auto' : size === 'max' ? '40vh' : '30vh', minHeight: size === 'min' ? 0 : size === 'max' ? 260 : 190, border: '1px solid #e5e2d8', borderLeft: 0, borderRight: 0, boxShadow: '0 -6px 24px rgba(20,20,19,.14)', margin: 0 }}>

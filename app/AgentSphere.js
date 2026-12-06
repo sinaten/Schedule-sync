@@ -257,7 +257,7 @@ function Stage({ job, admin, onClassic, active }) {
   };
   const summonRef = useRef(null); summonRef.current = summon;
   useEffect(() => {   // the SINA and QR round buttons at the bottom: in the sphere view they send Sina / the scanner into the orbit instead of opening the wide panel
-    const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current(b.classList.contains('ms-sina') ? 'sina' : 'scan'); };
+    const h = (e) => { const t = e.target && e.target.closest ? e.target : null, b = t && t.closest('.ms-qr.ms-sina, a.ms-sm[href="/scan"]'); if (!b || !document.body.classList.contains('ms-sphere')) return; e.stopPropagation(); e.preventDefault(); if (summonRef.current) summonRef.current(b.classList.contains('ms-sina') ? 'sina' : 'scan'); if (b.classList.contains('ms-sina')) { const nw = Date.now(); if (nw - (window.__ssSinaTap || 0) < 700) { window.__ssSinaTap = 0; try { window.dispatchEvent(new Event('ss-sina-voice')); } catch (x) { /* ignore */ } } else window.__ssSinaTap = nw; } };
     document.addEventListener('click', h, true); return () => document.removeEventListener('click', h, true);
   }, []);
   useEffect(() => { if (open === 'sina' && body) setSinaLive(true); }, [open, body]);
