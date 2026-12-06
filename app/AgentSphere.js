@@ -21,6 +21,7 @@ const IC = {
   msg: '<path d="M4 5h16v11H9l-5 4z"/>',
   wx: '<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M9 13.9v1.6M2.5 9h1.6M13.9 9h1.6M4.4 4.4l1.1 1.1M12.5 12.5l1.1 1.1M13.6 4.4l-1.1 1.1M5.5 12.5l-1.1 1.1"/><path d="M8 21a3.6 3.6 0 0 1 .6-7.1 5 5 0 0 1 9.6 1.1A3 3 0 0 1 17.5 21z"/>',
   email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  insp: '<path d="M12 2.5C8.5 2.5 6.5 5 6.5 7.8c0 2 1.1 3.2 2.3 4.4V14h6.4v-1.8c1.2-1.2 2.3-2.4 2.3-4.4C17.5 5 15.5 2.5 12 2.5z"/><path d="M9.6 16.8h4.8M10.4 19.2h3.2"/><circle cx="11.2" cy="7.4" r="2.6"/><path d="M10.1 7.5l.9.9 1.8-1.9M13.2 9.5l2.2 2.2"/>',
   icard: '<path d="M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9z"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
   aplan: '<circle cx="12" cy="12" r="1"/><path d="M11.3 2.1A10 10 0 1 0 21.9 12.7"/><path d="M8.5 5A7 7 0 1 0 19 15.5"/><path d="m12 12 9-9"/><path d="M17 3h4v4"/>',
   ptrack: '<circle cx="5" cy="17" r="2"/><circle cx="15" cy="17" r="2"/><path d="M7 17h6"/><path d="M3 17V6a1 1 0 0 1 1-1h9v12"/><path d="M13 8h4l3 3v6h-3"/>',
@@ -31,7 +32,7 @@ const IC = {
 const tilesFor = (admin) => [
   { k: 'issue', n: 'New issue', i: 'pen' },
   { k: 'model', n: '3D model', i: 'box' },
-  { k: 'issues', n: 'Inspection', i: 'clip' },
+  { k: 'issues', n: 'Inspection', i: 'insp', c: '#ffd57a' },
   { k: 'follow', n: 'Follow-up', i: 'bell' },
   { k: 'weather', n: 'Weather', i: 'wx', c: '#ffc46b' },
   { k: 'home', n: 'Jobs', i: 'grid' },
