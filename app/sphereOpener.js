@@ -1,11 +1,11 @@
 // Opener agent: a separate small helper that only opens sphere windows on a spoken or typed command. It never talks and never calls the AI.
-// ready:false = the icon is not defined yet, so the command does nothing until we define it.
+// ready:false = the icon has no window yet, so the command does nothing. Now every icon of the sphere opens by voice (Location and Call Sheet open their "coming soon" window).
 import { WINDOW_WORDS } from '../lib/words';
 export const LIB = [
   { key: 'weather', name: 'Weather', ready: true, words: WINDOW_WORDS.weather },
-  { key: 'icard', name: 'Issue card', ready: false, words: WINDOW_WORDS.icard },
+  { key: 'icard', name: 'Issue card', ready: true, words: WINDOW_WORDS.icard },
   { key: 'email', name: 'Email', ready: true, words: WINDOW_WORDS.email },
-  { key: 'aplan', name: 'Action plan', ready: false, words: WINDOW_WORDS.aplan },
+  { key: 'aplan', name: 'Action plan', ready: true, words: WINDOW_WORDS.aplan },
   { key: 'ptrack', name: 'Parcel tracking', ready: true, words: WINDOW_WORDS.ptrack },
   { key: 'model', name: '3D model', ready: true, words: WINDOW_WORDS.model },
   { key: 'project', name: 'Project', ready: true, words: WINDOW_WORDS.project },
@@ -16,8 +16,8 @@ export const LIB = [
   { key: 'follow', name: 'Follow-up', ready: true, words: WINDOW_WORDS.follow },
   { key: 'scan', name: 'Scan QR', ready: true, words: WINDOW_WORDS.scan },
   { key: 'admin', name: 'Admin', ready: true, words: WINDOW_WORDS.admin },
-  { key: 'loc', name: 'Location', ready: false, words: WINDOW_WORDS.loc },
-  { key: 'call', name: 'Call Sheet', ready: false, words: WINDOW_WORDS.call },
+  { key: 'loc', name: 'Location', ready: true, words: WINDOW_WORDS.loc },
+  { key: 'call', name: 'Call Sheet', ready: true, words: WINDOW_WORDS.call },
 ];
 const VERBS = ['باز', 'بیار', 'نشون', 'نشان', 'برو', 'open', 'show', 'go to', 'abre', 'muestra', '打开'];
 const norm = (s) => String(s || '').toLowerCase().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[‌‏]/g, ' ').replace(/[.,!?؟،]/g, ' ').replace(/\s+/g, ' ').trim();
