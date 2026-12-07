@@ -5,7 +5,7 @@ import { LIB } from '../sphereOpener';
 import { phrasesOf, NEWS } from '../sphereVoice';
 import { LINE } from '../sphereSwitch';
 import { STEP_GUARD } from '../sphereState';
-import { OLD_PHRASES, WAIT_LINE, PENCIL_WORDS, MAGNIFIER_WORDS } from '../../lib/words';
+import { OLD_PHRASES, WAIT_LINE, PENCIL_WORDS, MAGNIFIER_WORDS, ICON_EXPLAIN, ICON_ASK, AGREE_ASK, AGREE_WORDS } from '../../lib/words';
 import { SYNC_ITEMS, TTS_STYLE } from '../../lib/syncvoice';
 import { buildVoiceInstructions } from '../../lib/voiceprompt';
 import { SYSTEM } from '../../lib/guideagent';
@@ -71,6 +71,10 @@ export default function RulesView() {
         <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Pencil (new issue) and magnifier (seen before): Sina presses them herself</div>
         <div style={{ marginBottom: 6 }}><b>Pencil</b><div>{PENCIL_WORDS.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>
         <div style={{ marginBottom: 6 }}><b>Magnifier</b><div>{MAGNIFIER_WORDS.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>
+        <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Scenario sentences, in every language</div>
+        <List items={[].concat(Object.entries(ICON_EXPLAIN).map(([l, w]) => 'Explain icons (' + l + '): ' + w), Object.entries(ICON_ASK).map(([l, w]) => 'Which one (' + l + '): ' + w), Object.entries(AGREE_ASK).map(([l, w]) => 'Do you agree (' + l + '): ' + w))} />
+        <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>The person agrees with these words</div>
+        {Object.entries(AGREE_WORDS).map(([l, a]) => <div key={l} style={{ marginBottom: 6 }}><b>{l}</b><div>{a.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
         <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Old issues and search (slow: about 10 seconds, reads the last 400 issues)</div>
         {Object.entries(OLD_PHRASES).map(([l, a]) => <div key={l} style={{ marginBottom: 6 }}><b>{l}</b><div>{a.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
         <div style={{ marginTop: 8, fontWeight: 600 }}>Waiting sentence</div>
