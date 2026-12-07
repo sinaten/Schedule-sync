@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
 import { startPlanner } from './sphereRules';
-import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereInspect, SphereSoon } from './SphereLists';
+import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereInspect, SphereSoon, SphereLocation, SphereCallSheet } from './SphereLists';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
@@ -539,8 +539,8 @@ function Stage({ job, admin, onClassic, active }) {
           {showBody && open === 'email' && <SphereMail job={job} />}
           {showBody && open === 'aplan' && <SphereAPs job={job} />}
           {showBody && open === 'ptrack' && <SphereParcels job={job} />}
-          {showBody && open === 'loc' && <SphereSoon title="Location" text="Coming soon. You will tell me what goes here." />}
-          {showBody && open === 'call' && <SphereSoon title="Call Sheet" text="Coming soon: names, roles, phones and emails of the people on this project." />}
+          {showBody && open === 'loc' && <SphereLocation job={job} />}
+          {showBody && open === 'call' && <SphereCallSheet job={job} />}
           {showBody && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
           {showBody && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} onLoad={(e) => fitFrame(e.target, open)} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>

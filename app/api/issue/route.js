@@ -1,4 +1,5 @@
 import { del } from '@vercel/blob';
+import { projectLoc } from '../../../lib/projloc';
 import { currentUser, canJob, canEdit, isAdmin } from '../../../lib/user';
 import { getColPerms, allowedCols } from '../../../lib/colperms';
 import { db } from '../../../lib/db';
@@ -34,7 +35,8 @@ export async function GET(req) {
     // the forecast at the project's place: the HSE location first, else the saved location of its sections. Main source: the US National Weather Service (with official warnings); Open-Meteo is the backup.
     const d = await db();
     let lat = null, lng = null, place = '';
-    try { const [h] = await d`select data from hse_profile where job = ${job}`; if (h && h.data && Number.isFinite(Number(h.data.lat)) && Number.isFinite(Number(h.data.lng)) && h.data.lat !== '') { lat = Number(h.data.lat); lng = Number(h.data.lng); place = h.data.place || ''; } } catch (e) {}
+    try { const pl = await projectLoc(d, job); if (pl.lat !== null && pl.lng !== null) { lat = pl.lat; lng = pl.lng; place = [pl.city, pl.country].filter(Boolean).join(', ') || pl.address || ''; } } catch (e) {}   // the location set in Admin > Projects comes first
+    if (lat === null) try { const [h] = await d`select data from hse_profile where job = ${job}`; if (h && h.data && Number.isFinite(Number(h.data.lat)) && Number.isFinite(Number(h.data.lng)) && h.data.lat !== '') { lat = Number(h.data.lat); lng = Number(h.data.lng); place = h.data.place || ''; } } catch (e) {}
     if (lat === null) {
       const pts = await d`select lat, lng from sections where job = ${job} and lat is not null and lng is not null`;
       if (!pts.length) return Response.json({ none: true });

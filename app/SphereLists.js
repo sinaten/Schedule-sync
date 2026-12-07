@@ -106,9 +106,47 @@ export function SphereParcels({ job }) {
   );
 }
 
-// Location and Call Sheet: the icon and the page exist; the content comes later
+// Location and Call Sheet read what was set in Admin > Projects (project settings), through /api/projloc. They only read.
 export function SphereSoon({ title, text }) {
   return <div style={{ ...wrap, display: 'grid', placeItems: 'center', textAlign: 'center', color: '#6b675c', padding: 24 }}><div><div style={{ fontSize: 16, fontWeight: 700, color: '#141413' }}>{title}</div><div style={{ marginTop: 6 }}>{text}</div></div></div>;
+}
+
+
+function useProjLoc(job) {
+  const [d, setD] = useState(null);
+  useEffect(() => { let dead = false; fetch('/api/projloc?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (!dead) setD(j); }).catch(() => { if (!dead) setD({ error: 'Could not load' }); }); return () => { dead = true; }; }, [job]);
+  return d;
+}
+const mapSrc = (la, lo) => { const e = 0.004; return 'https://www.openstreetmap.org/export/embed.html?bbox=' + [lo - e, la - e, lo + e, la + e].join('%2C') + '&layer=mapnik&marker=' + la + '%2C' + lo; };
+const row = { padding: '8px 12px', borderTop: '1px solid #eee', fontSize: 13.5 };
+export function SphereLocation({ job }) {
+  const d = useProjLoc(job);
+  if (!d) return <div style={{ ...wrap, padding: 16, color: '#6b675c' }}>Loading…</div>;
+  if (d.error) return <div style={{ ...wrap, padding: 16, color: '#c0392b' }}>{d.error}</div>;
+  const has = d.lat !== null && d.lng !== null;
+  const line = [d.siteName, d.address, d.city, d.country].filter(Boolean).join(' · ');
+  if (!has && !line && !(d.places || []).length) return <SphereSoon title="Location" text="No location is set for this project yet. Set it in Admin > Projects." />;
+  return (
+    <div style={{ ...wrap, overflow: 'auto', background: '#fff' }}>
+      <div style={{ padding: '10px 12px', fontWeight: 700 }}>{job}<div style={{ fontWeight: 400, color: '#6b675c', fontSize: 13 }}>{line || 'No address yet'}</div></div>
+      {has && <iframe title="Map" src={mapSrc(d.lat, d.lng)} style={{ border: 0, width: '100%', height: 260 }} />}
+      {has && <div style={row}><a href={'https://www.google.com/maps?q=' + d.lat + ',' + d.lng} target="_blank" rel="noreferrer">Open in Maps</a></div>}
+      {d.where && <div style={row}><b>Where to meet:</b> {d.where}</div>}
+      {(d.places || []).map((p, i) => <div key={p.id || i} style={row}><b>{p.type || 'Place'}</b>{p.where ? ' · ' + p.where : ''}{p.lat != null && p.lng != null ? <> · <a href={'https://www.google.com/maps?q=' + p.lat + ',' + p.lng} target="_blank" rel="noreferrer">map</a></> : null}</div>)}
+    </div>
+  );
+}
+export function SphereCallSheet({ job }) {
+  const d = useProjLoc(job);
+  if (!d) return <div style={{ ...wrap, padding: 16, color: '#6b675c' }}>Loading…</div>;
+  if (d.error) return <div style={{ ...wrap, padding: 16, color: '#c0392b' }}>{d.error}</div>;
+  const list = d.contacts || [];
+  if (!list.length) return <SphereSoon title="Call Sheet" text="No contacts are set for this project yet. Add them in Admin > Projects." />;
+  return (
+    <div style={{ ...wrap, overflow: 'auto', background: '#fff' }}>
+      {list.map((c, i) => <div key={c.id || i} style={{ ...row, borderTop: i ? '1px solid #eee' : 0 }}><b>{c.name || c.role}</b>{c.name && c.role ? <span style={{ color: '#6b675c' }}> · {c.role}</span> : null}<div>{c.phone ? <a href={'tel:' + c.phone}>{c.phone}</a> : null}{c.phone && c.email ? ' · ' : ''}{c.email ? <a href={'mailto:' + c.email}>{c.email}</a> : null}</div></div>)}
+    </div>
+  );
 }
 
 // Email card: only the emails that came back for the issue cards of this project (the Issue card itself has no email part)
