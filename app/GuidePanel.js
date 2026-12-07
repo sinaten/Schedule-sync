@@ -332,6 +332,8 @@ export default function GuidePanel() {
       if (args && (args.priority === 'critical' || args.priority === 'noncritical')) r.draft.priority = args.priority;
       if (args && /^\d+$/.test(String(args.element || ''))) r.draft.element = String(args.element);
       showDraft();
+      // also write it into the open New issue card itself, at once (before: it stayed in the chat draft until "Transfer to card" or a save)
+      try { const fd = {}; if (args && typeof args.text === 'string') fd.text = r.draft.text; if (args && (args.priority === 'critical' || args.priority === 'noncritical')) fd.priority = r.draft.priority; if (args && /^\d+$/.test(String(args.element || ''))) fd.element = r.draft.element; if (Object.keys(fd).length) window.dispatchEvent(new CustomEvent('ss-ai-fill', { detail: fd })); } catch (e) { /* ignore */ }
       return { ok: true, card_no: r.draft.no, status: r.draft.status, priority: r.draft.priority || 'not set yet', element: r.draft.element || 'not set yet', text_set: !!r.draft.text };
     }
     if (name === 'save_issue' || name === 'manager_register') {
