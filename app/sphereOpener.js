@@ -1,22 +1,23 @@
 // Opener agent: a separate small helper that only opens sphere windows on a spoken or typed command. It never talks and never calls the AI.
 // ready:false = the icon is not defined yet, so the command does nothing until we define it.
+import { WINDOW_WORDS } from '../lib/words';
 export const LIB = [
-  { key: 'weather', name: 'Weather', ready: true, words: ['آب و هوا', 'آب وهوا', 'هوا', 'دما', 'weather', 'forecast', 'clima', 'tiempo', '天气'] },
-  { key: 'icard', name: 'Issue card', ready: false, words: ['ایشو کارت', 'کارت ایشو', 'مشکلات امروز', 'issue card', 'issues today', 'problems today'] },
-  { key: 'email', name: 'Email', ready: true, words: ['ایمیل', 'ایمیل‌ها', 'email', 'emails', 'mail', 'correo'] },
-  { key: 'aplan', name: 'Action plan', ready: false, words: ['اکشن پلن', 'برنامه عمل', 'برنامه امروز', 'action plan', 'plans today', 'plan de acción'] },
-  { key: 'ptrack', name: 'Parcel tracking', ready: true, words: ['پارسل', 'بسته', 'مرسوله', 'parcel', 'parcels', 'delivery', 'tracking', 'paquete'] },
-  { key: 'model', name: '3D model', ready: true, words: ['مدل', 'مدل سه بعدی', 'ریویت', 'model', '3d', 'revit', 'modelo'] },
-  { key: 'project', name: 'Project', ready: true, words: ['پروژه', 'پوشه', 'project', 'folder', 'proyecto'] },
-  { key: 'home', name: 'Jobs', ready: true, words: ['جابز', 'همه پروژه', 'لیست پروژه', 'jobs', 'all jobs'] },
-  { key: 'issue', name: 'New issue', ready: true, words: ['ایشو جدید', 'ایشو بساز', 'new issue', 'report a problem'] },
-  { key: 'isearch', name: 'Issue search', ready: true, words: ['سرچ ایشو', 'جستجوی ایشو', 'جست و جوی ایشو', 'issue search', 'search issues', 'search issue'] },
-  { key: 'issues', name: 'Inspection', ready: true, words: ['بازرسی', 'اینسپکشن', 'لیست ایشو', 'inspection', 'inspect', 'issues list'] },
-  { key: 'follow', name: 'Follow-up', ready: true, words: ['فالو آپ', 'فالوآپ', 'پیگیری', 'follow up', 'follow-up', 'followup'] },
-  { key: 'scan', name: 'Scan QR', ready: true, words: ['اسکن', 'کیوآر', 'دوربین', 'scan', 'qr', 'camera'] },
-  { key: 'admin', name: 'Admin', ready: true, words: ['ادمین', 'تنظیمات', 'admin', 'settings'] },
-  { key: 'loc', name: 'Location', ready: false, words: ['لوکیشن', 'موقعیت', 'location'] },
-  { key: 'call', name: 'Call Sheet', ready: false, words: ['کال شیت', 'تماس', 'شماره', 'call sheet', 'contacts', 'phone'] },
+  { key: 'weather', name: 'Weather', ready: true, words: WINDOW_WORDS.weather },
+  { key: 'icard', name: 'Issue card', ready: false, words: WINDOW_WORDS.icard },
+  { key: 'email', name: 'Email', ready: true, words: WINDOW_WORDS.email },
+  { key: 'aplan', name: 'Action plan', ready: false, words: WINDOW_WORDS.aplan },
+  { key: 'ptrack', name: 'Parcel tracking', ready: true, words: WINDOW_WORDS.ptrack },
+  { key: 'model', name: '3D model', ready: true, words: WINDOW_WORDS.model },
+  { key: 'project', name: 'Project', ready: true, words: WINDOW_WORDS.project },
+  { key: 'home', name: 'Jobs', ready: true, words: WINDOW_WORDS.home },
+  { key: 'issue', name: 'New issue', ready: true, words: WINDOW_WORDS.issue },
+  { key: 'isearch', name: 'Issue search', ready: true, words: WINDOW_WORDS.isearch },
+  { key: 'issues', name: 'Inspection', ready: true, words: WINDOW_WORDS.issues },
+  { key: 'follow', name: 'Follow-up', ready: true, words: WINDOW_WORDS.follow },
+  { key: 'scan', name: 'Scan QR', ready: true, words: WINDOW_WORDS.scan },
+  { key: 'admin', name: 'Admin', ready: true, words: WINDOW_WORDS.admin },
+  { key: 'loc', name: 'Location', ready: false, words: WINDOW_WORDS.loc },
+  { key: 'call', name: 'Call Sheet', ready: false, words: WINDOW_WORDS.call },
 ];
 const VERBS = ['باز', 'بیار', 'نشون', 'نشان', 'برو', 'open', 'show', 'go to', 'abre', 'muestra', '打开'];
 const norm = (s) => String(s || '').toLowerCase().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[‌‏]/g, ' ').replace(/[.,!?؟،]/g, ' ').replace(/\s+/g, ' ').trim();

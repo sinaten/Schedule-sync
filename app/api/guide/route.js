@@ -3,7 +3,7 @@ import { currentUser, canJob, isAdmin } from '../../../lib/user';
 import { guideReply } from '../../../lib/guideagent';
 import { issuesDb } from '../../../lib/issues';
 import { issueLabeler } from '../../../lib/ids';
-import { wantsOld } from '../../../lib/oldissue';
+import { wantsOld } from '../../../lib/words';
 export const dynamic = 'force-dynamic';
 
 // The guide is switched off until an admin turns it on (so no tokens are used by accident). Each person: at most 30 questions an hour.

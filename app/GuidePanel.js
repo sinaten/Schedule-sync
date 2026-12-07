@@ -320,6 +320,11 @@ export default function GuidePanel() {
     if (name === 'get_state') return { ok: true, state: liveState() };
     if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
+    if (name === 'press_pencil' || name === 'press_magnifier') {
+      const b = document.querySelector(name === 'press_pencil' ? 'button[aria-label^="New issue for"]' : 'button[aria-label^="Issue search"]');
+      if (!b) return { ok: false, error: 'The element popup is not showing. The person must touch the part in the 3D model first (the element number appears with the two icons).' };
+      b.click(); return { ok: true, pressed: name === 'press_pencil' ? 'pencil (new issue)' : 'magnifier (seen before)', element: String(window.__ssPopId || '') };
+    }
     if (name === 'fill_card') {
       // the draft lives in the text chat as a card; "Transfer to card" (or a confirmed save) moves it to the New issue card
       if (!r.draft) r.draft = { no: await nextCard(), status: 'Open', priority: '', element: String(window.__ssLastCopy || ''), text: '' };

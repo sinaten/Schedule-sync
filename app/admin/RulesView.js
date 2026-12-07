@@ -5,7 +5,7 @@ import { LIB } from '../sphereOpener';
 import { phrasesOf, NEWS } from '../sphereVoice';
 import { LINE } from '../sphereSwitch';
 import { STEP_GUARD } from '../sphereState';
-import { OLD_PHRASES, WAIT_LINE } from '../../lib/oldissue';
+import { OLD_PHRASES, WAIT_LINE, PENCIL_WORDS, MAGNIFIER_WORDS } from '../../lib/words';
 import { SYNC_ITEMS, TTS_STYLE } from '../../lib/syncvoice';
 import { buildVoiceInstructions } from '../../lib/voiceprompt';
 import { SYSTEM } from '../../lib/guideagent';
@@ -60,19 +60,21 @@ export default function RulesView() {
         <Note>File: app/api/guide/speak/route.js</Note>
         <List items={['model: ' + V.tts.model, 'voice: ' + V.tts.voice, 'delivery instruction: ' + V.tts.instructions]} />
       </Sub>
-      <Sub title="Old issues and search" tag="slow question: about 10 seconds">
-        <Note>File: lib/oldissue.js. Only a question like these makes Sina read the last 400 issues from the database. Before searching she says the waiting sentence.</Note>
-        {Object.entries(OLD_PHRASES).map(([l, a]) => <div key={l} style={{ marginBottom: 6 }}><b>{l}</b><div>{a.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
-        <div style={{ marginTop: 8, fontWeight: 600 }}>Waiting sentence</div>
-        <List items={Object.entries(WAIT_LINE).map(([l, w]) => l + ': ' + w)} />
-      </Sub>
       <Sub title="Step guard" tag="rule">
         <Note>File: app/sphereState.js. Sina goes to the next step only when the screen proves the step is done.</Note>
         <List items={[STEP_GUARD]} />
       </Sub>
-      <Sub title="Words that open an icon" tag="typed and voice">
-        <Note>File: app/sphereOpener.js. Say any of these and the window opens.</Note>
+      <Sub title="Words" tag="one file: lib/words.js">
+        <Note>Every word and phrase Sina understands (Persian, English, Spanish, Chinese). Read only; the icon list, the old-issue detector and both agents read from this one file.</Note>
+        <div style={{ fontWeight: 600, margin: '8px 0 4px' }}>Words that open a sphere window</div>
         {LIB.map((i) => <div key={i.key} style={{ marginBottom: 6 }}><b>{i.name}</b>{!i.ready && ' (not set up yet)'}<div>{i.words.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
+        <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Pencil (new issue) and magnifier (seen before): Sina presses them herself</div>
+        <div style={{ marginBottom: 6 }}><b>Pencil</b><div>{PENCIL_WORDS.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>
+        <div style={{ marginBottom: 6 }}><b>Magnifier</b><div>{MAGNIFIER_WORDS.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>
+        <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Old issues and search (slow: about 10 seconds, reads the last 400 issues)</div>
+        {Object.entries(OLD_PHRASES).map(([l, a]) => <div key={l} style={{ marginBottom: 6 }}><b>{l}</b><div>{a.map((w) => <Chip key={w}>{w}</Chip>)}</div></div>)}
+        <div style={{ marginTop: 8, fontWeight: 600 }}>Waiting sentence</div>
+        <List items={Object.entries(WAIT_LINE).map(([l, w]) => l + ': ' + w)} />
       </Sub>
       <Sub title="Warm sentences per icon" tag="one at a time">
         <Note>File: app/sphereVoice.js. When an icon opens, Sina says one of these.</Note>
