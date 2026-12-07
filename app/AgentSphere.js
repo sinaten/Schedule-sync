@@ -342,7 +342,7 @@ function Stage({ job, admin, onClassic, active }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {   // an explicit command (from Sina / the AI) may open a window right away: window.dispatchEvent(new CustomEvent('ss-sphere-open', { detail: { key: 'model', direct: true } }))
-    const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.direct && d.replace && openRef.current && openRef.current !== d.key) { minimize(false); setTimeout(() => { if (openWinRef.current) openWinRef.current(d.key); }, DUR + 150); return; } if (d.direct) openWin(d.key); else summon(d.key); };   // replace: the open window (the model) goes back to the orbit first, then the asked window opens
+    const h = (e) => { const d = e.detail || {}; if (!DEFS[d.key]) return; if (d.replace !== false && openRef.current && openRef.current !== d.key) { minimize(false); setTimeout(() => { if (openWinRef.current) openWinRef.current(d.key); }, DUR + 150); return; } if (d.direct) openWin(d.key); else summon(d.key); };   // a second window never covers the first: the open window goes back to the orbit (a small card turning around the sphere) first, then the asked window opens
     window.addEventListener('ss-sphere-open', h); return () => window.removeEventListener('ss-sphere-open', h);
   });
   const minimize = (remove) => {
