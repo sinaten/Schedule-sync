@@ -11,17 +11,18 @@ const H = { fontWeight: 600, marginBottom: 2 };
 const arrow = (o) => <span aria-hidden="true" style={{ marginLeft: 'auto', width: 8, height: 8, borderRight: '2px solid var(--mut)', borderBottom: '2px solid var(--mut)', transform: o ? 'rotate(45deg)' : 'rotate(-45deg)', transition: 'transform .15s' }} />;
 const HEAD = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 12px', border: 0, background: 'transparent', font: 'inherit', fontWeight: 600, color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' };
 
-function Item({ it, jobs, sel, onOpen, onSaved, onDeleted }) {
+function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const [d, setD] = useState(it);
   const [open, setOpen] = useState(!it.id);
   const [dirty, setDirty] = useState(!it.id);
   const [msg, setMsg] = useState('');
   const [views, setViews] = useState({}); // job -> saved camera views
+  const [pics, setPics] = useState({});   // job -> still pictures (Snapshots)
   const up = (p) => { setD((x) => ({ ...x, ...p })); setDirty(true); };
   const slug = it.id ? d.slug : slugOf(d.name);
   const addr = (n) => slug + '-' + n;
-  const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); };
-  useEffect(() => { if (open) (d.steps || []).forEach((s) => loadViews(s.model)); }, [open, d.steps && d.steps.length]);
+  const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); fetch('/api/snap?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setPics((v) => ({ ...v, [job]: j.snaps || [] }))).catch(() => setPics((v) => ({ ...v, [job]: [] }))); };
+  useEffect(() => { if (open) { (d.steps || []).forEach((s) => loadViews(s.model)); for (let n = 1; n <= (d.models || 0); n++) loadViews(n); } }, [open, d.steps && d.steps.length, d.models, it.id]);
   const save = async () => {
     setMsg('Saving…');
     const r = await fetch('/api/admin/maintenance', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: it.id || undefined, item: { ...d, slug } }) });
@@ -45,6 +46,7 @@ function Item({ it, jobs, sel, onOpen, onSaved, onDeleted }) {
             {Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => (
               <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
                 <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
+                {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
                 <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
                 {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
               </div>))}
@@ -66,14 +68,17 @@ function Item({ it, jobs, sel, onOpen, onSaved, onDeleted }) {
                   <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { setStep(i, { model: +e.target.value, view: '' }); loadViews(+e.target.value); }}>
                     <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
                   </select>
-                  <select style={{ ...IN, width: 'auto' }} value={s.view} onChange={(e) => setStep(i, { view: e.target.value })} disabled={!s.model}>
-                    <option value="">View…</option>{vs.map((v) => <option key={v.id} value={v.id}>{v.n ? v.n + '. ' : ''}{v.name}</option>)}
+                  <select style={{ ...IN, width: 'auto' }} value={s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('p:') ? { pic: v.slice(2), view: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '' } : { view: '', pic: '' }); }} disabled={!s.model}>
+                    <option value="">Angle or picture…</option>
+                    {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
+                    {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
                   </select>
                   <textarea style={{ ...IN, flex: '1 1 220px', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                  {it.id && s.model > 0 && <button type="button" className="ph-btn" onClick={() => onPreview(addr(s.model), s)}>Preview</button>}
                   <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
                 </div>);
             })}
-            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '' }] })}>+ Add step</button></div>
+            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '' }] })}>+ Add step</button></div>
 
           <div style={BOX}><div style={H}>Synonyms</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Other words, other languages. Separate with commas.</div>
             <textarea style={{ ...IN, minHeight: 50 }} value={d.syn} onChange={(e) => up({ syn: e.target.value })} /></div>
@@ -94,7 +99,15 @@ export default function Maintenance() {
   const [jobs, setJobs] = useState([]);
   const [draft, setDraft] = useState(0);
   const [sel, setSel] = useState('');   // the model shown in the fixed place at the top
-  const openModel = (job) => { setSel(job); if (job) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } } };
+  const [still, setStill] = useState('');   // a still picture shown in the top box instead of the model
+  const preview = (job, st) => {
+    setStill('');
+    if (st && st.pic && !st.view) { setSel(job); setStill('/api/snap/file?id=' + st.pic); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } return; }
+    const go = () => { if (st && st.view) window.dispatchEvent(new CustomEvent('ss-goto-view', { detail: { id: st.view } })); };
+    const same = sel === job; setSel(job); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ }
+    if (same) go(); else [2500, 5000, 8000].forEach((t) => setTimeout(go, t)); // the model needs a moment to load, so the angle is asked for again a few times (harmless if repeated)
+  };
+  const openModel = (job) => { setStill(''); setSel(job); if (job) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } } };
   useEffect(() => {
     fetch('/api/admin/maintenance', { cache: 'no-store' }).then((r) => r.json()).then((j) => setItems(j.items || [])).catch(() => setItems([]));
     fetch('/api/admin/jobs', { cache: 'no-store' }).then((r) => r.json()).then((j) => setJobs((j.jobs || []).map((x) => x.job))).catch(() => {});
@@ -106,14 +119,15 @@ export default function Maintenance() {
         {sel ? (
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><b style={{ wordBreak: 'break-all' }}>{sel}</b><button type="button" className="ph-btn" style={{ marginLeft: 'auto' }} onClick={() => setSel('')}>Close</button></div>
-            <Viewer3D key={sel} job={sel} />
+            {still ? <img src={still} alt="Still picture" style={{ width: '100%', borderRadius: 8 }} /> : <Viewer3D key={sel} job={sel} />}
+            {still && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Still picture. <button type="button" className="ph-btn" onClick={() => setStill('')}>Back to the model</button></div>}
           </>
         ) : <div className="muted" style={{ textAlign: 'center', padding: '48px 12px' }}>Choose a model: open a maintenance item below and press Open next to a model. It shows here, and you can save camera views under it.</div>}
       </div>
       <div className="muted" style={{ fontSize: 14 }}>Training items Sina can walk through step by step. Each has its own clean models.</div>
       {items === null && <div className="muted">Loading…</div>}
-      {(items || []).map((it) => <Item key={it.id} it={it} jobs={jobs} sel={sel} onOpen={openModel} onSaved={(j) => setItems((l) => l.map((x) => (x.id === j.id ? { id: j.id, ...j.item } : x)))} onDeleted={(x) => setItems((l) => l.filter((y) => y.id !== x.id))} />)}
-      {draft > 0 && <Item key={'new' + draft} it={{ ...blank, id: '' }} jobs={jobs} sel={sel} onOpen={openModel} onSaved={(j) => { setItems((l) => [...(l || []), { id: j.id, ...j.item }]); setDraft(0); }} onDeleted={() => setDraft(0)} />}
+      {(items || []).map((it) => <Item key={it.id} it={it} jobs={jobs} sel={sel} onOpen={openModel} onPreview={preview} onSaved={(j) => setItems((l) => l.map((x) => (x.id === j.id ? { id: j.id, ...j.item } : x)))} onDeleted={(x) => setItems((l) => l.filter((y) => y.id !== x.id))} />)}
+      {draft > 0 && <Item key={'new' + draft} it={{ ...blank, id: '' }} jobs={jobs} sel={sel} onOpen={openModel} onPreview={preview} onSaved={(j) => { setItems((l) => [...(l || []), { id: j.id, ...j.item }]); setDraft(0); }} onDeleted={() => setDraft(0)} />}
       {!draft && <button type="button" className="ph-btn" style={{ marginTop: 10 }} onClick={() => setDraft(1)}>+ New maintenance item</button>}
     </div>
   );
