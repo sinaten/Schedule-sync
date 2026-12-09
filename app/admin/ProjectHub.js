@@ -512,7 +512,7 @@ export default function ProjectHub() {
         </div>
 
         <div className="ph-sec">
-          {head('scn', 'Scenarios')}
+          {head('scn', 'Site maps')}
           {op.scn && <div className="ph-body"><Scenarios site={selSite} siteName={ds.name} center={ds.lat != null ? { lat: ds.lat, lng: ds.lng } : null} sitePins={ds.places} /></div>}
         </div>
 

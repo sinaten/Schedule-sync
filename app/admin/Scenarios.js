@@ -65,7 +65,7 @@ export default function Scenarios({ site, siteName, center, sitePins }) {
     setToken(d.token); setDirty(false); setMsg('Saved'); load();
   };
   const del = async (t, name) => {
-    if (!confirm('Delete the scenario "' + name + '"? Its link stops working. This cannot be undone.')) return;
+    if (!confirm('Delete the site map "' + name + '"? Its link stops working. This cannot be undone.')) return;
     await fetch('/api/admin/scenarios?token=' + t, { method: 'DELETE' }); setMsg('Deleted'); load();
   };
   const setImage = async (file) => {
@@ -88,7 +88,7 @@ export default function Scenarios({ site, siteName, center, sitePins }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="muted" style={{ fontSize: 13 }}>Draw a way on the picture with pins and arrows, give it a name and send its link. Anyone with the link can open it, no login.</div>
         {list === null && <div className="muted">Loading…</div>}
-        {list && !list.length && <div className="muted">No scenarios yet.</div>}
+        {list && !list.length && <div className="muted">No site maps yet.</div>}
         {(list || []).map((s) => (
           <div key={s.token} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', background: '#fff' }}>
             <b style={{ flex: '1 1 160px', minWidth: 0 }}>{s.name}</b>
@@ -98,7 +98,7 @@ export default function Scenarios({ site, siteName, center, sitePins }) {
             <button type="button" className="ph-btn" style={{ padding: '6px 10px' }} onClick={() => del(s.token, s.name)}>Delete</button>
           </div>
         ))}
-        <div><button type="button" className="ph-btn pri" onClick={() => open('')}>New scenario</button></div>
+        <div><button type="button" className="ph-btn pri" onClick={() => open('')}>New site map</button></div>
         {msg && <div style={{ fontSize: 14, wordBreak: 'break-all' }}><b>{msg}</b></div>}
       </div>
     );
@@ -107,8 +107,8 @@ export default function Scenarios({ site, siteName, center, sitePins }) {
     <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: '#fff', overflow: 'auto', padding: 14 }}>
       <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="ph-btn" onClick={back}>&larr; Scenarios</button>
-          <input className="ph-in" aria-label="Scenario name" placeholder="Scenario name, e.g. Delivery truck route" value={ed.name} onChange={(e) => up({ name: e.target.value })} style={{ flex: '1 1 220px', fontWeight: 600 }} />
+          <button type="button" className="ph-btn" onClick={back}>&larr; Site maps</button>
+          <input className="ph-in" aria-label="Site map name" placeholder="Site map name, e.g. Delivery truck route" value={ed.name} onChange={(e) => up({ name: e.target.value })} style={{ flex: '1 1 220px', fontWeight: 600 }} />
           <button type="button" className="ph-btn pri" onClick={save} disabled={!dirty && !!token}>Save</button>
           {token && <button type="button" className="ph-btn" onClick={() => copy(token)}>Copy link</button>}
           <SavePicture targetId="scn-ed-pic" name={ed.name} />
@@ -180,7 +180,7 @@ export default function Scenarios({ site, siteName, center, sitePins }) {
           </div>
           {ed.start && <input className="ph-in" aria-label="Start point name" placeholder="Name of the start, e.g. Main gate on 5th Street" value={ed.start.name || ''} onChange={(e) => up({ start: { ...ed.start, name: e.target.value } })} />}
         </div>
-        {pick && <MapPicker title={'Start point of ' + (ed.name || 'the scenario')} lat={ed.start ? ed.start.lat : center ? center.lat : null} lng={ed.start ? ed.start.lng : center ? center.lng : null} onSave={(p) => { up({ start: { lat: p.lat, lng: p.lng, name: (ed.start && ed.start.name) || '' } }); setPick(false); return true; }} onClose={() => setPick(false)} />}
+        {pick && <MapPicker title={'Start point of ' + (ed.name || 'the site map')} lat={ed.start ? ed.start.lat : center ? center.lat : null} lng={ed.start ? ed.start.lng : center ? center.lng : null} onSave={(p) => { up({ start: { lat: p.lat, lng: p.lng, name: (ed.start && ed.start.name) || '' } }); setPick(false); return true; }} onClose={() => setPick(false)} />}
         <label><span className="ph-lab">Description (the steps, shown under the map)</span>
           <AiText rows={4} placeholder="First go to the office, then turn left at the gate, then park at the east lot. Use (AI. like this) for notes only the AI reads." value={ed.desc} onChange={(t) => up({ desc: t })} />
         </label>

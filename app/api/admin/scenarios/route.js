@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { db } from '../../../../lib/db';
 import { currentUser, isAdmin } from '../../../../lib/user';
-import { cleanScenario } from '../../../../lib/scenario';
+import { cleanScenario } from '../../../../lib/sitemap';
 export const dynamic = 'force-dynamic';
 const no = () => Response.json({ error: 'Admins only' }, { status: 403 });
 const okTok = (t) => /^[a-f0-9]{32}$/.test(String(t || ''));
