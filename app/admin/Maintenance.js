@@ -11,13 +11,12 @@ const H = { fontWeight: 600, marginBottom: 2 };
 const arrow = (o) => <span aria-hidden="true" style={{ marginLeft: 'auto', width: 8, height: 8, borderRight: '2px solid var(--mut)', borderBottom: '2px solid var(--mut)', transform: o ? 'rotate(45deg)' : 'rotate(-45deg)', transition: 'transform .15s' }} />;
 const HEAD = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 12px', border: 0, background: 'transparent', font: 'inherit', fontWeight: 600, color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' };
 
-function Item({ it, jobs, onSaved, onDeleted }) {
+function Item({ it, jobs, sel, onOpen, onSaved, onDeleted }) {
   const [d, setD] = useState(it);
   const [open, setOpen] = useState(!it.id);
   const [dirty, setDirty] = useState(!it.id);
   const [msg, setMsg] = useState('');
   const [views, setViews] = useState({}); // job -> saved camera views
-  const [openN, setOpenN] = useState(0);  // the model shown under the Models list (opens like a project, so views can be saved)
   const up = (p) => { setD((x) => ({ ...x, ...p })); setDirty(true); };
   const slug = it.id ? d.slug : slugOf(d.name);
   const addr = (n) => slug + '-' + n;
@@ -47,9 +46,8 @@ function Item({ it, jobs, onSaved, onDeleted }) {
               <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
                 <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
                 <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
-                {it.id && <button type="button" className="ph-btn" onClick={() => setOpenN(openN === n ? 0 : n)}>{openN === n ? 'Close' : 'Open'}</button>}
+                {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
               </div>))}
-            {openN > 0 && <div style={{ marginTop: 10 }}><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{addr(openN)}: turn the camera, then make a saved view under the model. Nothing shows if this model was not published from Revit yet.</div><Viewer3D key={addr(openN)} job={addr(openN)} /></div>}
             <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
@@ -95,6 +93,8 @@ export default function Maintenance() {
   const [items, setItems] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [draft, setDraft] = useState(0);
+  const [sel, setSel] = useState('');   // the model shown in the fixed place at the top
+  const openModel = (job) => { setSel(job); if (job) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } } };
   useEffect(() => {
     fetch('/api/admin/maintenance', { cache: 'no-store' }).then((r) => r.json()).then((j) => setItems(j.items || [])).catch(() => setItems([]));
     fetch('/api/admin/jobs', { cache: 'no-store' }).then((r) => r.json()).then((j) => setJobs((j.jobs || []).map((x) => x.job))).catch(() => {});
@@ -102,10 +102,18 @@ export default function Maintenance() {
   const blank = { name: '', slug: '', general: false, projects: [], rules: '', syn: '', models: 0, steps: [] };
   return (
     <div style={{ maxWidth: 820 }}>
-      <div className="muted" style={{ fontSize: 14 }}>Training items Sina can walk through step by step. Each has its own clean models. Press Open next to a model to see it here and save camera views.</div>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10, marginBottom: 12, background: '#fff' }}>
+        {sel ? (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><b style={{ wordBreak: 'break-all' }}>{sel}</b><button type="button" className="ph-btn" style={{ marginLeft: 'auto' }} onClick={() => setSel('')}>Close</button></div>
+            <Viewer3D key={sel} job={sel} />
+          </>
+        ) : <div className="muted" style={{ textAlign: 'center', padding: '48px 12px' }}>Choose a model: open a maintenance item below and press Open next to a model. It shows here, and you can save camera views under it.</div>}
+      </div>
+      <div className="muted" style={{ fontSize: 14 }}>Training items Sina can walk through step by step. Each has its own clean models.</div>
       {items === null && <div className="muted">Loading…</div>}
-      {(items || []).map((it) => <Item key={it.id} it={it} jobs={jobs} onSaved={(j) => setItems((l) => l.map((x) => (x.id === j.id ? { id: j.id, ...j.item } : x)))} onDeleted={(x) => setItems((l) => l.filter((y) => y.id !== x.id))} />)}
-      {draft > 0 && <Item key={'new' + draft} it={{ ...blank, id: '' }} jobs={jobs} onSaved={(j) => { setItems((l) => [...(l || []), { id: j.id, ...j.item }]); setDraft(0); }} onDeleted={() => setDraft(0)} />}
+      {(items || []).map((it) => <Item key={it.id} it={it} jobs={jobs} sel={sel} onOpen={openModel} onSaved={(j) => setItems((l) => l.map((x) => (x.id === j.id ? { id: j.id, ...j.item } : x)))} onDeleted={(x) => setItems((l) => l.filter((y) => y.id !== x.id))} />)}
+      {draft > 0 && <Item key={'new' + draft} it={{ ...blank, id: '' }} jobs={jobs} sel={sel} onOpen={openModel} onSaved={(j) => { setItems((l) => [...(l || []), { id: j.id, ...j.item }]); setDraft(0); }} onDeleted={() => setDraft(0)} />}
       {!draft && <button type="button" className="ph-btn" style={{ marginTop: 10 }} onClick={() => setDraft(1)}>+ New maintenance item</button>}
     </div>
   );
