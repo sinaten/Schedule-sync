@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { upload as blobUpload } from '@vercel/blob/client';
 import Viewer3D from '../Viewer3D';
 import { slugOf } from '../../lib/maintenance';
 
@@ -23,15 +24,32 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const addr = (n) => slug + '-' + n;
   const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); fetch('/api/snap?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setPics((v) => ({ ...v, [job]: j.snaps || [] }))).catch(() => setPics((v) => ({ ...v, [job]: [] }))); };
   useEffect(() => { if (open) { (d.steps || []).forEach((s) => loadViews(s.model)); for (let n = 1; n <= (d.models || 0); n++) loadViews(n); } }, [open, d.steps && d.steps.length, d.models, it.id]);
-  const save = async () => {
+  const save = async (dd) => {
+    const cur = dd && dd.name !== undefined ? dd : d;
     setMsg('Saving…');
-    const r = await fetch('/api/admin/maintenance', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: it.id || undefined, item: { ...d, slug } }) });
+    const r = await fetch('/api/admin/maintenance', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: it.id || undefined, item: { ...cur, slug } }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setMsg(j.error || 'Could not save'); return; }
     setDirty(false); setMsg('Saved'); onSaved(it.id ? j : j, it);
   };
   const del = async () => { if (!it.id) { onDeleted(it); return; } if (!confirm('Delete "' + d.name + '"? Models already published stay on the site.')) return; await fetch('/api/admin/maintenance?id=' + it.id, { method: 'DELETE' }); onDeleted(it); };
   const copy = async (t) => { try { await navigator.clipboard.writeText(t); setMsg('Copied: ' + t); } catch (e) { setMsg(t); } };
+  const addMedia = async (k, file) => {
+    if (!file) return;
+    if (!it.id) { setMsg('Save the item first, then upload.'); return; }
+    setMsg('Uploading ' + file.name + '…');
+    try {
+      const safe = String(file.name || 'file').replace(/[^\w.-]+/g, '_').slice(-80);
+      const r = await blobUpload('maint/' + it.id + '/' + Date.now() + '-' + safe, file, { access: 'private', handleUploadUrl: '/api/admin/maint-upload', contentType: file.type || undefined, multipart: file.size > 20 * 1024 * 1024 });
+      const pre = k === 'video' ? 'V' : 'P';
+      const nums = (d.media || []).filter((m) => m.id[0] === pre).map((m) => +m.id.slice(1));
+      const m = { id: pre + (Math.max(0, ...nums) + 1), k, name: String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80), path: r.pathname };
+      const nd = { ...d, media: [...(d.media || []), m] };
+      setD(nd); await save(nd);
+    } catch (e) { setMsg('Upload failed: ' + (e.message || e)); }
+  };
+  const rename = (id, name) => up({ media: d.media.map((m) => (m.id === id ? { ...m, name } : m)) });
+  const tag = (t) => '[[' + t + ']]';
   const setStep = (i, p) => up({ steps: d.steps.map((s, k) => (k === i ? { ...s, ...p } : s)) });
   const projs = jobs.filter((j) => !/^Library-/.test(j));
   return (
@@ -48,9 +66,29 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                 <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
                 {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
                 <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
+                {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
                 {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
               </div>))}
+            {it.id && Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => ((views[addr(n)] || []).length || (pics[addr(n)] || []).length) ? (
+              <div key={'t' + n} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0 6px 30px', fontSize: 12 }}>
+                {(views[addr(n)] || []).map((v) => <button key={v.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.A' + (v.n || '')))} title={v.name}>{tag('M' + n + '.A' + (v.n || ''))}</button>)}
+                {(pics[addr(n)] || []).map((p) => <button key={'p' + p.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.S' + p.id))} title={p.name}>{tag('M' + n + '.S' + p.id)}</button>)}
+              </div>) : null)}
             <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
+
+          <div style={BOX}><div style={H}>Photos and videos</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each file gets a tag (P1, V1…). Copy the tag and paste it in a step text or in the rules, so Sina knows when to show it or play it.{!it.id ? ' Save the item first, then upload.' : ''}</div>
+            {(d.media || []).map((m) => (
+              <div key={m.id} style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '4px 0', flexWrap: 'wrap' }}>
+                <b style={{ minWidth: 26 }}>{m.id}</b>
+                <input style={{ ...IN, flex: '1 1 160px', width: 'auto' }} value={m.name} onChange={(e) => rename(m.id, e.target.value)} aria-label="Name" />
+                <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))}>{tag(m.id)}</button>
+                <button type="button" className="ph-btn" onClick={() => onPreview('', { media: m })}>Preview</button>
+                <button type="button" className="ph-btn" onClick={() => up({ media: d.media.filter((x) => x.id !== m.id) })} aria-label="Remove">×</button>
+              </div>))}
+            {it.id && <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+              <label className="ph-btn" style={{ cursor: 'pointer' }}>+ Upload photo<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { addMedia('photo', e.target.files[0]); e.target.value = ''; }} /></label>
+              <label className="ph-btn" style={{ cursor: 'pointer' }}>+ Upload video<input type="file" accept="video/*" style={{ display: 'none' }} onChange={(e) => { addMedia('video', e.target.files[0]); e.target.value = ''; }} /></label>
+            </div>}</div>
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
             <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>
@@ -59,7 +97,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
           <div style={BOX}><div style={H}>Rules for Sina</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>What to say and what not to say.</div>
             <textarea style={{ ...IN, minHeight: 70 }} value={d.rules} onChange={(e) => up({ rules: e.target.value })} /></div>
 
-          <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: which model, which saved camera view (made in that model), and what Sina says.</div>
+          <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: a model, then an angle, picture, photo or video, and what Sina says. You can also paste tags (like [[M1.A2]] or [[V1]]) into the text.</div>
             {(d.steps || []).map((s, i) => {
               const vs = views[addr(s.model)] || [];
               return (
@@ -68,23 +106,24 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                   <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { setStep(i, { model: +e.target.value, view: '' }); loadViews(+e.target.value); }}>
                     <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
                   </select>
-                  <select style={{ ...IN, width: 'auto' }} value={s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('p:') ? { pic: v.slice(2), view: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '' } : { view: '', pic: '' }); }} disabled={!s.model}>
-                    <option value="">Angle or picture…</option>
+                  <select style={{ ...IN, width: 'auto' }} value={s.media ? 'm:' + s.media : s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('m:') ? { media: v.slice(2), view: '', pic: '' } : v.startsWith('p:') ? { pic: v.slice(2), view: '', media: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '', media: '' } : { view: '', pic: '', media: '' }); }} disabled={!s.model && !(d.media || []).length}>
+                    <option value="">Angle, picture, photo or video…</option>
                     {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
                     {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
+                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : 'Show photo '}{m.id}: {m.name}</option>)}
                   </select>
                   <textarea style={{ ...IN, flex: '1 1 220px', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
-                  {it.id && s.model > 0 && <button type="button" className="ph-btn" onClick={() => onPreview(addr(s.model), s)}>Preview</button>}
+                  {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
                   <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
                 </div>);
             })}
-            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '' }] })}>+ Add step</button></div>
+            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '', media: '' }] })}>+ Add step</button></div>
 
           <div style={BOX}><div style={H}>Synonyms</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Other words, other languages. Separate with commas.</div>
             <textarea style={{ ...IN, minHeight: 50 }} value={d.syn} onChange={(e) => up({ syn: e.target.value })} /></div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" className="ph-btn" onClick={save}>Save</button>
+            <button type="button" className="ph-btn" onClick={() => save()}>Save</button>
             <button type="button" className="ph-btn" onClick={del}>Delete</button>
             <span className="muted" style={{ fontSize: 13 }}>{msg}</span>
           </div>
@@ -99,15 +138,17 @@ export default function Maintenance() {
   const [jobs, setJobs] = useState([]);
   const [draft, setDraft] = useState(0);
   const [sel, setSel] = useState('');   // the model shown in the fixed place at the top
-  const [still, setStill] = useState('');   // a still picture shown in the top box instead of the model
+  const [still, setStill] = useState(null);   // { url, video } shown in the top box instead of the model
   const preview = (job, st) => {
-    setStill('');
-    if (st && st.pic && !st.view) { setSel(job); setStill('/api/snap/file?id=' + st.pic); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } return; }
+    setStill(null);
+    const top = () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } };
+    if (st && st.media) { setSel(job || 'media'); setStill({ url: '/api/maint/file?p=' + encodeURIComponent(st.media.path) + '&raw=1', video: st.media.k === 'video', name: st.media.id + ' ' + st.media.name }); top(); return; }
+    if (st && st.pic && !st.view) { setSel(job); setStill({ url: '/api/snap/file?id=' + st.pic, video: false, name: 'Picture' }); top(); return; }
     const go = () => { if (st && st.view) window.dispatchEvent(new CustomEvent('ss-goto-view', { detail: { id: st.view } })); };
-    const same = sel === job; setSel(job); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ }
+    const same = sel === job; setSel(job); top();
     if (same) go(); else [2500, 5000, 8000].forEach((t) => setTimeout(go, t)); // the model needs a moment to load, so the angle is asked for again a few times (harmless if repeated)
   };
-  const openModel = (job) => { setStill(''); setSel(job); if (job) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } } };
+  const openModel = (job) => { setStill(null); setSel(job); if (job) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } } };
   useEffect(() => {
     fetch('/api/admin/maintenance', { cache: 'no-store' }).then((r) => r.json()).then((j) => setItems(j.items || [])).catch(() => setItems([]));
     fetch('/api/admin/jobs', { cache: 'no-store' }).then((r) => r.json()).then((j) => setJobs((j.jobs || []).map((x) => x.job))).catch(() => {});
@@ -118,9 +159,9 @@ export default function Maintenance() {
       <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10, marginBottom: 12, background: '#fff' }}>
         {sel ? (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><b style={{ wordBreak: 'break-all' }}>{sel}</b><button type="button" className="ph-btn" style={{ marginLeft: 'auto' }} onClick={() => setSel('')}>Close</button></div>
-            {still ? <img src={still} alt="Still picture" style={{ width: '100%', borderRadius: 8 }} /> : <Viewer3D key={sel} job={sel} />}
-            {still && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Still picture. <button type="button" className="ph-btn" onClick={() => setStill('')}>Back to the model</button></div>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><b style={{ wordBreak: 'break-all' }}>{sel === 'media' ? 'Photo or video' : sel}</b><button type="button" className="ph-btn" style={{ marginLeft: 'auto' }} onClick={() => { setSel(''); setStill(null); }}>Close</button></div>
+            {still ? (still.video ? <video src={still.url} controls autoPlay playsInline style={{ width: '100%', borderRadius: 8, background: '#000' }} /> : <img src={still.url} alt={still.name} style={{ width: '100%', borderRadius: 8 }} />) : <Viewer3D key={sel} job={sel} />}
+            {still && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{still.name}. <button type="button" className="ph-btn" onClick={() => setStill(null)}>{sel === 'media' ? 'Close' : 'Back to the model'}</button></div>}
           </>
         ) : <div className="muted" style={{ textAlign: 'center', padding: '48px 12px' }}>Choose a model: open a maintenance item below and press Open next to a model. It shows here, and you can save camera views under it.</div>}
       </div>
