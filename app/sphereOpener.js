@@ -18,6 +18,7 @@ export const LIB = [
   { key: 'admin', name: 'Admin', ready: true, words: WINDOW_WORDS.admin },
   { key: 'loc', name: 'Location', ready: true, words: WINDOW_WORDS.loc },
   { key: 'call', name: 'Call Sheet', ready: true, words: WINDOW_WORDS.call },
+  { key: 'handy', name: 'Handyman', ready: true, words: WINDOW_WORDS.handy },
 ];
 const VERBS = ['باز', 'بیار', 'نشون', 'نشان', 'برو', 'open', 'show', 'go to', 'abre', 'muestra', '打开'];
 const norm = (s) => String(s || '').toLowerCase().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[‌‏]/g, ' ').replace(/[.,!?؟،]/g, ' ').replace(/\s+/g, ' ').trim();

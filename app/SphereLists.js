@@ -217,3 +217,8 @@ export function SphereInspect({ job, onAll }) {
     </div>
   );
 }
+
+// Handyman window: opens like the other sphere windows (and circles the sphere when made small). Empty for now; its content is decided later.
+export function SphereHandyman() {
+  return <div style={{ ...wrap, background: '#fff' }} />;
+}

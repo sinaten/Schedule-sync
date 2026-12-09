@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import ModelSlot from './ModelSlot';
 import WeatherTab from './WeatherTab';
 import { startPlanner } from './sphereRules';
-import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereInspect, SphereSoon, SphereLocation, SphereCallSheet } from './SphereLists';
+import { SphereIssues, SphereAPs, SphereParcels, SphereMail, SphereInspect, SphereSoon, SphereLocation, SphereCallSheet, SphereHandyman } from './SphereLists';
 const chatKey = () => { try { const m = location.pathname.match(/^\/j\/([^/]+)/); return 'sina-chat:' + (m ? m[1] : ''); } catch (e) { return 'sina-chat:'; } };   // each project keeps its own chat history
 
 // The AI tab as a sphere of glass tiles (one tile per real part of the site) around a plasma orb.
@@ -29,6 +29,7 @@ const IC = {
   aplan: '<circle cx="12" cy="12" r="1"/><path d="M11.3 2.1A10 10 0 1 0 21.9 12.7"/><path d="M8.5 5A7 7 0 1 0 19 15.5"/><path d="m12 12 9-9"/><path d="M17 3h4v4"/>',
   ptrack: '<circle cx="5" cy="17" r="2"/><circle cx="15" cy="17" r="2"/><path d="M7 17h6"/><path d="M3 17V6a1 1 0 0 1 1-1h9v12"/><path d="M13 8h4l3 3v6h-3"/>',
   loc: '<circle cx="12" cy="11" r="3"/><path d="M17.7 16.7 12 22l-5.7-5.3a8 8 0 1 1 11.4 0z"/>',
+  handy: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   call: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 };
@@ -50,12 +51,13 @@ const tilesFor = (admin) => [
   { k: 'ptrack', n: 'Parcel tracking', i: 'ptrack', c: '#ffc46b' },
   { k: 'loc', n: 'Location', i: 'loc', c: '#7fe3ff' },
   { k: 'call', n: 'Call Sheet', i: 'call', c: '#d9a6ff' },
+  { k: 'handy', n: 'Handyman', i: 'handy', c: '#ffb347' },
   ...(admin ? [{ k: 'admin', n: 'Admin', i: 'gear' }] : []),
 ].filter((t) => !HIDDEN.includes(t.k));
 const DEFS = {
   model: { t: '3D model', s: 'Revit model' }, issue: { t: 'New issue', s: 'Report a problem' },
   weather: { t: 'Weather', s: 'Project forecast' }, issues: { t: 'Inspection', s: 'Cards and issues' }, isearch: { t: 'Issue search', s: 'All issues, with filters' }, follow: { t: 'Follow-up', s: 'Orders and parcels' },
-  sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
+  sina: { t: 'Sina AI', s: 'Talk to the AI' }, project: { t: 'Project', s: 'Project folder' }, icard: { t: 'Issue card', s: "Today's issues" }, email: { t: 'Email', s: 'Card emails' }, aplan: { t: 'Action plan', s: "Today's plans" }, ptrack: { t: 'Parcel tracking', s: 'Parcels' }, loc: { t: 'Location', s: 'Coming soon' }, call: { t: 'Call Sheet', s: 'Contacts' }, handy: { t: 'Handyman', s: 'Repair help' }, home: { t: 'Jobs', s: 'All jobs' }, scan: { t: 'Scan QR', s: 'Camera' }, admin: { t: 'Admin', s: 'Settings' },
 };
 // pages that are separate routes of the site are shown inside the window as a frame (same site, so allowed)
 // the site pages shown in the windows are scaled to the window: smaller text and controls, content wraps instead of being cut; in the Project card the repeated top bar and round buttons are hidden
@@ -541,6 +543,7 @@ function Stage({ job, admin, onClassic, active }) {
           {showBody && open === 'ptrack' && <SphereParcels job={job} />}
           {showBody && open === 'loc' && <SphereLocation job={job} />}
           {showBody && open === 'call' && <SphereCallSheet job={job} />}
+          {showBody && open === 'handy' && <SphereHandyman job={job} />}
           {showBody && open === 'follow' && <NodeSlot pick={() => Array.from(document.querySelectorAll('body > .ms-follow'))} />}
           {showBody && open && FRAMES[open] && <iframe title={DEFS[open].t} src={FRAMES[open]} onLoad={(e) => fitFrame(e.target, open)} allow="camera; microphone; geolocation" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}</div>
       </div>
