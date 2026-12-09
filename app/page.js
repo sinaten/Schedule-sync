@@ -29,7 +29,7 @@ export default async function Home() {
     map.set(m.job, j);
   }
   for (const [k, x] of map) { const s = stOf.get(k); if (s && s.state && s.state !== 'active') { x.state = s.state; x.by = s.by || ''; } }
-  const jobs = [...map.entries()].filter(([k]) => !u || u.jobs === null || (k !== '' && u.jobs.includes(k))).map(([, x]) => x).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const jobs = [...map.entries()].filter(([k]) => !u || u.jobs === null || (k !== '' && u.jobs.includes(k) && !/^Library-/.test(k))).map(([, x]) => x).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const meta = await sql`select substr(key, 10) as job, value from settings where key like 'projmeta:%'`;
   const siteRows = await sql`select substr(key, 6) as id, value from settings where key like 'site:%'`;
   const siteOf = new Map(meta.map((m) => [m.job, (m.value && m.value.siteId) || '']));

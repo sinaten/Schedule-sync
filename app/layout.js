@@ -5,6 +5,7 @@ import MobileShell from './MobileShell';
 import IdScanner from './IdScanner';
 import GuidePanel from './GuidePanel';
 import AlertBell from './AlertBell';
+import MaintOverlay from './MaintOverlay';
 export const metadata = {
   title: 'Schedule Sync',
   robots: { index: false, follow: false },
@@ -32,6 +33,7 @@ export default async function Layout({ children }) {
         {u && !u.legacy && <MobileShell name={u.name} role={u.role} admin={isAdmin(u)} />}
         {isAdmin(u) && <IdScanner />}
         <GuidePanel />
+        <MaintOverlay />
         <AiGlobal edit={canEdit(u)} />
         {children}
         <script dangerouslySetInnerHTML={{ __html: REGISTER_SW }} />

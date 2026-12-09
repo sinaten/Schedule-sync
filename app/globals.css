@@ -266,3 +266,6 @@ body.ms-sphere.ss-guide-open{padding-bottom:0}
 .sp-ovb{contain:layout}
 .sp-ovb div[style*="z-index: 2000"]{bottom:0!important}
 .sp-ovb div[style*="z-index: 2000"][style*="inset"]{padding-bottom:16px!important}
+
+/* The Maintenance player page is shown inside Sina's window: hide the site chrome there */
+body.maint-frame .deskbar,body.maint-frame .ms-top,body.maint-frame .ms-spacer,body.maint-frame .ms-bot,body.maint-frame .sina-wrap{display:none!important}

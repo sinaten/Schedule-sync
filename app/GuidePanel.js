@@ -319,6 +319,31 @@ export default function GuidePanel() {
     const r = R.current;
     if (name === 'get_state') return { ok: true, state: liveState() };
     if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
+    if (name === 'maint_find') {
+      const j = await fetch('/api/maint/find?q=' + encodeURIComponent(String((args && args.question) || '')) + '&job=' + encodeURIComponent(jobOf()), { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+      if (!j || j.error) return { ok: false, error: (j && j.error) || 'Could not look it up' };
+      return { ok: true, project: jobOf() || '(none)', matches: j.matches, other_items: j.all, note: 'assigned=false means this item is not open for the current project yet; ask the person if you should tick it (maint_assign).' };
+    }
+    if (name === 'maint_assign') {
+      const j = await fetch('/api/maint/assign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String((args && args.id) || ''), job: jobOf() }) }).then((x) => x.json()).catch(() => null);
+      return j && j.ok ? { ok: true, assigned_to: jobOf() } : { ok: false, error: (j && j.error) || 'Could not tick it' };
+    }
+    if (name === 'maint_start' || name === 'maint_goto') {
+      const id = name === 'maint_start' ? String((args && args.id) || '') : String(window.__ssMaintId || '');
+      if (!id) return { ok: false, error: 'No maintenance item is open. Use maint_find, then maint_start.' };
+      const j = await fetch('/api/maint/play?id=' + encodeURIComponent(id), { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+      if (!j || !j.item) return { ok: false, error: 'Could not open it' };
+      const it = j.item, total = it.steps.length;
+      if (!total) return { ok: false, error: 'This item has no steps yet' };
+      const cur = parseInt(window.__ssMaintStep, 10) || 1;
+      const w = String((args && args.step) == null ? '' : args.step).toLowerCase();
+      const want = name === 'maint_start' ? 1 : w === 'next' ? cur + 1 : w === 'back' || w === 'previous' ? cur - 1 : parseInt(w, 10) || cur;
+      const stp = Math.max(1, Math.min(total, want));
+      if (name === 'maint_start') window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id, step: stp } })); else window.dispatchEvent(new CustomEvent('ss-maint-goto', { detail: { step: stp } }));
+      const s = it.steps[stp - 1];
+      return { ok: true, name: it.name, step: stp, total, say: s.say, shows: s.targets.map((x) => x.label), last_step: stp === total, rules_for_you: name === 'maint_start' ? it.rules : undefined };
+    }
+    if (name === 'maint_close') { window.dispatchEvent(new Event('ss-maint-close')); return { ok: true }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
     if (name === 'press_pencil' || name === 'press_magnifier') {
       const b = document.querySelector(name === 'press_pencil' ? 'button[aria-label^="New issue for"]' : 'button[aria-label^="Issue search"]');
