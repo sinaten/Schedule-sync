@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import RulesView from './RulesView';
-import Maintenance from './Maintenance';
 import { SCENARIO_TITLE, SCENARIO_RULES, SCENARIO_STEPS, HOME_TITLE, HOME_STEPS, OPEN_TITLE, OPEN_STEPS } from '../../lib/scenario';
 
 // Admin > AI > Workflow. For now only the place for Milestones, so it is not forgotten. The order and the steps are set up later.
@@ -50,7 +49,6 @@ export default function Workflow() {
                 {OPEN_STEPS.map((x) => <li key={x.t}><b>{x.t}.</b> {x.say}</li>)}
               </ol>
             </div>
-            <Maintenance />
             <RulesView />
           </div>
         )}
