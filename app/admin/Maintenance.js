@@ -1,0 +1,115 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { slugOf } from '../../lib/maintenance';
+
+// Admin > AI > Workflow > Scenarios > Maintenance. Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
+// which projects can use it, rules for Sina, steps (model + saved camera view + text) and synonyms. Nothing else on the site reads this yet.
+const BOX = { border: '1px solid var(--line)', borderRadius: 8, padding: '10px 12px', marginTop: 10 };
+const IN = { width: '100%', font: 'inherit', padding: 8, border: '1px solid var(--line)', borderRadius: 6, boxSizing: 'border-box' };
+const H = { fontWeight: 600, marginBottom: 2 };
+const arrow = (o) => <span aria-hidden="true" style={{ marginLeft: 'auto', width: 8, height: 8, borderRight: '2px solid var(--mut)', borderBottom: '2px solid var(--mut)', transform: o ? 'rotate(45deg)' : 'rotate(-45deg)', transition: 'transform .15s' }} />;
+const HEAD = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 12px', border: 0, background: 'transparent', font: 'inherit', fontWeight: 600, color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' };
+
+function Item({ it, jobs, onSaved, onDeleted }) {
+  const [d, setD] = useState(it);
+  const [open, setOpen] = useState(!it.id);
+  const [dirty, setDirty] = useState(!it.id);
+  const [msg, setMsg] = useState('');
+  const [views, setViews] = useState({}); // job -> saved camera views
+  const up = (p) => { setD((x) => ({ ...x, ...p })); setDirty(true); };
+  const slug = it.id ? d.slug : slugOf(d.name);
+  const addr = (n) => slug + '-' + n;
+  const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); };
+  useEffect(() => { if (open) (d.steps || []).forEach((s) => loadViews(s.model)); }, [open, d.steps && d.steps.length]);
+  const save = async () => {
+    setMsg('Saving…');
+    const r = await fetch('/api/admin/maintenance', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: it.id || undefined, item: { ...d, slug } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setMsg(j.error || 'Could not save'); return; }
+    setDirty(false); setMsg('Saved'); onSaved(it.id ? j : j, it);
+  };
+  const del = async () => { if (!it.id) { onDeleted(it); return; } if (!confirm('Delete "' + d.name + '"? Models already published stay on the site.')) return; await fetch('/api/admin/maintenance?id=' + it.id, { method: 'DELETE' }); onDeleted(it); };
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); setMsg('Copied: ' + t); } catch (e) { setMsg(t); } };
+  const setStep = (i, p) => up({ steps: d.steps.map((s, k) => (k === i ? { ...s, ...p } : s)) });
+  const projs = jobs.filter((j) => !/^Library-/.test(j));
+  return (
+    <div style={{ border: '1px solid var(--line)', borderRadius: 8, marginTop: 10, background: '#fff' }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={HEAD}><span>{d.name || 'New item'}</span>{dirty && <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>not saved</span>}{arrow(open)}</button>
+      {open && (
+        <div style={{ padding: '0 12px 12px' }}>
+          <div style={BOX}><div style={H}>Name</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>You choose it (Circuit breaker, Contactor…). The model addresses are made from it{it.id ? ' and are now fixed' : ''}.</div>
+            <input style={IN} value={d.name} onChange={(e) => up({ name: e.target.value })} /></div>
+
+          <div style={BOX}><div style={H}>Models</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Press + for each clean model. Copy the address and paste it in Revit as the Project Number, then publish.{!it.id ? ' Save first to fix the addresses.' : ''}</div>
+            {Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => (
+              <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
+                <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
+                <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
+              </div>))}
+            <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
+
+          <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
+            <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>
+            {projs.map((p) => <label key={p} style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={d.projects.includes(p)} onChange={(e) => up({ projects: e.target.checked ? [...d.projects, p] : d.projects.filter((x) => x !== p) })} /> {p}</label>)}</div>
+
+          <div style={BOX}><div style={H}>Rules for Sina</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>What to say and what not to say.</div>
+            <textarea style={{ ...IN, minHeight: 70 }} value={d.rules} onChange={(e) => up({ rules: e.target.value })} /></div>
+
+          <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: which model, which saved camera view (made in that model), and what Sina says.</div>
+            {(d.steps || []).map((s, i) => {
+              const vs = views[addr(s.model)] || [];
+              return (
+                <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', margin: '8px 0', flexWrap: 'wrap' }}>
+                  <b style={{ minWidth: 22, paddingTop: 8 }}>{i + 1}.</b>
+                  <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { setStep(i, { model: +e.target.value, view: '' }); loadViews(+e.target.value); }}>
+                    <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
+                  </select>
+                  <select style={{ ...IN, width: 'auto' }} value={s.view} onChange={(e) => setStep(i, { view: e.target.value })} disabled={!s.model}>
+                    <option value="">View…</option>{vs.map((v) => <option key={v.id} value={v.id}>{v.n ? v.n + '. ' : ''}{v.name}</option>)}
+                  </select>
+                  <textarea style={{ ...IN, flex: '1 1 220px', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                  <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
+                </div>);
+            })}
+            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '' }] })}>+ Add step</button></div>
+
+          <div style={BOX}><div style={H}>Synonyms</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Other words, other languages. Separate with commas.</div>
+            <textarea style={{ ...IN, minHeight: 50 }} value={d.syn} onChange={(e) => up({ syn: e.target.value })} /></div>
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="ph-btn" onClick={save}>Save</button>
+            <button type="button" className="ph-btn" onClick={del}>Delete</button>
+            <span className="muted" style={{ fontSize: 13 }}>{msg}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Maintenance() {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [draft, setDraft] = useState(0);
+  useEffect(() => {
+    if (!open || items) return;
+    fetch('/api/admin/maintenance', { cache: 'no-store' }).then((r) => r.json()).then((j) => setItems(j.items || [])).catch(() => setItems([]));
+    fetch('/api/admin/jobs', { cache: 'no-store' }).then((r) => r.json()).then((j) => setJobs((j.jobs || []).map((x) => x.job))).catch(() => {});
+  }, [open]);
+  const blank = { name: '', slug: '', general: false, projects: [], rules: '', syn: '', models: 0, steps: [] };
+  return (
+    <div style={{ border: '1px solid var(--line)', borderRadius: 8, marginTop: 10 }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={HEAD}><span>Maintenance</span>{arrow(open)}</button>
+      {open && (
+        <div style={{ padding: '0 12px 12px' }}>
+          <div className="muted" style={{ fontSize: 14 }}>Training items Sina can walk through step by step. Each has its own clean models.</div>
+          {items === null && <div className="muted">Loading…</div>}
+          {(items || []).map((it) => <Item key={it.id} it={it} jobs={jobs} onSaved={(j) => setItems((l) => l.map((x) => (x.id === j.id ? { id: j.id, ...j.item } : x)))} onDeleted={(x) => setItems((l) => l.filter((y) => y.id !== x.id))} />)}
+          {draft > 0 && <Item key={'new' + draft} it={{ ...blank, id: '' }} jobs={jobs} onSaved={(j) => { setItems((l) => [...(l || []), { id: j.id, ...j.item }]); setDraft(0); }} onDeleted={() => setDraft(0)} />}
+          {!draft && <button type="button" className="ph-btn" style={{ marginTop: 10 }} onClick={() => setDraft(1)}>+ New maintenance item</button>}
+        </div>
+      )}
+    </div>
+  );
+}
