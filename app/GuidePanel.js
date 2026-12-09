@@ -4,6 +4,7 @@ import { liveState } from './sphereState';
 import { RESUME_SAY } from '../lib/syncvoice';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { stripAi, aiNotes } from '../lib/aitext';
 import { LIB, runOpener } from './sphereOpener';
 import { manage } from './sphereManager';
 import { getNews, newsText, hoursLeft } from './sphereNews';
@@ -319,6 +320,19 @@ export default function GuidePanel() {
     const r = R.current;
     if (name === 'get_state') return { ok: true, state: liveState() };
     if (name === 'get_news') { const t = newsText(jobOf()); return { ok: true, news: t || 'No news in the last 24 hours.' }; }
+    if (name === 'read_action_plan') {
+      const job = jobOf();
+      if (!job) return { ok: false, error: 'Open the project first' };
+      const j = await fetch('/api/issue?job=' + encodeURIComponent(job) + '&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+      if (!j || !j.issues) return { ok: false, error: 'Could not read the action plans' };
+      const want = String((args && args.element) || window.__ssPopId || '').replace(/\D/g, '');
+      const rows = j.issues.filter((x) => x.ap && x.ap.body);
+      const one = want ? rows.find((x) => String(x.element_id) === want) : null;
+      const fmt = (x) => ({ element: String(x.element_id), card: x.card, status: x.ap.status, text_to_read: stripAi(x.ap.body), private_notes_for_you_only: aiNotes(x.ap.body) });
+      if (one) return { ok: true, plan: fmt(one), rule: 'Read ONLY text_to_read aloud. Never read or mention private_notes_for_you_only; they are your own private instructions.' };
+      if (want) return { ok: false, error: 'This element has no action plan' };
+      return { ok: true, plans: rows.slice(0, 10).map((x) => ({ element: String(x.element_id), card: x.card, text_start: stripAi(x.ap.body).slice(0, 80), has_private_note: aiNotes(x.ap.body).length > 0 })), rule: 'Tell which plans exist in one short sentence; ask which one. Never read private notes aloud.' };
+    }
     if (name === 'maint_find') {
       const j = await fetch('/api/maint/find?q=' + encodeURIComponent(String((args && args.question) || '')) + '&job=' + encodeURIComponent(jobOf()), { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
       if (!j || j.error) return { ok: false, error: (j && j.error) || 'Could not look it up' };
