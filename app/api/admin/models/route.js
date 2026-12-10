@@ -16,18 +16,62 @@ export async function GET() {
     by[job] = { job, has: !!v.urn, name: v.name || '', at: v.uploadedAt || '' };
   }
   // maintenance addresses (Library-<Name>-<n>) show up even before Revit has published them
-  const items = await sql`select value from settings where starts_with(key, 'maint:')`;
+  const items = await sql`select key, value from settings where starts_with(key, 'maint:')`;
   for (const it of items) {
     const v = it.value || {};
     const n = Math.max(0, Math.min(40, parseInt(v.models, 10) || 0));
     for (let i = 1; i <= n; i++) { const a = (v.slug || 'Library-Item') + '-' + i; if (!by[a]) by[a] = { job: a, has: false, name: '', at: '' }; }
   }
+  const asg = {};
+  for (const r of await sql`select key, value from settings where starts_with(key, 'libassign:')`) asg[r.key.slice(10)] = r.value || {};
   const list = [];
   for (const j of Object.values(by)) {
     let title = '';
     try { const s = await getJobState(sql, j.job); title = (s && s.title) || ''; } catch {}
-    list.push({ ...j, title, library: /^Library-/.test(j.job) });
+    list.push({ ...j, title, library: /^Library-/.test(j.job), assign: asg[j.job] || null });
   }
   list.sort((a, b) => (a.library - b.library) || a.job.localeCompare(b.job, undefined, { numeric: true }));
-  return Response.json({ models: list });
+  const projects = list.filter((m) => !m.library).map((m) => m.job);
+  const mi = items.map((it) => ({ id: it.key ? it.key.slice(6) : '', name: (it.value || {}).name || '', slug: (it.value || {}).slug || '' }));
+  return Response.json({ models: list, projects, items: mi });
+}
+
+// Admins only. POST { job, to: 'project'|'maint'|'none', project?, id? } = link a model to a project, or to a maintenance item (its model is copied into the next free slot Library-<Slug>-<n>; the original stays).
+export async function POST(req) {
+  if (!isAdmin(await currentUser())) return Response.json({ error: 'Admins only' }, { status: 403 });
+  const b = await req.json().catch(() => ({}));
+  const job = String(b.job || '').trim().slice(0, 120), to = String(b.to || '');
+  if (!job) return Response.json({ error: 'No model' }, { status: 400 });
+  const sql = await db();
+  const key = 'libassign:' + job;
+  if (to === 'none') { await sql`delete from settings where key = ${key}`; return Response.json({ ok: true }); }
+  if (to === 'project') {
+    const project = String(b.project || '').trim().slice(0, 120);
+    if (!project) return Response.json({ error: 'No project' }, { status: 400 });
+    await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'project', project })}::jsonb) on conflict (key) do update set value = excluded.value`;
+    return Response.json({ ok: true });
+  }
+  if (to === 'maint') {
+    const id = String(b.id || '');
+    if (!/^[a-f0-9]{32}$/.test(id)) return Response.json({ error: 'No item' }, { status: 404 });
+    const [it] = await sql`select value from settings where key = ${'maint:' + id}`;
+    if (!it) return Response.json({ error: 'No item' }, { status: 404 });
+    const v = it.value || {}, slug = v.slug || 'Library-Item';
+    const [src] = await sql`select value from settings where key = ${'model:' + job}`;
+    if (!src || !src.value || !src.value.urn) return Response.json({ error: 'This model has not been published yet' }, { status: 400 });
+    let address = '', n = Math.max(0, Math.min(40, parseInt(v.models, 10) || 0));
+    if (job.startsWith(slug + '-')) address = job;
+    else {
+      for (let i = 1; i <= n && !address; i++) { const [m] = await sql`select value from settings where key = ${'model:' + slug + '-' + i}`; if (!m || !m.value || !m.value.urn) address = slug + '-' + i; }
+      if (!address) {
+        if (n >= 40) return Response.json({ error: 'This item already has 40 models' }, { status: 400 });
+        n += 1; address = slug + '-' + n;
+        await sql`update settings set value = ${JSON.stringify({ ...v, models: n })}::jsonb where key = ${'maint:' + id}`;
+      }
+      await sql`insert into settings(key, value) values(${'model:' + address}, ${JSON.stringify(src.value)}::jsonb) on conflict (key) do update set value = excluded.value`;
+    }
+    await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'maint', id, name: v.name || '', address })}::jsonb) on conflict (key) do update set value = excluded.value`;
+    return Response.json({ ok: true, address });
+  }
+  return Response.json({ error: 'Bad request' }, { status: 400 });
 }
