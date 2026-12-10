@@ -102,7 +102,7 @@ export default function ProjectHub() {
     const ja = await a.json(), jb = await b.json();
     const base = ja.jobs || [], have = new Set(base.map((x) => x.job));
     const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
-    const all = [...base, ...extra].sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
+    const all = [...base, ...extra].filter((x) => !/^Library-/.test(x.job)).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
     setJobs(all); setMeta(jb.meta || {}); setSites(jb.sites || {});
     return { jobs: all, meta: jb.meta || {}, sites: jb.sites || {} };
   }, []);
