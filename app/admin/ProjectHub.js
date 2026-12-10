@@ -61,6 +61,7 @@ const CSS = `
 
 export default function ProjectHub() {
   const [jobs, setJobs] = useState(null);
+  const [mItems, setMItems] = useState([]);
   const [meta, setMeta] = useState({});
   const [sites, setSites] = useState({});
   const [fc, setFc] = useState('');
@@ -102,7 +103,9 @@ export default function ProjectHub() {
     const ja = await a.json(), jb = await b.json();
     const base = ja.jobs || [], have = new Set(base.map((x) => x.job));
     const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
-    const all = [...base, ...extra].filter((x) => !/^Library-/.test(x.job)).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
+    let toMaint = new Set();
+    try { const mr = await fetch('/api/admin/models', { cache: 'no-store' }); if (mr.ok) { const mj = await mr.json(); setMItems(mj.items || []); toMaint = new Set((mj.models || []).filter((m) => m.assign && m.assign.kind === 'maint').map((m) => m.job)); } } catch {}
+    const all = [...base, ...extra].filter((x) => !/^Library-/.test(x.job) && !toMaint.has(x.job)).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
     setJobs(all); setMeta(jb.meta || {}); setSites(jb.sites || {});
     return { jobs: all, meta: jb.meta || {}, sites: jb.sites || {} };
   }, []);
@@ -659,6 +662,18 @@ export default function ProjectHub() {
             <option value="">Choose a site…</option>
             {siteArr.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city ? ' · ' + s.city : ''}</option>)}
           </select>
+          {mItems.length > 0 && (
+            <select className="ph-in" style={{ flex: '1 1 180px', width: 'auto' }} aria-label={'Maintenance card of ' + x.job} value="" onChange={async (e) => {
+              const id = e.target.value; if (!id) return;
+              const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: x.job, to: 'maint', id }) });
+              const j = await r.json().catch(() => ({}));
+              setMsg(r.ok ? x.job + ' is now in Maintenance (' + j.address + ')' : (j.error || 'Could not assign'));
+              if (r.ok) load();
+            }}>
+              <option value="">Or: Maintenance card…</option>
+              {mItems.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
+            </select>
+          )}
         </div>
       ))}
       {orphans.length === 0 && <div className="muted">Every project is in a site.</div>}
