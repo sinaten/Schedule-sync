@@ -59,6 +59,11 @@ export default function Users() {
     if (r.ok) await load();
     return r.ok;
   }
+  async function reveal(name) {
+    const r = await fetch('/api/admin/users?reveal=' + encodeURIComponent(name), { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (j && j.password) { setLast({ user: name, pw: j.password }); setMsg(''); } else setMsg('No saved password for ' + name + ' yet. Set a new one once and it will be kept.');
+  }
   async function del(name) {
     if (!confirm('Delete user ' + name + '?')) return;
     const r = await fetch('/api/admin/users?username=' + encodeURIComponent(name), { method: 'DELETE' });
@@ -80,7 +85,7 @@ export default function Users() {
     <>
       <p className="muted">Owner account: <b>{d.owner}</b> (set in Vercel, always an admin). {msg && <b style={{ marginLeft: 8 }}>{msg}</b>}</p>
       <p><button style={{ padding: '8px 14px', fontSize: 15 }} onClick={() => share('')}>🔗 Share / copy site link</button></p>
-      {last && <p style={{ background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: 8, padding: '8px 10px' }}>Saved. Password for <b>{last.user}</b> is shown only now: <b style={{ fontFamily: 'monospace', fontSize: 16 }}>{last.pw}</b> <button style={{ marginLeft: 8 }} onClick={() => copyPw(last.pw)}>Copy</button> <button onClick={() => setLast(null)}>Hide</button></p>}
+      {last && <p style={{ background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: 8, padding: '8px 10px' }}>Password for <b>{last.user}</b>: <b style={{ fontFamily: 'monospace', fontSize: 16 }}>{last.pw}</b> <button style={{ marginLeft: 8 }} onClick={() => copyPw(last.pw)}>Copy</button> <button onClick={() => setLast(null)}>Hide</button></p>}
       <div className="scroll">
         <table style={{ width: '100%' }}>
           <thead><tr><th>User</th><th>Role</th><th>Jobs they can open</th><th>New password</th><th></th></tr></thead>
@@ -100,7 +105,7 @@ export default function Users() {
                   <button style={{ marginLeft: 4 }} title="Make a random password" onClick={() => { setPw({ ...pw, [u.username]: gen() }); setShow({ ...show, [u.username]: true }); }}>Make</button>
                   <button style={{ marginLeft: 6 }} disabled={!pw[u.username]} onClick={async () => { const p = pw[u.username]; if (await save({ ...u, password: p })) { setPw({ ...pw, [u.username]: '' }); setLast({ user: u.username, pw: p }); } }}>Set</button>
                 </td>
-                <td style={cell}><button onClick={() => share(u.username)} title="Share invite link">🔗 Invite</button> <button onClick={() => del(u.username)}>Delete</button></td>
+                <td style={cell}><button onClick={() => reveal(u.username)} title="Show the password you set">🔑 Show</button> <button onClick={() => share(u.username)} title="Share invite link">🔗 Invite</button> <button onClick={() => del(u.username)}>Delete</button></td>
               </tr>
             ))}
             {d.users.length === 0 && <tr><td colSpan={5} style={cell} className="muted">No other users yet.</td></tr>}

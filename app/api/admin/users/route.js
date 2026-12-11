@@ -1,15 +1,22 @@
 import { db } from '../../../../lib/db';
 import { hashPw, newSalt } from '../../../../lib/auth';
 import { currentUser, isAdmin } from '../../../../lib/user';
+import { sealPw, openPw } from '../../../../lib/pwvault';
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['admin', 'editor', 'viewer'];
 const no = () => Response.json({ error: 'Admins only' }, { status: 403 });
 
 // Admin page API: list, create / update, delete users.
-export async function GET() {
+export async function GET(req) {
   if (!isAdmin(await currentUser())) return no();
   const sql = await db();
+  const rv = new URL(req.url).searchParams.get('reveal');
+  if (rv) {
+    const [r] = await sql`select value from settings where key = ${'pwview:' + rv}`;
+    const pw = r && r.value ? openPw(r.value) : null;
+    return Response.json({ username: rv, password: pw, at: r && r.value ? r.value.at : '' });
+  }
   const users = await sql`select username, role, jobs, created_at from users order by username`;
   const j = await sql`select distinct job from schedules where job is not null union select substr(key, 7) from settings where key like 'model:%' order by 1`;
   return Response.json({ users, jobs: j.map((x) => x.job).filter(Boolean), owner: process.env.ADMIN_USER });
@@ -39,6 +46,9 @@ export async function POST(req) {
       await sql`update users set salt = ${salt}, pass_hash = ${await hashPw(password, salt)} where username = ${username}`;
     }
   }
+  if (password) {
+    try { await sql`insert into settings(key, value) values(${'pwview:' + username}, ${JSON.stringify(sealPw(password))}::jsonb) on conflict (key) do update set value = excluded.value`; } catch {}
+  }
   return Response.json({ ok: true });
 }
 
@@ -47,5 +57,6 @@ export async function DELETE(req) {
   const username = new URL(req.url).searchParams.get('username') || '';
   const sql = await db();
   await sql`delete from users where username = ${username}`;
+  await sql`delete from settings where key = ${'pwview:' + username}`;
   return Response.json({ ok: true });
 }
