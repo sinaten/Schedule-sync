@@ -109,7 +109,7 @@ export default function ProjectHub() {
     const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
     let toMaint = new Set();
     try { const mr = await fetch('/api/admin/models', { cache: 'no-store' }); if (mr.ok) { const mj = await mr.json(); setMItems(mj.items || []); toMaint = new Set((mj.models || []).filter((m) => m.assign && m.assign.kind === 'maint').map((m) => m.job)); } } catch {}
-    const all = [...base, ...extra].filter((x) => !/^Library-/.test(x.job) && !toMaint.has(x.job)).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
+    const all = [...base, ...extra].filter((x) => !toMaint.has(x.job)).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
     setJobs(all); setMeta(jb.meta || {}); setSites(jb.sites || {});
     return { jobs: all, meta: jb.meta || {}, sites: jb.sites || {} };
   }, []);
