@@ -18,11 +18,12 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const [dirty, setDirty] = useState(!it.id);
   const [msg, setMsg] = useState('');
   const [views, setViews] = useState({}); // job -> saved camera views
+  const [mst, setMst] = useState({});  // job -> model status text
   const [pics, setPics] = useState({});   // job -> still pictures (Snapshots)
   const up = (p) => { setD((x) => ({ ...x, ...p })); setDirty(true); };
   const slug = it.id ? d.slug : slugOf(d.name);
   const addr = (n) => slug + '-' + n;
-  const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); fetch('/api/snap?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setPics((v) => ({ ...v, [job]: j.snaps || [] }))).catch(() => setPics((v) => ({ ...v, [job]: [] }))); };
+  const loadViews = (n) => { const job = addr(n); if (!n || views[job]) return; fetch('/api/aps?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setMst((v) => ({ ...v, [job]: !j.model ? 'no model yet' : (j.model.name || 'Model') + ' - ' + (j.model.status === 'success' ? 'ready' : j.model.status === 'failed' ? 'conversion failed' : 'converting ' + (j.model.progress || '')) }))).catch(() => {}); fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setViews((v) => ({ ...v, [job]: j.views || [] }))).catch(() => setViews((v) => ({ ...v, [job]: [] }))); fetch('/api/snap?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => setPics((v) => ({ ...v, [job]: j.snaps || [] }))).catch(() => setPics((v) => ({ ...v, [job]: [] }))); };
   useEffect(() => { if (open) { (d.steps || []).forEach((s) => loadViews(s.model)); for (let n = 1; n <= (d.models || 0); n++) loadViews(n); } }, [open, d.steps && d.steps.length, d.models, it.id]);
   const save = async (dd) => {
     const cur = dd && dd.name !== undefined ? dd : d;
@@ -64,6 +65,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
             {Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => (
               <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
                 <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
+                {it.id && <b style={{ fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
                 {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
                 <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
                 {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
