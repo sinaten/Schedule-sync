@@ -63,9 +63,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
           <div style={BOX}><div style={H}>Models</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Press + for each clean model. Copy the address and paste it in Revit as the Project Number, then publish.{!it.id ? ' Save first to fix the addresses.' : ''}</div>
             {Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => (
-              <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
-                <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: 1, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, wordBreak: 'break-all' }}>{addr(n)}</code>
-                {it.id && <b style={{ fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
+              <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0', flexWrap: 'wrap' }}>
+                <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: '1 1 240px', minWidth: 200, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, overflowWrap: 'anywhere' }}>{addr(n)}</code>
+                {it.id && <b style={{ order: 9, flex: '1 1 100%', paddingLeft: 30, fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
                 {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
                 <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
                 {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
