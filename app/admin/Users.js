@@ -41,6 +41,10 @@ export default function Users() {
   const [msg, setMsg] = useState('');
   const [nu, setNu] = useState({ username: '', password: '', role: 'viewer', jobs: [] });
   const [pw, setPw] = useState({});
+  const [show, setShow] = useState({});
+  const [last, setLast] = useState(null);
+  const gen = () => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = new Uint32Array(12); crypto.getRandomValues(b); return Array.from(b, (x) => a[x % a.length]).join(''); };
+  const copyPw = async (t) => { try { await navigator.clipboard.writeText(t); setMsg('Password copied'); } catch (e) { prompt('Copy this password:', t); } };
   const load = useCallback(async () => {
     const r = await fetch('/api/admin/users', { cache: 'no-store' });
     if (r.ok) setD(await r.json()); else setMsg('Could not load users (' + r.status + ')');
@@ -76,6 +80,7 @@ export default function Users() {
     <>
       <p className="muted">Owner account: <b>{d.owner}</b> (set in Vercel, always an admin). {msg && <b style={{ marginLeft: 8 }}>{msg}</b>}</p>
       <p><button style={{ padding: '8px 14px', fontSize: 15 }} onClick={() => share('')}>🔗 Share / copy site link</button></p>
+      {last && <p style={{ background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: 8, padding: '8px 10px' }}>Saved. Password for <b>{last.user}</b> is shown only now: <b style={{ fontFamily: 'monospace', fontSize: 16 }}>{last.pw}</b> <button style={{ marginLeft: 8 }} onClick={() => copyPw(last.pw)}>Copy</button> <button onClick={() => setLast(null)}>Hide</button></p>}
       <div className="scroll">
         <table style={{ width: '100%' }}>
           <thead><tr><th>User</th><th>Role</th><th>Jobs they can open</th><th>New password</th><th></th></tr></thead>
@@ -90,8 +95,10 @@ export default function Users() {
                 </td>
                 <td style={cell}>{u.role === 'admin' ? <span className="muted">All jobs</span> : <JobPicker all={d.jobs} value={u.jobs || []} onChange={(jobs) => save({ ...u, jobs })} />}</td>
                 <td style={cell}>
-                  <input style={{ ...inp, width: 150 }} type="password" placeholder="leave empty" value={pw[u.username] || ''} onChange={(e) => setPw({ ...pw, [u.username]: e.target.value })} />
-                  <button style={{ marginLeft: 6 }} disabled={!pw[u.username]} onClick={async () => { if (await save({ ...u, password: pw[u.username] })) setPw({ ...pw, [u.username]: '' }); }}>Set</button>
+                  <input style={{ ...inp, width: 150 }} type={show[u.username] ? 'text' : 'password'} placeholder="leave empty" value={pw[u.username] || ''} onChange={(e) => setPw({ ...pw, [u.username]: e.target.value })} />
+                  <button style={{ marginLeft: 4 }} title="Show / hide" onClick={() => setShow({ ...show, [u.username]: !show[u.username] })}>👁</button>
+                  <button style={{ marginLeft: 4 }} title="Make a random password" onClick={() => { setPw({ ...pw, [u.username]: gen() }); setShow({ ...show, [u.username]: true }); }}>Make</button>
+                  <button style={{ marginLeft: 6 }} disabled={!pw[u.username]} onClick={async () => { const p = pw[u.username]; if (await save({ ...u, password: p })) { setPw({ ...pw, [u.username]: '' }); setLast({ user: u.username, pw: p }); } }}>Set</button>
                 </td>
                 <td style={cell}><button onClick={() => share(u.username)} title="Share invite link">🔗 Invite</button> <button onClick={() => del(u.username)}>Delete</button></td>
               </tr>
@@ -103,14 +110,18 @@ export default function Users() {
       <h2 style={{ marginTop: 28 }}>Add a user</h2>
       <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
         <input style={inp} placeholder="Username" autoCapitalize="none" value={nu.username} onChange={(e) => setNu({ ...nu, username: e.target.value })} />
-        <input style={inp} type="password" placeholder="Password (8+ characters)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} />
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input style={{ ...inp, flex: 1 }} type={show.__new ? 'text' : 'password'} placeholder="Password (8+ characters)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} />
+          <button title="Show / hide" onClick={() => setShow({ ...show, __new: !show.__new })}>👁</button>
+          <button title="Make a random password" onClick={() => { setNu({ ...nu, password: gen() }); setShow({ ...show, __new: true }); }}>Make</button>
+        </div>
         <select style={inp} value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value })}>
           <option value="viewer">viewer – {ROLE_HELP.viewer}</option>
           <option value="editor">editor – {ROLE_HELP.editor}</option>
           <option value="admin">admin – {ROLE_HELP.admin}</option>
         </select>
         {nu.role !== 'admin' && <div><div className="muted" style={{ marginBottom: 4 }}>Jobs they can open</div><JobPicker all={d.jobs} value={nu.jobs} onChange={(jobs) => setNu({ ...nu, jobs })} /></div>}
-        <button style={{ padding: '10px 18px', fontSize: 16, justifySelf: 'start' }} disabled={!nu.username || nu.password.length < 8} onClick={async () => { if (await save(nu)) setNu({ username: '', password: '', role: 'viewer', jobs: [] }); }}>Add user</button>
+        <button style={{ padding: '10px 18px', fontSize: 16, justifySelf: 'start' }} disabled={!nu.username || nu.password.length < 8} onClick={async () => { { const p = nu.password, n = nu.username; if (await save(nu)) { setNu({ username: '', password: '', role: 'viewer', jobs: [] }); setLast({ user: n, pw: p }); } } }}>Add user</button>
       </div>
     </>
   );
