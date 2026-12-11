@@ -62,6 +62,7 @@ export async function POST(req) {
     let address = '', n = Math.max(0, Math.min(40, parseInt(v.models, 10) || 0));
     if (job.startsWith(slug + '-')) address = job;
     else {
+      for (let i = 1; i <= n && !address; i++) { const [m] = await sql`select value from settings where key = ${'model:' + slug + '-' + i}`; if (m && m.value && m.value.urn === src.value.urn) address = slug + '-' + i; } // the same model is already in a slot: refresh that slot
       for (let i = 1; i <= n && !address; i++) { const [m] = await sql`select value from settings where key = ${'model:' + slug + '-' + i}`; if (!m || !m.value || !m.value.urn) address = slug + '-' + i; }
       if (!address) {
         if (n >= 40) return Response.json({ error: 'This item already has 40 models' }, { status: 400 });
