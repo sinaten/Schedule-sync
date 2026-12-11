@@ -269,6 +269,7 @@ async function attachPopup(vw, job, setPopup) {
       if (!cands.length) return;
       // a scanned camera view is for looking only: a click just shows the part's number with a Copy button
       if (window.__ssKiosk) { window.dispatchEvent(new CustomEvent('ss-kiosk-pick', { detail: cands[0] })); return; }
+      if (/^Library-/.test(job)) return; // Maintenance models show only the model: no part sheet under it
       const r = await fetch('/api/job-rows?job=' + encodeURIComponent(job) + '&ids=' + cands.join(','), { cache: 'no-store' });
       const rows = await r.json();
       for (const c of cands) {
