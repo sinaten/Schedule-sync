@@ -69,6 +69,17 @@ export async function POST(req) {
         await sql`update settings set value = ${JSON.stringify({ ...v, models: n })}::jsonb where key = ${'maint:' + id}`;
       }
       await sql`insert into settings(key, value) values(${'model:' + address}, ${JSON.stringify(src.value)}::jsonb) on conflict (key) do update set value = excluded.value`;
+      // the colours come along: Revit's view-filter look, the colour rules and the part values the rules read
+      try {
+        for (const k of ['look:', 'colorrules:']) {
+          const [c] = await sql`select value from settings where key = ${k + job}`;
+          if (c) await sql`insert into settings(key, value) values(${k + address}, ${JSON.stringify(c.value)}::jsonb) on conflict (key) do update set value = excluded.value`;
+        }
+        await sql`delete from rows where schedule_id in (select id from schedules where job = ${address})`;
+        await sql`delete from schedules where job = ${address}`;
+        await sql`insert into schedules(id, name, columns, hash, job, src) select ${address + '|'} || id, name, columns, hash, ${address}, src from schedules where job = ${job}`;
+        await sql`insert into rows(schedule_id, element_id, vals, changed_at) select ${address + '|'} || r.schedule_id, r.element_id, r.vals, r.changed_at from rows r join schedules s on s.id = r.schedule_id where s.job = ${job}`;
+      } catch (e) { /* the model itself is already copied */ }
     }
     await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'maint', id, name: v.name || '', address })}::jsonb) on conflict (key) do update set value = excluded.value`;
     return Response.json({ ok: true, address });
