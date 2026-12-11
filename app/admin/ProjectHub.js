@@ -646,7 +646,7 @@ export default function ProjectHub() {
               if (!r.ok) { setSendMsg('✗ ' + (j.error || 'Could not send')); return; }
               let st = '';
               try { const a = await (await fetch('/api/aps?job=' + encodeURIComponent(j.address), { cache: 'no-store' })).json(); st = a.model ? (a.model.status === 'success' ? ' - model ready' : ' - model converting') : ' - NO model found there'; } catch (e) {}
-              setSendMsg('✓ Sent to the card as ' + j.address + st + '. Open Maintenance, that card, Models to see it.');
+              setSendMsg('✓ Sent to the card as ' + j.address + st + (j.copied ? ' | colours: ' + (j.copied.error ? 'ERROR ' + j.copied.error : 'rules ' + j.copied.colorrules + ', look ' + j.copied.look + ', ' + j.copied.schedules + ' tables, ' + j.copied.rows + ' parts') : '') + '. Open Maintenance, that card, Models to see it.');
               load();
             }}>OK, send</button>
             {sendMsg && <b style={{ fontSize: 14, flex: '1 1 100%' }}>{sendMsg}</b>}
@@ -705,7 +705,7 @@ export default function ProjectHub() {
               const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: x.job, to: 'maint', id }) });
               const j = await r.json().catch(() => ({}));
               setMsg(r.ok ? x.job + ' is now in Maintenance (' + j.address + ')' : (j.error || 'Could not assign'));
-              setRowMsg((m) => ({ ...m, [x.job]: r.ok ? '✓ Sent to the card as ' + j.address : '✗ ' + (j.error || 'Could not assign') }));
+              setRowMsg((m) => ({ ...m, [x.job]: r.ok ? '✓ Sent to the card as ' + j.address + (j.copied ? ' | colours: ' + (j.copied.error ? 'ERROR ' + j.copied.error : 'rules ' + j.copied.colorrules + ', look ' + j.copied.look + ', ' + j.copied.schedules + ' tables, ' + j.copied.rows + ' parts') : '') : '✗ ' + (j.error || 'Could not assign') }));
               if (r.ok) load();
             }}>
               <option value="">Or: Maintenance card…</option>

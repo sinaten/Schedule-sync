@@ -59,6 +59,7 @@ export async function POST(req) {
     const v = it.value || {}, slug = v.slug || 'Library-Item';
     const [src] = await sql`select value from settings where key = ${'model:' + job}`;
     if (!src || !src.value || !src.value.urn) return Response.json({ error: 'This model has not been published yet' }, { status: 400 });
+    const copied = {};
     let address = '', n = Math.max(0, Math.min(40, parseInt(v.models, 10) || 0));
     if (job.startsWith(slug + '-')) address = job;
     else {
@@ -74,16 +75,20 @@ export async function POST(req) {
       try {
         for (const k of ['look:', 'colorrules:']) {
           const [c] = await sql`select value from settings where key = ${k + job}`;
-          if (c) await sql`insert into settings(key, value) values(${k + address}, ${JSON.stringify(c.value)}::jsonb) on conflict (key) do update set value = excluded.value`;
+          if (c) { await sql`insert into settings(key, value) values(${k + address}, ${JSON.stringify(c.value)}::jsonb) on conflict (key) do update set value = excluded.value`; copied[k.slice(0, -1)] = 'copied'; } else copied[k.slice(0, -1)] = 'none in source';
         }
         await sql`delete from rows where schedule_id in (select id from schedules where job = ${address})`;
         await sql`delete from schedules where job = ${address}`;
-        await sql`insert into schedules(id, name, columns, hash, job, src) select ${address + '|'} || id, name, columns, hash, ${address}, src from schedules where job = ${job}`;
-        await sql`insert into rows(schedule_id, element_id, vals, changed_at) select ${address + '|'} || r.schedule_id, r.element_id, r.vals, r.changed_at from rows r join schedules s on s.id = r.schedule_id where s.job = ${job}`;
-      } catch (e) { /* the model itself is already copied */ }
+        const pre = address + '|';
+        await sql`insert into schedules(id, name, columns, hash, job, src) select ${pre}::text || id, name, columns, hash, ${address}::text, src from schedules where job = ${job}`;
+        await sql`insert into rows(schedule_id, element_id, vals, changed_at) select ${pre}::text || r.schedule_id, r.element_id, r.vals, r.changed_at from rows r join schedules s on s.id = r.schedule_id where s.job = ${job}`;
+        const [cs] = await sql`select count(*)::int as n from schedules where job = ${address}`;
+        const [cr] = await sql`select count(*)::int as n from rows r join schedules s on s.id = r.schedule_id where s.job = ${address}`;
+        copied.schedules = cs.n; copied.rows = cr.n;
+      } catch (e) { copied.error = String((e && e.message) || e).slice(0, 160); }
     }
     await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'maint', id, name: v.name || '', address })}::jsonb) on conflict (key) do update set value = excluded.value`;
-    return Response.json({ ok: true, address });
+    return Response.json({ ok: true, address, copied });
   }
   return Response.json({ error: 'Bad request' }, { status: 400 });
 }
