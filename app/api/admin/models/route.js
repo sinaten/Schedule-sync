@@ -87,7 +87,20 @@ export async function POST(req) {
         copied.schedules = cs.n; copied.rows = cr.n;
       } catch (e) { copied.error = String((e && e.message) || e).slice(0, 160); }
     }
-    if (address !== job) await sql`insert into settings(key, value) values(${'jobalias:' + address}, ${JSON.stringify({ job })}::jsonb) on conflict (key) do update set value = excluded.value`;
+    // the part values (ticks) may be filed under a sister job of the same Revit file: find the one with data
+    let dataJob = job;
+    try {
+      const cnt = await sql`select s.job as job, count(r.element_id)::int as n from schedules s left join rows r on r.schedule_id = s.id where s.job is not null group by s.job`;
+      const mine = cnt.find((c) => c.job === job);
+      if (!mine || !mine.n) {
+        const core = (x) => String(x || '').toLowerCase().replace(/\.rvt$/, '').replace(/^(\d+-)+/, '').replace(/^main-/, '');
+        const c0 = core(job);
+        const alt = cnt.filter((c) => c.n > 0 && !/^Library-/.test(c.job) && (core(c.job) === c0 || core(c.job).includes(c0) || c0.includes(core(c.job)))).sort((a, b) => b.n - a.n)[0];
+        if (alt) { dataJob = alt.job; copied.dataFrom = alt.job + ' (' + alt.n + ' parts)'; }
+        else copied.dataFrom = 'none found; jobs with data: ' + cnt.filter((c) => c.n > 0).map((c) => c.job + ' ' + c.n).join(', ').slice(0, 300);
+      }
+    } catch (e) { copied.dataFrom = 'error ' + String((e && e.message) || e).slice(0, 100); }
+    if (address !== job) await sql`insert into settings(key, value) values(${'jobalias:' + address}, ${JSON.stringify({ job: dataJob })}::jsonb) on conflict (key) do update set value = excluded.value`;
     await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'maint', id, name: v.name || '', address })}::jsonb) on conflict (key) do update set value = excluded.value`;
     return Response.json({ ok: true, address, copied });
   }

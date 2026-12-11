@@ -17,6 +17,7 @@ export async function GET(req) {
   const sql = await db();
   const job = await realJob(sql, job0);
   let rules = await getColorRules(sql, job);
+  if (!rules && job !== job0) rules = await getColorRules(sql, job0); // the slot's own copy of the rules
   if (!rules) {
     const look = await lookOf(sql, job);
     if (look && Array.isArray(look.filters) && look.filters.length) { rules = fromLook(look); await putColorRules(sql, job, rules); }
