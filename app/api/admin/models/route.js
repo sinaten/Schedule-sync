@@ -87,6 +87,7 @@ export async function POST(req) {
         copied.schedules = cs.n; copied.rows = cr.n;
       } catch (e) { copied.error = String((e && e.message) || e).slice(0, 160); }
     }
+    if (address !== job) await sql`insert into settings(key, value) values(${'jobalias:' + address}, ${JSON.stringify({ job })}::jsonb) on conflict (key) do update set value = excluded.value`;
     await sql`insert into settings(key, value) values(${key}, ${JSON.stringify({ kind: 'maint', id, name: v.name || '', address })}::jsonb) on conflict (key) do update set value = excluded.value`;
     return Response.json({ ok: true, address, copied });
   }
