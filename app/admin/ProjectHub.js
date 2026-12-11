@@ -62,6 +62,8 @@ const CSS = `
 export default function ProjectHub() {
   const [jobs, setJobs] = useState(null);
   const [mItems, setMItems] = useState([]);
+  const [sendId, setSendId] = useState('');
+  const [sendMsg, setSendMsg] = useState('');
   const [meta, setMeta] = useState({});
   const [sites, setSites] = useState({});
   const [fc, setFc] = useState('');
@@ -616,6 +618,26 @@ export default function ProjectHub() {
         {!wide && <div><button type="button" className="ph-btn" onClick={toSite}>&larr; {ds.name || 'Site'}</button></div>}
         <div className="ph-bc"><a onClick={toSite}>{ds.name || 'Site'}</a><span>&rsaquo;</span><span style={{ color: 'var(--ink)' }}>{selProj}</span></div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><h2 style={{ margin: 0, fontSize: 22 }}>{selProj}</h2>{info && info.title && <span className="muted">{info.title}</span>}</div>
+        {mItems.length > 0 && (
+          <div className="ph-row" style={{ flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 14 }}>Send this model to a Maintenance card</b>
+            <select className="ph-in" style={{ flex: '1 1 180px', width: 'auto' }} aria-label="Maintenance card" value={sendId} onChange={(e) => { setSendId(e.target.value); setSendMsg(''); }}>
+              <option value="">Choose a card…</option>
+              {mItems.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
+            </select>
+            <button type="button" className="ph-btn" disabled={!sendId} onClick={async () => {
+              setSendMsg('Sending…');
+              const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: selProj, to: 'maint', id: sendId }) });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok) { setSendMsg('✗ ' + (j.error || 'Could not send')); return; }
+              let st = '';
+              try { const a = await (await fetch('/api/aps?job=' + encodeURIComponent(j.address), { cache: 'no-store' })).json(); st = a.model ? (a.model.status === 'success' ? ' - model ready' : ' - model converting') : ' - NO model found there'; } catch (e) {}
+              setSendMsg('✓ Sent to the card as ' + j.address + st + '. Open Maintenance, that card, Models to see it.');
+              load();
+            }}>OK, send</button>
+            {sendMsg && <b style={{ fontSize: 14, flex: '1 1 100%' }}>{sendMsg}</b>}
+          </div>
+        )}
         <div className="ph-note">Location from the site: {[ds.name, ds.city, ds.country].filter(Boolean).join(', ')}{ds.address ? ' · ' + ds.address : ''}</div>
         <label style={{ maxWidth: 360 }}><span className="ph-lab">Site of this project</span>
           <select className="ph-in" value={dp.siteId || selSite} onChange={(e) => upP({ siteId: e.target.value })}>
