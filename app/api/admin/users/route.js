@@ -12,6 +12,11 @@ export async function GET(req) {
   if (!isAdmin(await currentUser())) return no();
   const sql = await db();
   const rv = new URL(req.url).searchParams.get('reveal');
+  if (rv === '__all') {
+    const out = {};
+    for (const r of await sql`select key, value from settings where starts_with(key, 'pwview:')`) { const pw = r.value ? openPw(r.value) : null; if (pw) out[r.key.slice(7)] = pw; }
+    return Response.json({ saved: out });
+  }
   if (rv) {
     const [r] = await sql`select value from settings where key = ${'pwview:' + rv}`;
     const pw = r && r.value ? openPw(r.value) : null;

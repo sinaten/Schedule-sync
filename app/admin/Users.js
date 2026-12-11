@@ -43,11 +43,14 @@ export default function Users() {
   const [pw, setPw] = useState({});
   const [show, setShow] = useState({});
   const [last, setLast] = useState(null);
+  const [saved, setSaved] = useState({});
+  const [seen, setSeen] = useState({});
   const gen = () => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = new Uint32Array(12); crypto.getRandomValues(b); return Array.from(b, (x) => a[x % a.length]).join(''); };
   const copyPw = async (t) => { try { await navigator.clipboard.writeText(t); setMsg('Password copied'); } catch (e) { prompt('Copy this password:', t); } };
   const load = useCallback(async () => {
     const r = await fetch('/api/admin/users', { cache: 'no-store' });
     if (r.ok) setD(await r.json()); else setMsg('Could not load users (' + r.status + ')');
+    try { const q = await fetch('/api/admin/users?reveal=__all', { cache: 'no-store' }); if (q.ok) setSaved((await q.json()).saved || {}); } catch (e) {}
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -88,7 +91,7 @@ export default function Users() {
       {last && <p style={{ background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: 8, padding: '8px 10px' }}>Password for <b>{last.user}</b>: <b style={{ fontFamily: 'monospace', fontSize: 16 }}>{last.pw}</b> <button style={{ marginLeft: 8 }} onClick={() => copyPw(last.pw)}>Copy</button> <button onClick={() => setLast(null)}>Hide</button></p>}
       <div className="scroll">
         <table style={{ width: '100%' }}>
-          <thead><tr><th>User</th><th>Role</th><th>Jobs they can open</th><th>New password</th><th></th></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Jobs they can open</th><th>Saved password</th><th>New password</th><th></th></tr></thead>
           <tbody>
             {d.users.map((u) => (
               <tr key={u.username}>
@@ -100,6 +103,13 @@ export default function Users() {
                 </td>
                 <td style={cell}>{u.role === 'admin' ? <span className="muted">All jobs</span> : <JobPicker all={d.jobs} value={u.jobs || []} onChange={(jobs) => save({ ...u, jobs })} />}</td>
                 <td style={cell}>
+                  {saved[u.username] ? (
+                    <span><b style={{ fontFamily: 'monospace' }}>{seen[u.username] ? saved[u.username] : '••••••••'}</b>
+                      <button style={{ marginLeft: 6 }} title="Show / hide" onClick={() => setSeen({ ...seen, [u.username]: !seen[u.username] })}>👁</button>
+                      <button style={{ marginLeft: 4 }} onClick={() => copyPw(saved[u.username])}>Copy</button></span>
+                  ) : <span className="muted">not saved - set one</span>}
+                </td>
+                <td style={cell}>
                   <input style={{ ...inp, width: 150 }} type={show[u.username] ? 'text' : 'password'} placeholder="leave empty" value={pw[u.username] || ''} onChange={(e) => setPw({ ...pw, [u.username]: e.target.value })} />
                   <button style={{ marginLeft: 4 }} title="Show / hide" onClick={() => setShow({ ...show, [u.username]: !show[u.username] })}>👁</button>
                   <button style={{ marginLeft: 4 }} title="Make a random password" onClick={() => { setPw({ ...pw, [u.username]: gen() }); setShow({ ...show, [u.username]: true }); }}>Make</button>
@@ -108,7 +118,7 @@ export default function Users() {
                 <td style={cell}><button onClick={() => reveal(u.username)} title="Show the password you set">🔑 Show</button> <button onClick={() => share(u.username)} title="Share invite link">🔗 Invite</button> <button onClick={() => del(u.username)}>Delete</button></td>
               </tr>
             ))}
-            {d.users.length === 0 && <tr><td colSpan={5} style={cell} className="muted">No other users yet.</td></tr>}
+            {d.users.length === 0 && <tr><td colSpan={6} style={cell} className="muted">No other users yet.</td></tr>}
           </tbody>
         </table>
       </div>
