@@ -63,6 +63,8 @@ export default function ProjectHub() {
   const [jobs, setJobs] = useState(null);
   const [mItems, setMItems] = useState([]);
   const [sendId, setSendId] = useState('');
+  const [ost, setOst] = useState({});
+  const [rowMsg, setRowMsg] = useState({});
   const [sendMsg, setSendMsg] = useState('');
   const [meta, setMeta] = useState({});
   const [sites, setSites] = useState({});
@@ -137,6 +139,14 @@ export default function ProjectHub() {
 
   const siteArr = Object.values(sites).sort((a, b) => a.name.localeCompare(b.name));
   const projOf = (id) => (jobs || []).filter((x) => meta[x.job] && meta[x.job].siteId === id);
+  useEffect(() => {
+    if (selSite !== '~') return;
+    (jobs || []).filter((x) => !(meta[x.job] && sites[meta[x.job].siteId])).forEach(async (x) => {
+      let t = 'no model';
+      try { const a = await (await fetch('/api/aps?job=' + encodeURIComponent(x.job), { cache: 'no-store' })).json(); if (a.model) t = a.model.status === 'success' ? 'MODEL READY' : 'model converting'; } catch (e) { t = '?'; }
+      setOst((o) => (o[x.job] === t ? o : { ...o, [x.job]: t }));
+    });
+  }, [selSite, jobs]);
   const orphans = (jobs || []).filter((x) => !(meta[x.job] && sites[meta[x.job].siteId]));
 
   // Navigation
@@ -680,6 +690,7 @@ export default function ProjectHub() {
       {orphans.map((x) => (
         <div className="ph-row" key={x.job}>
           <b style={{ flex: '1 1 120px' }}>{x.job}{x.title ? <span className="muted" style={{ fontWeight: 400 }}> · {x.title}</span> : null}</b>
+          <span style={{ fontSize: 13, fontWeight: 700, color: ost[x.job] === 'MODEL READY' ? '#15803d' : ost[x.job] === 'no model' ? '#b91c1c' : '#a16207' }}>{ost[x.job] || '…'}</span>
           <select className="ph-in" style={{ flex: '1 1 180px', width: 'auto' }} aria-label={'Site of ' + x.job} value="" onChange={(e) => assign(x.job, e.target.value)}>
             <option value="">Choose a site…</option>
             {siteArr.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city ? ' · ' + s.city : ''}</option>)}
@@ -690,12 +701,14 @@ export default function ProjectHub() {
               const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: x.job, to: 'maint', id }) });
               const j = await r.json().catch(() => ({}));
               setMsg(r.ok ? x.job + ' is now in Maintenance (' + j.address + ')' : (j.error || 'Could not assign'));
+              setRowMsg((m) => ({ ...m, [x.job]: r.ok ? '✓ Sent to the card as ' + j.address : '✗ ' + (j.error || 'Could not assign') }));
               if (r.ok) load();
             }}>
               <option value="">Or: Maintenance card…</option>
               {mItems.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
             </select>
           )}
+          {rowMsg[x.job] && <b style={{ flex: '1 1 100%', fontSize: 14, color: rowMsg[x.job][0] === '✓' ? '#15803d' : '#b91c1c' }}>{rowMsg[x.job]}</b>}
         </div>
       ))}
       {orphans.length === 0 && <div className="muted">Every project is in a site.</div>}
