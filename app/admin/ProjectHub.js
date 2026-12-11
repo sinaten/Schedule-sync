@@ -141,11 +141,15 @@ export default function ProjectHub() {
   const projOf = (id) => (jobs || []).filter((x) => meta[x.job] && meta[x.job].siteId === id);
   useEffect(() => {
     if (selSite !== '~') return;
-    (jobs || []).filter((x) => !(meta[x.job] && sites[meta[x.job].siteId])).forEach(async (x) => {
+    let alive = true;
+    const run = () => (jobs || []).filter((x) => !(meta[x.job] && sites[meta[x.job].siteId])).forEach(async (x) => {
       let t = 'no model';
-      try { const a = await (await fetch('/api/aps?job=' + encodeURIComponent(x.job), { cache: 'no-store' })).json(); if (a.model) t = a.model.status === 'success' ? 'MODEL READY' : 'model converting'; } catch (e) { t = '?'; }
-      setOst((o) => (o[x.job] === t ? o : { ...o, [x.job]: t }));
+      try { const a = await (await fetch('/api/aps?job=' + encodeURIComponent(x.job), { cache: 'no-store' })).json(); if (a.model) t = a.model.status === 'success' ? 'MODEL READY' : a.model.status === 'failed' ? 'conversion failed' : 'converting ' + (a.model.progress || '...'); } catch (e) { t = '?'; }
+      if (alive) setOst((o) => (o[x.job] === t ? o : { ...o, [x.job]: t }));
     });
+    run();
+    const iv = setInterval(run, 8000);
+    return () => { alive = false; clearInterval(iv); };
   }, [selSite, jobs]);
   const orphans = (jobs || []).filter((x) => !(meta[x.job] && sites[meta[x.job].siteId]));
 
