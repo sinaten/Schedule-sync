@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Viewer3D from '../../Viewer3D';
+import { linkNums, useModelIds } from '../../ElemLinks';
 
 // The Maintenance player. It lives in its own small page (shown in a window by Sina) so its 3D model never clashes with the project's own model.
 // Sina (the parent page) sends { type: 'maint-goto', step } and gets { type: 'maint-step', step } back when the person taps Back / Next.
 export default function Frame({ id, start }) {
+  useModelIds();
   const [item, setItem] = useState(null);
   const [step, setStep] = useState(start);
   const [ti, setTi] = useState(0);
@@ -34,7 +36,7 @@ export default function Frame({ id, start }) {
           <button type="button" onClick={() => go(step + 1)} disabled={step >= n}>Next</button>
         </span>
       </div>
-      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{cur.say}</div>}
+      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{linkNums(cur.say, 'say' + (cur.n || 0))}</div>}
       {cur && cur.targets.length > 1 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>{cur.targets.map((x, i) => <button key={i} type="button" onClick={() => setTi(i)} style={{ fontWeight: i === ti ? 700 : 400 }}>{x.label}</button>)}</div>}
       {t && (t.kind === 'media' || t.kind === 'still') ? (t.video ? <video key={t.url} src={t.url} controls autoPlay playsInline style={{ width: '100%', borderRadius: 8, background: '#000' }} /> : <img key={t.url} src={t.url} alt={t.label} style={{ width: '100%', borderRadius: 8 }} />)
         : t ? <Viewer3D key={t.job} job={t.job} hideSheet /> : <div style={{ color: '#6b7c85' }}>Nothing to show for this step.</div>}

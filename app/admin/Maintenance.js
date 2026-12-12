@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { upload as blobUpload } from '@vercel/blob/client';
 import Viewer3D from '../Viewer3D';
+import { linkNums, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 
 // Admin > Maintenance (its own tab). Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
@@ -51,6 +52,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   };
   const rename = (id, name) => up({ media: d.media.map((m) => (m.id === id ? { ...m, name } : m)) });
   const tag = (t) => '[[' + t + ']]';
+  useModelIds();
   const setStep = (i, p) => up({ steps: d.steps.map((s, k) => (k === i ? { ...s, ...p } : s)) });
   const projs = jobs.filter((j) => !/^Library-/.test(j));
   return (
@@ -117,7 +119,10 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
                     {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : 'Show photo '}{m.id}: {m.name}</option>)}
                   </select>
-                  <textarea style={{ ...IN, flex: '1 1 220px', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                    {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
+                  </div>
                   {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
                   <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
                 </div></div>);
@@ -138,6 +143,19 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   );
 }
 
+
+// like the issue card: a part number of the open model is a blue link, and a [[M1.A2]] / [[V1]] tag is shown as a small chip
+function previewText(t, key) {
+  const out = []; let last = 0, m, k = 0;
+  const re = /\[\[\s*([^\]]+?)\s*\]\]/g;
+  while ((m = re.exec(t))) {
+    if (m.index > last) out.push(<span key={key + 'a' + k++}>{linkNums(t.slice(last, m.index), key + 'x' + k)}</span>);
+    out.push(<span key={key + 'c' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} ' + m[1]}</span>);
+    last = m.index + m[0].length;
+  }
+  if (last < t.length) out.push(<span key={key + 'z' + k++}>{linkNums(t.slice(last), key + 'y' + k)}</span>);
+  return out;
+}
 export default function Maintenance() {
   const [items, setItems] = useState(null);
   const [jobs, setJobs] = useState([]);
