@@ -102,8 +102,11 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
           <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: a model, then an angle, picture, photo or video, and what Sina says. You can also paste tags (like [[M1.A2]] or [[V1]]) into the text.</div>
             {(d.steps || []).map((s, i) => {
               const vs = views[addr(s.model)] || [];
+              const head = i === 0 || (d.steps[i - 1] && d.steps[i - 1].model) !== s.model;
               return (
-                <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', margin: '8px 0', flexWrap: 'wrap' }}>
+                <div key={i} style={{ margin: '8px 0' }}>
+                {head && <div style={{ fontSize: 13, fontWeight: 600, color: '#1565c0', margin: '10px 0 2px' }}>{s.model ? 'Model ' + s.model : 'No model'}{s.model && i > 0 ? ' (continues the numbering, step ' + (i + 1) + ' onward)' : ''}</div>}
+                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                   <b style={{ minWidth: 22, paddingTop: 8 }}>{i + 1}.</b>
                   <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { setStep(i, { model: +e.target.value, view: '' }); loadViews(+e.target.value); }}>
                     <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
@@ -117,7 +120,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                   <textarea style={{ ...IN, flex: '1 1 220px', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
                   {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
                   <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
-                </div>);
+                </div></div>);
             })}
             <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '', media: '' }] })}>+ Add step</button></div>
 

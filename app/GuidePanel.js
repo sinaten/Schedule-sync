@@ -350,12 +350,22 @@ export default function GuidePanel() {
       const it = j.item, total = it.steps.length;
       if (!total) return { ok: false, error: 'This item has no steps yet' };
       const cur = parseInt(window.__ssMaintStep, 10) || 1;
-      const w = String((args && args.step) == null ? '' : args.step).toLowerCase();
-      const want = name === 'maint_start' ? 1 : w === 'next' ? cur + 1 : w === 'back' || w === 'previous' ? cur - 1 : parseInt(w, 10) || cur;
+      const w = String((args && args.step) == null ? '' : args.step).toLowerCase().trim();
+      const cnt = Math.max(1, Math.min(20, parseInt(args && args.count, 10) || 1));
+      const rel = /^[-+]\d+$/.test(w) ? parseInt(w, 10) : null;
+      const want = name === 'maint_start' ? 1
+        : rel !== null ? cur + rel
+        : w === 'next' || w === 'forward' ? cur + cnt
+        : w === 'back' || w === 'previous' || w === 'prev' ? cur - cnt
+        : w === 'repeat' || w === 'again' || w === 'same' ? cur
+        : w === 'start' || w === 'restart' || w === 'first' || w === 'beginning' ? 1
+        : parseInt(w, 10) || cur;
       const stp = Math.max(1, Math.min(total, want));
       if (name === 'maint_start') window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id, step: stp } })); else window.dispatchEvent(new CustomEvent('ss-maint-goto', { detail: { step: stp } }));
       const s = it.steps[stp - 1];
-      return { ok: true, name: it.name, step: stp, total, say: s.say, shows: s.targets.map((x) => x.label), last_step: stp === total, rules_for_you: name === 'maint_start' ? it.rules : undefined };
+      const how = 'You are the trainer. Steps are numbered through the whole card, one after the other, and each step belongs to a model. You always know where you are: ' + 'step ' + stp + ' of ' + total + (s.model ? ', model ' + s.model : '') + '. Rules for the person\'s words: "repeat / say it again / I did not understand" = call maint_goto with step "repeat" and say the SAME step again, a little simpler; "one step back / go back" = step "back"; "two steps back" = step "back" with count 2 (or "-2"); "from the beginning / start again" = step "restart"; "next" = step "next". After a move, say the new step in the person\'s language, short, then WAIT. Never read lines that start with AI: aloud.';
+      const intro = name === 'maint_start' ? 'Before step 1 say ONE short sentence in the person\'s language: I will explain step by step; whenever you do not understand, tell me to repeat, to go one or two steps back, or to start again.' : undefined;
+      return { ok: true, name: it.name, step: stp, total, model: s.model || undefined, say: s.say, shows: s.targets.map((x) => x.label), last_step: stp === total, where_you_are: 'step ' + stp + ' of ' + total + (s.model ? ' (model ' + s.model + ')' : ''), how_to_run: how, say_first: intro, rules_for_you: name === 'maint_start' ? it.rules : undefined };
     }
     if (name === 'maint_close') { window.dispatchEvent(new Event('ss-maint-close')); return { ok: true }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
