@@ -5,7 +5,7 @@ export async function POST(req) {
   const { job, src, keep } = await req.json();
   if (!job || !src || !Array.isArray(keep)) return Response.json({ removed: 0 });
   const sql = await db();
-  const gone = await sql`select id from schedules where job = ${job} and (src = ${src} or src is null) and id <> all(${keep}::text[])`;
+  const gone = await sql`select id from schedules where job = ${job} and (src = ${src} or src is null) and split_part(id, '@', 1) <> all(${keep}::text[])`;
   const ids = gone.map((g) => g.id);
   if (ids.length) {
     await sql`delete from rows where schedule_id = any(${ids}::text[])`;

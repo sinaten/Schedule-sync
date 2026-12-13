@@ -5,10 +5,14 @@ import { ensureFolder } from '../../../../lib/folders';
 // Add-in sends: { id, name, hash, columns:[{name,type:'bool'|'number'|'text',readOnly,unit?}], rows:[{elementId, values:{col:value}}] }
 export async function POST(req) {
   if (!await isAddin(req)) return deny();
-  const { id, name, hash, columns, rows, job, src } = await req.json();
+  const { id: rawId, name, hash, columns, rows, job, src } = await req.json();
   const sql = await db();
   if (await blocked(sql, job)) return Response.json({ changed: false, inactive: true }); // inactive / deleted job: nothing is stored
   await ensureFolder(sql, job);
+  // Copies of one Revit file (Save As) carry the SAME schedule ids. A schedule id that already belongs to another job must not be taken over: this job keeps its own copy under <id>@<job>.
+  let id = String(rawId);
+  const [ex] = await sql`select job from schedules where id=${id}`;
+  if (ex && ex.job && (job || '') && ex.job !== job) id = id + '@' + job;
   const [old] = await sql`select hash from schedules where id=${id}`;
   if (old && old.hash === hash) { if (src) await sql`update schedules set src=${src} where id=${id}`; return Response.json({ changed: false }); }
   await sql`insert into schedules(id,name,columns,hash,updated_at,job,src) values(${id},${name},${JSON.stringify(columns)}::jsonb,${hash},now(),${job || null},${src || null})
