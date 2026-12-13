@@ -13,7 +13,7 @@ export async function POST(request) {
         if (!isAdmin(await currentUser())) throw new Error('Admins only');
         if (!pathname.startsWith('maint/') || pathname.includes('..')) throw new Error('Bad path');
         return {
-          allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'video/mp4', 'video/webm', 'video/quicktime'],
+          allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'video/mp4', 'video/webm', 'video/quicktime', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain'],
           maximumSizeInBytes: 500 * 1024 * 1024,
           addRandomSuffix: true,
         };

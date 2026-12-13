@@ -61,8 +61,10 @@ export async function POST(req) {
     if (!src || !src.value || !src.value.urn) return Response.json({ error: 'This model has not been published yet' }, { status: 400 });
     const copied = {};
     let address = '', n = Math.max(0, Math.min(40, parseInt(v.models, 10) || 0));
+    const slotN = Math.max(0, Math.min(40, parseInt(b.slot, 10) || 0));   // optional: put the model into this exact slot (Change model inside a package)
     if (job.startsWith(slug + '-')) address = job;
     else {
+      if (slotN) { address = slug + '-' + slotN; if (slotN > n) { n = slotN; await sql`update settings set value = ${JSON.stringify({ ...v, models: n })}::jsonb where key = ${'maint:' + id}`; } }
       for (let i = 1; i <= n && !address; i++) { const [m] = await sql`select value from settings where key = ${'model:' + slug + '-' + i}`; if (m && m.value && m.value.urn === src.value.urn) address = slug + '-' + i; } // the same model is already in a slot: refresh that slot
       for (let i = 1; i <= n && !address; i++) { const [m] = await sql`select value from settings where key = ${'model:' + slug + '-' + i}`; if (!m || !m.value || !m.value.urn) address = slug + '-' + i; }
       if (!address) {

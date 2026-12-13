@@ -10,6 +10,7 @@ import { slugOf } from '../../lib/maintenance';
 const BOX = { border: '1px solid var(--line)', borderRadius: 8, padding: '10px 12px', marginTop: 10 };
 const IN = { width: '100%', font: 'inherit', padding: 8, border: '1px solid var(--line)', borderRadius: 6, boxSizing: 'border-box' };
 const H = { fontWeight: 600, marginBottom: 2 };
+const SUB = { border: '1px solid #e3dfd2', borderRadius: 12, padding: '10px 12px 12px', marginTop: 10, background: '#fdfcf9' };
 const arrow = (o) => <span aria-hidden="true" style={{ marginLeft: 'auto', width: 8, height: 8, borderRight: '2px solid var(--mut)', borderBottom: '2px solid var(--mut)', transform: o ? 'rotate(45deg)' : 'rotate(-45deg)', transition: 'transform .15s' }} />;
 const HEAD = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 12px', border: 0, background: 'transparent', font: 'inherit', fontWeight: 600, color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' };
 
@@ -36,16 +37,16 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   };
   const del = async () => { if (!it.id) { onDeleted(it); return; } if (!confirm('Delete "' + d.name + '"? Models already published stay on the site.')) return; await fetch('/api/admin/maintenance?id=' + it.id, { method: 'DELETE' }); onDeleted(it); };
   const copy = async (t) => { try { await navigator.clipboard.writeText(t); setMsg('Copied: ' + t); } catch (e) { setMsg(t); } };
-  const addMedia = async (k, file) => {
+  const addMedia = async (k, file, model) => {
     if (!file) return;
     if (!it.id) { setMsg('Save the item first, then upload.'); return; }
     setMsg('Uploading ' + file.name + '…');
     try {
       const safe = String(file.name || 'file').replace(/[^\w.-]+/g, '_').slice(-80);
       const r = await blobUpload('maint/' + it.id + '/' + Date.now() + '-' + safe, file, { access: 'private', handleUploadUrl: '/api/admin/maint-upload', contentType: file.type || undefined, multipart: file.size > 20 * 1024 * 1024 });
-      const pre = k === 'video' ? 'V' : 'P';
+      const pre = k === 'video' ? 'V' : k === 'file' ? 'F' : 'P';
       const nums = (d.media || []).filter((m) => m.id[0] === pre).map((m) => +m.id.slice(1));
-      const m = { id: pre + (Math.max(0, ...nums) + 1), k, name: String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80), path: r.pathname };
+      const m = { id: pre + (Math.max(0, ...nums) + 1), k, model: model || 0, name: String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80), path: r.pathname };
       const nd = { ...d, media: [...(d.media || []), m] };
       setD(nd); await save(nd);
     } catch (e) { setMsg('Upload failed: ' + (e.message || e)); }
@@ -73,6 +74,29 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     st.splice(at >= 0 ? at + 1 : st.length, 0, x);
     up({ steps: st }); setOpenM((o) => ({ ...o, [m]: true })); if (m) loadViews(m);
   };
+  // Change model: pick any published project model and put it into this package's slot
+  const [pkr, setPkr] = useState(null);   // { n, sel, msg, busy }
+  const [pst, setPst] = useState({});     // project job -> status text
+  const statusOf = (j) => (!j.model ? 'no model yet' : j.model.status === 'success' ? 'ready' : j.model.status === 'failed' ? 'conversion failed' : 'converting ' + (j.model.progress || ''));
+  const openPick = (n) => {
+    if (pkr && pkr.n === n) { setPkr(null); return; }
+    setPkr({ n, sel: '', msg: '', busy: false });
+    projs.forEach((pj) => { if (pst[pj]) return; fetch('/api/aps?job=' + encodeURIComponent(pj), { cache: 'no-store' }).then((r) => r.json()).then((j) => setPst((v) => ({ ...v, [pj]: statusOf(j) }))).catch(() => setPst((v) => ({ ...v, [pj]: '?' }))); });
+  };
+  const doAssign = async () => {
+    if (!pkr || !pkr.sel) return;
+    const n = pkr.n; setPkr((x) => ({ ...x, busy: true, msg: '' }));
+    try {
+      const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: pkr.sel, to: 'maint', id: it.id, slot: n }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) { setPkr((x) => ({ ...x, busy: false, msg: '\u2717 ' + (j.error || 'Could not assign') })); return; }
+      const a2 = await fetch('/api/aps?job=' + encodeURIComponent(addr(n)), { cache: 'no-store' }).then((q) => q.json()).catch(() => ({}));
+      setMst((v) => ({ ...v, [addr(n)]: !a2.model ? 'no model yet' : (a2.model.name || 'Model') + ' - ' + statusOf(a2) }));
+      setViews((v) => { const c = { ...v }; delete c[addr(n)]; return c; }); loadViews(n);
+      setPkr((x) => ({ ...x, busy: false, sel: '', msg: '\u2713 Model ' + n + ' now uses: ' + pkr.sel + ' (' + (a2.model ? statusOf(a2) : 'no model yet') + ')' }));
+    } catch (e) { setPkr((x) => ({ ...x, busy: false, msg: '\u2717 ' + (e.message || e) })); }
+  };
+  const firstModel = (groups.find((g) => g.model > 0) || { model: 1 }).model;   // media saved before models had their own cards belong to the first model
   const addStepTo = (m) => {   // a new step goes at the end of that model's steps
     const st = d.steps.slice(); let at = -1; st.forEach((y, k) => { if ((y.model || 0) === m) at = k; });
     st.splice(at >= 0 ? at + 1 : st.length, 0, { text: '', model: m, view: '', pic: '', media: '' });
@@ -96,7 +120,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     <option value="">Angle, picture, photo or video…</option>
                     {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
                     {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
-                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : 'Show photo '}{m.id}: {m.name}</option>)}
+                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : m.k === 'file' ? 'Open file ' : 'Show photo '}{m.id}: {m.name}</option>)}
                   </select>
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
@@ -133,14 +157,26 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     <button type="button" className="ph-btn" disabled={!okDn} onClick={(e) => { e.stopPropagation(); swapGroups(gi, gi + 1); }} aria-label="Move model down">{'\u25BC'}</button>
                   </div>
                   {isOpen && <div style={{ padding: '4px 12px 12px' }}>
-                    {n > 0 && <div style={{ marginTop: 8 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', marginBottom: 4 }}>The model of this package</div>
+                    {n > 0 && <div style={SUB}>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', marginBottom: 4 }}>Model card</div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: 10, borderRadius: 10, background: '#f4f6f7', border: '1px solid #e3e8ea' }}>
                         <code style={{ flex: '1 1 240px', minWidth: 200, overflowWrap: 'anywhere' }}>{addr(n)}</code>
                         {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
                         <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
                         {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
                         {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
+                        {it.id && <button type="button" className="ph-btn" onClick={() => openPick(n)}>Change model\u2026</button>}
+                        {pkr && pkr.n === n && (
+                          <div style={{ flex: '1 1 100%', border: '1.5px solid #2b7bff', borderRadius: 11, background: '#f1f6ff', padding: 10 }}>
+                            <b style={{ fontSize: 13 }}>Pick the model for this package</b>
+                            <div className="muted" style={{ fontSize: 12.5 }}>Every project model is here. Colours and parameters come with it.</div>
+                            {projs.map((pj) => <div key={pj} role="button" tabIndex={0} onClick={() => setPkr((x) => ({ ...x, sel: pj, msg: '' }))} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '7px 9px', border: '1px solid ' + (pkr.sel === pj ? '#2b7bff' : '#d8e3fb'), boxShadow: pkr.sel === pj ? '0 0 0 2px #cfe0ff' : 'none', borderRadius: 9, marginTop: 6, background: '#fff', cursor: 'pointer', fontSize: 13 }}><span style={{ flex: '1 1 160px', minWidth: 140, overflowWrap: 'break-word' }}>{pj}</span><span style={{ fontSize: 11.5, fontWeight: 600, padding: '2px 9px', borderRadius: 20, whiteSpace: 'nowrap', background: pst[pj] === 'ready' ? '#e3f3e6' : '#fde8e6', color: pst[pj] === 'ready' ? '#2e7d32' : '#c62828' }}>{pst[pj] || '\u2026'}</span></div>)}
+                            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                              <button type="button" className="ph-btn" disabled={!pkr.sel || pkr.busy} onClick={doAssign}>{pkr.busy ? 'Assigning\u2026' : 'OK, assign'}</button>
+                              <button type="button" className="ph-btn" onClick={() => setPkr(null)}>Cancel</button>
+                            </div>
+                            {pkr.msg && <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600, color: pkr.msg.startsWith('\u2713') ? '#2e7d32' : '#c62828' }}>{pkr.msg}</div>}
+                          </div>)}
                         {it.id && <b style={{ flex: '1 1 100%', fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
                       </div>
                       {it.id && ((views[addr(n)] || []).length || (pics[addr(n)] || []).length) ? (
@@ -149,28 +185,34 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                           {(pics[addr(n)] || []).map((p2) => <button key={'p' + p2.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.S' + p2.id))} title={p2.name}>{tag('M' + n + '.S' + p2.id)}</button>)}
                         </div>) : null}
                     </div>}
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', margin: '12px 0 0' }}>Steps of this model (numbers continue across all models)</div>
+                    <div style={{ ...SUB, background: '#f8faff', borderColor: '#d8e3fb' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759' }}>{'Steps card \u2014 ' + (n ? 'Model ' + n : 'no model') + ' (' + g.idxs.length + ' steps, numbers continue across models)'}</div>
                     {g.idxs.map((i) => renderStep(i))}
                     <div style={{ marginTop: 8, border: '1.5px dashed #c9c3ae', borderRadius: 10, padding: 8, textAlign: 'center', fontSize: 12.5, color: '#8a8576' }}>Drop a step here to add it to {n ? 'Model ' + n : 'this group'}</div>
                     <button type="button" className="ph-btn" style={{ marginTop: 8 }} onClick={() => addStepTo(n)}>+ Add step to {n ? 'Model ' + n : 'this group'}</button>
+                    </div>
+                    {n > 0 && (() => {
+                      const mine = (d.media || []).filter((m) => (m.model || firstModel) === n);
+                      const up2 = (k, accept, label) => <label className="ph-btn" style={{ cursor: 'pointer' }}>{label}<input type="file" accept={accept} style={{ display: 'none' }} onChange={(e) => { addMedia(k, e.target.files[0], n); e.target.value = ''; }} /></label>;
+                      return (
+                        <div style={{ ...SUB, background: '#fffaf3', borderColor: '#f0dcc0' }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759' }}>{'Photos \u00B7 Videos \u00B7 Files \u2014 Model ' + n + ' (' + mine.length + ')'}</div>
+                          {mine.map((m) => (
+                            <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '7px 9px', border: '1px solid #efe3cf', borderRadius: 9, marginTop: 6, background: '#fff', fontSize: 13 }}>
+                              <span aria-hidden="true">{m.k === 'video' ? '\u{1F39E}' : m.k === 'file' ? '\u{1F4C4}' : '\u{1F5BC}'}</span><b style={{ minWidth: 30 }}>{m.id}</b>
+                              <input style={{ ...IN, flex: '1 1 140px', minWidth: 140, width: 'auto' }} value={m.name} onChange={(e) => rename(m.id, e.target.value)} aria-label="Name" />
+                              <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))}>{tag(m.id)}</button>
+                              {m.k !== 'file' && <button type="button" className="ph-btn" onClick={() => onPreview('', { media: m })}>Preview</button>}
+                              <button type="button" className="ph-btn" onClick={() => up({ media: d.media.filter((x) => x.id !== m.id) })} aria-label="Remove">\u00D7</button>
+                            </div>))}
+                          {it.id ? <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>{up2('photo', 'image/*', '+ Photo')}{up2('video', 'video/*', '+ Video')}{up2('file', '.pdf,.doc,.docx,.xls,.xlsx,.txt', '+ File (PDF, Word\u2026)')}</div> : <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Save the item first, then upload.</div>}
+                          <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Paste the tag (like [[P1]]) in a step text so Sina shows the photo, plays the video or opens the file at that step.</div>
+                        </div>);
+                    })()}
                   </div>}
                 </div>);
             })}
             <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
-
-          <div style={BOX}><div style={H}>Photos and videos</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each file gets a tag (P1, V1…). Copy the tag and paste it in a step text or in the rules, so Sina knows when to show it or play it.{!it.id ? ' Save the item first, then upload.' : ''}</div>
-            {(d.media || []).map((m) => (
-              <div key={m.id} style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '4px 0', flexWrap: 'wrap' }}>
-                <b style={{ minWidth: 26 }}>{m.id}</b>
-                <input style={{ ...IN, flex: '1 1 160px', width: 'auto' }} value={m.name} onChange={(e) => rename(m.id, e.target.value)} aria-label="Name" />
-                <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))}>{tag(m.id)}</button>
-                <button type="button" className="ph-btn" onClick={() => onPreview('', { media: m })}>Preview</button>
-                <button type="button" className="ph-btn" onClick={() => up({ media: d.media.filter((x) => x.id !== m.id) })} aria-label="Remove">×</button>
-              </div>))}
-            {it.id && <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-              <label className="ph-btn" style={{ cursor: 'pointer' }}>+ Upload photo<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { addMedia('photo', e.target.files[0]); e.target.value = ''; }} /></label>
-              <label className="ph-btn" style={{ cursor: 'pointer' }}>+ Upload video<input type="file" accept="video/*" style={{ display: 'none' }} onChange={(e) => { addMedia('video', e.target.files[0]); e.target.value = ''; }} /></label>
-            </div>}</div>
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
             <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>
