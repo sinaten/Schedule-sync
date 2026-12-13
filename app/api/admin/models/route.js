@@ -1,6 +1,6 @@
 import { db } from '../../../../lib/db';
 import { currentUser, isAdmin } from '../../../../lib/user';
-import { getJobState } from '../../../../lib/jobstate';
+import { getJobState, wipeJob } from '../../../../lib/jobstate';
 export const dynamic = 'force-dynamic';
 
 // Admins only. GET = every job that has a 3D model (or is a maintenance address waiting for one), with when its model was published.
@@ -44,6 +44,18 @@ export async function POST(req) {
   if (!job) return Response.json({ error: 'No model' }, { status: 400 });
   const sql = await db();
   const key = 'libassign:' + job;
+  if (to === 'purge') {   // PERMANENT delete, as if it never existed: { job, what: 'model'|'row', force? }. Photos and issues are kept; a Maintenance card keeps its own model copy.
+    const what = b.what === 'model' ? 'model' : 'row';
+    const used = (await sql`select key from settings where starts_with(key, 'jobalias:') and value->>'job' = ${job}`).map((r) => r.key.slice(9));
+    if (what === 'row' && used.length && !b.force) return Response.json({ error: 'The colours of ' + used.join(', ') + ' (Maintenance) read this project\'s data. They would lose their colours.', usedBy: used }, { status: 409 });
+    if (what === 'model') await sql`delete from settings where key = any(${['model:' + job, 'trashmodel:' + job, 'libassign:' + job]}::text[])`;
+    else {
+      await wipeJob(sql, job);
+      await sql`delete from settings where key = any(${['projmeta:' + job, 'jobstate:' + job, 'libassign:' + job, 'jobalias:' + job, 'trashed:' + job, 'trashmodel:' + job, 'ifc:' + job]}::text[])`;
+      if (used.length) await sql`delete from settings where key = any(${used.map((x) => 'jobalias:' + x)}::text[])`;
+    }
+    return Response.json({ ok: true });
+  }
   if (to === 'trash') {   // soft delete with Undo: { job, what: 'model'|'row', undo?: true }; nothing is erased, the model value / a hidden flag is kept
     const what = b.what === 'model' ? 'model' : 'row', undo = !!b.undo;
     if (what === 'model') {

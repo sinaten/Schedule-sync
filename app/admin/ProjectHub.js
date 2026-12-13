@@ -66,6 +66,14 @@ export default function ProjectHub() {
   const [ost, setOst] = useState({});
   const [rowMsg, setRowMsg] = useState({});
   const [delAsk, setDelAsk] = useState(null), [undoBar, setUndoBar] = useState(null), undoTm = useRef(0);
+  const [forceAsk, setForceAsk] = useState({}), [trashedN, setTrashedN] = useState([]);
+  const purge = async (job, what) => {   // permanent delete: as if it never existed
+    const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, to: 'purge', what, force: !!forceAsk[job] }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 409) { setForceAsk((f) => ({ ...f, [job]: true })); setRowMsg((m) => ({ ...m, [job]: '✗ ' + j.error + ' Press the red button again to delete anyway.' })); return; }
+    if (!r.ok) { setRowMsg((m) => ({ ...m, [job]: '✗ ' + (j.error || 'Could not delete') })); return; }
+    setDelAsk(null); setOst((o) => { const c = { ...o }; delete c[job]; return c; }); setRowMsg((m) => { const c = { ...m }; delete c[job]; return c; }); await load();
+  };
   const trash = async (job, what, undo) => {   // soft delete with Undo (9 s): the model value / a hidden flag is kept on the server
     const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, to: 'trash', what, undo: !!undo }) });
     const j = await r.json().catch(() => ({}));
@@ -117,6 +125,7 @@ export default function ProjectHub() {
     if (!a.ok || !b.ok) { setMsg('Could not load projects (' + (a.ok ? b.status : a.status) + ')'); setJobs((x) => x || []); return null; }
     const ja = await a.json(), jb = await b.json();
     const base = ja.jobs || [], have = new Set(base.map((x) => x.job));
+    setTrashedN(ja.trashed || []);
     const gone = new Set(ja.trashed || []);
     const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k) && !gone.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
     let toMaint = new Set();
@@ -728,16 +737,17 @@ export default function ProjectHub() {
           {delAsk === x.job && (
             <div style={{ flex: '1 1 100%', background: '#fff4f2', border: '1px solid #f3cfca', borderRadius: 10, padding: '10px 12px' }}>
               <b style={{ color: '#a32117', fontSize: 14 }}>{'Delete ' + x.job + '?'}</b>
-              <div className="muted" style={{ fontSize: 13, margin: '3px 0 8px' }}>The file in Revit is not touched. Nothing is erased from the server: Undo (9 seconds) brings it back. A Maintenance card that already has its own copy of the model keeps working.</div>
+              <div className="muted" style={{ fontSize: 13, margin: '3px 0 8px' }}>It is erased for good, as if it never existed: tables, parts, colours and the 3D model link. <b>This cannot be undone.</b> The file in Revit and the photos/issues are not touched. A Maintenance card that already has its own copy of the model keeps working.</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {ost[x.job] && ost[x.job] !== 'no model' && <button type="button" className="ph-btn" onClick={() => trash(x.job, 'model')}>Delete the model only</button>}
-                <button type="button" className="ph-btn" style={{ background: '#c62828', color: '#fff' }} onClick={() => trash(x.job, 'row')}>Delete the whole row</button>
+                {ost[x.job] && ost[x.job] !== 'no model' && <button type="button" className="ph-btn" onClick={() => purge(x.job, 'model')}>Delete the model only (for good)</button>}
+                <button type="button" className="ph-btn" style={{ background: '#c62828', color: '#fff' }} onClick={() => purge(x.job, 'row')}>{forceAsk[x.job] ? 'Delete anyway (for good)' : 'Delete the whole row (for good)'}</button>
                 <button type="button" className="ph-btn" onClick={() => setDelAsk(null)}>Cancel</button>
               </div>
             </div>)}
           {rowMsg[x.job] && <b style={{ flex: '1 1 100%', fontSize: 14, color: rowMsg[x.job][0] === '✓' ? '#15803d' : '#b91c1c' }}>{rowMsg[x.job]}</b>}
         </div>
       ))}
+      {trashedN.length > 0 && <div style={{ background: '#fff4f2', border: '1px solid #f3cfca', borderRadius: 10, padding: '10px 12px' }}><b style={{ fontSize: 14, color: '#a32117' }}>{trashedN.length + ' hidden rows from before'}</b><div className="muted" style={{ fontSize: 13, margin: '3px 0 8px' }}>{trashedN.join(', ')}</div><button type="button" className="ph-btn" style={{ background: '#c62828', color: '#fff' }} onClick={async () => { for (const j of trashedN) await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: j, to: 'purge', what: 'row', force: true }) }); await load(); }}>Erase them for good (cannot be undone)</button></div>}
       {orphans.length === 0 && <div className="muted">Every project is in a site.</div>}
       {undoBar && <div role="status" style={{ position: 'fixed', left: '50%', bottom: 18, transform: 'translateX(-50%)', background: '#141413', color: '#fff', padding: '10px 12px 10px 16px', borderRadius: 11, fontSize: 13, display: 'flex', alignItems: 'center', gap: 12, zIndex: 100000, maxWidth: '92vw' }}><span style={{ overflowWrap: 'anywhere' }}>{undoBar.msg}</span><button type="button" onClick={() => trash(undoBar.job, undoBar.what, true)} style={{ background: '#fff', color: '#141413', border: 0, borderRadius: 7, padding: '5px 11px', fontWeight: 600, cursor: 'pointer' }}>Undo</button></div>}
     </div>
