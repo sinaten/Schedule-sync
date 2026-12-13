@@ -225,7 +225,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                         <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
                         {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
                         {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
-                        {it.id && <button type="button" className="ph-btn" onClick={() => openPick(n)}>Change model\u2026</button>}
+                        {it.id && <button type="button" className="ph-btn" onClick={() => openPick(n)}>{'Change model\u2026'}</button>}
                         {pkr && pkr.n === n && (
                           <div style={{ flex: '1 1 100%', border: '1.5px solid #2b7bff', borderRadius: 11, background: '#f1f6ff', padding: 10 }}>
                             <b style={{ fontSize: 13 }}>Pick the model for this package</b>
