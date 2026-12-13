@@ -6,6 +6,7 @@ import CamViews from './CamViews';
 import { linkNums } from './ElemLinks';
 import SphereSearch from './SphereSearch';
 import { useEffect, useRef, useState } from 'react';
+import { HouseLoader, HOUSE_LOADER, HOUSE_MIN_MS } from './HouseLoader';
 import { fadeColor } from '../lib/fade';
 
 const VIEWER = 'https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/';
@@ -294,6 +295,9 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const box = useRef(null);
   const viewer = useRef(null);
   const shownUrn = useRef(null);
+  const [ld, setLd] = useState(false), [ldPct, setLdPct] = useState(0);   // green-house cover while the model loads
+  const ldT0 = useRef(0), ldEnd = useRef(0);
+  const ldStop = () => { clearTimeout(ldEnd.current); ldEnd.current = setTimeout(() => setLd(false), Math.max(0, HOUSE_MIN_MS - (Date.now() - ldT0.current))); };
   const tokenRef = useRef({ token: '', expires: 0 });
   const statusRef = useRef('');
   const [info, setInfo] = useState(null);
@@ -632,10 +636,11 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         if (viewer.current) viewer.current.finish();
         viewer.current = new A.GuiViewer3D(box.current);
         viewer.current.start();
+        if (HOUSE_LOADER) { ldT0.current = Date.now(); setLdPct(0); setLd(true); clearTimeout(ldEnd.current); try { viewer.current.addEventListener(A.PROGRESS_UPDATE_EVENT, (e) => { if (e && typeof e.percent === 'number') setLdPct(Math.max(0, Math.min(100, Math.round(e.percent)))); }); } catch (e2) { /* ignore */ } setTimeout(() => setLd(false), 90000); }
         A.Document.load(
           'urn:' + info.model.urn,
-          (doc) => { const node = (info.model.view && doc.getRoot().search({ type: 'geometry' }).find((n) => String(n.name()).toLowerCase() === String(info.model.view).toLowerCase())) || doc.getRoot().search({ type: 'geometry', role: '3d' })[0] || doc.getRoot().getDefaultGeometry(); const vw = viewer.current; docRef.current = doc; vw.loadDocumentNode(doc, node).then(() => { applyLook(vw, job, modeRef.current === 'user' ? layerRef.current : null); attachPopup(vw, job, setPopup); }); },
-          (code, m) => setMsg('Could not open the model: ' + m)
+          (doc) => { const node = (info.model.view && doc.getRoot().search({ type: 'geometry' }).find((n) => String(n.name()).toLowerCase() === String(info.model.view).toLowerCase())) || doc.getRoot().search({ type: 'geometry', role: '3d' })[0] || doc.getRoot().getDefaultGeometry(); const vw = viewer.current; docRef.current = doc; vw.loadDocumentNode(doc, node).then(() => { applyLook(vw, job, modeRef.current === 'user' ? layerRef.current : null); attachPopup(vw, job, setPopup); ldStop(); }, () => ldStop()); },
+          (code, m) => { setMsg('Could not open the model: ' + m); ldStop(); }
         );
       })
       .catch((e) => setMsg(String(e.message || e)));
@@ -706,6 +711,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
       <section style={{ position: 'fixed', left: 0, top: 0, width: '100vw', height: '100vh', zIndex: 100000, background: '#fff' }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: band, background: '#fff', borderBottom: '1px solid #efece3' }} />
         <div ref={box} className="v3-box" style={{ position: 'absolute', left: 0, right: 0, top: band, bottom: foot, touchAction: 'none' }} />
+        {HOUSE_LOADER && <HouseLoader show={ld} pct={ldPct} style={{ top: band, bottom: foot, zIndex: 7 }} />}
         <div style={{ position: 'absolute', left: 0, right: 0, top: band, bottom: foot, pointerEvents: 'none', zIndex: 6 }}><div style={{ position: 'relative', width: '100%', height: '100%' }}>{copyBtn}</div></div>
         {!ready && <div style={{ position: 'absolute', left: 0, right: 0, top: '45%', textAlign: 'center', color: '#8a8576', fontSize: 15 }}>Loading the model…</div>}
         <button type="button" onClick={closeCam} aria-label="Close" style={{ position: 'absolute', right: 14, top: 'calc(env(safe-area-inset-top, 0px) + 60px)', width: 46, height: 46, borderRadius: 23, border: 0, background: 'rgba(20,20,19,.78)', color: '#fff', fontSize: 22, cursor: 'pointer', zIndex: 5 }}>{'\u2715'}</button>
@@ -756,6 +762,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
       {ready && <CamViews job={job} getCam={getCam} goCam={goCam} goEl={goElement} />}
       <div style={{ position: 'relative' }}>
         <div ref={box} className="v3-box" style={{ position: 'relative', height: ready ? 480 : 0, touchAction: 'none' }} />
+        {HOUSE_LOADER && <HouseLoader show={ld} pct={ldPct} style={{ bottom: 'auto', height: 480 }} />}
         {ready && job && <SectionBoxes job={job} getVw={() => viewer.current} />}
         {copyBtn}
         {cp && popId && !cpHide ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
