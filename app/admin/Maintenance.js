@@ -63,7 +63,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const groups = (() => {
     const st = d.steps || [], order = [];
     st.forEach((x) => { if (!order.includes(x.model || 0)) order.push(x.model || 0); });
-    for (let n = 1; n <= (d.models || 0); n++) if (!order.includes(n)) order.push(n);
+    for (let n = 1; n <= (d.models || 0); n++) if (!order.includes(n) && !(d.removed || []).includes(n)) order.push(n);
     return order.map((m) => ({ model: m, idxs: st.map((x, k) => ((x.model || 0) === m ? k : -1)).filter((k) => k >= 0) }));
   })();
   const moveStep = (i, m) => {   // the step leaves its model and goes after the last step of the target model (numbers are recalculated by themselves)
@@ -97,6 +97,20 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     } catch (e) { setPkr((x) => ({ ...x, busy: false, msg: '\u2717 ' + (e.message || e) })); }
   };
   const firstModel = (groups.find((g) => g.model > 0) || { model: 1 }).model;   // media saved before models had their own cards belong to the first model
+  // delete with undo: the change is only in this editor until Save, and Undo (9 s) brings the old state back
+  const [askDel, setAskDel] = useState(null), [undoBar, setUndoBar] = useState(null), undoT = useRef(0);
+  const keep = (msg) => { setUndoBar({ msg, d }); clearTimeout(undoT.current); undoT.current = setTimeout(() => setUndoBar(null), 9000); };
+  const undoNow = () => { if (undoBar) { setD(undoBar.d); setDirty(true); setUndoBar(null); setAskDel(null); } };
+  const delModel = (n, keepSteps) => {   // the Revit model and its address stay; only this card (steps, media) leaves the item
+    keep('Model ' + n + ' card deleted');
+    const other = (groups.find((g) => g.model > 0 && g.model !== n) || {}).model || 0;
+    let steps = (d.steps || []).filter((x) => keepSteps || (x.model || 0) !== n).map((x) => ((x.model || 0) === n ? { ...x, model: other, view: '', pic: '' } : x));
+    const media = (d.media || []).filter((x) => (x.model || firstModel) !== n);
+    let models = d.models || 0, removed = [...(d.removed || []), n];
+    while (models > 0 && removed.includes(models)) { removed = removed.filter((x) => x !== models); models -= 1; }
+    up({ steps, media, models, removed }); setAskDel(null);
+  };
+  const addModelCard = () => { const rm = (d.removed || []).slice().sort((a, b) => a - b); if (rm.length) up({ removed: rm.slice(1) }); else up({ models: (d.models || 0) + 1 }); };
   const addStepTo = (m) => {   // a new step goes at the end of that model's steps
     const st = d.steps.slice(); let at = -1; st.forEach((y, k) => { if ((y.model || 0) === m) at = k; });
     st.splice(at >= 0 ? at + 1 : st.length, 0, { text: '', model: m, view: '', pic: '', media: '' });
@@ -127,12 +141,13 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
                   </div>
                   {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
-                  <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
+                  <button type="button" className="ph-btn" onClick={() => { keep('Step deleted'); up({ steps: d.steps.filter((_, k) => k !== i) }); }} aria-label="Remove step">×</button>
                 </div>
       </div>);
   };
   return (
     <div style={{ border: '1px solid var(--line)', borderRadius: 8, marginTop: 10, background: '#fff' }}>
+      {undoBar && <div role="status" style={{ position: 'fixed', left: '50%', bottom: 18, transform: 'translateX(-50%)', background: '#141413', color: '#fff', padding: '10px 12px 10px 16px', borderRadius: 11, fontSize: 13, display: 'flex', alignItems: 'center', gap: 12, zIndex: 100000 }}><span>{undoBar.msg}</span><button type="button" onClick={undoNow} style={{ background: '#fff', color: '#141413', border: 0, borderRadius: 7, padding: '5px 11px', fontWeight: 600, cursor: 'pointer' }}>Undo</button></div>}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={HEAD}><span>{d.name || 'New item'}</span>{dirty && <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>not saved</span>}{arrow(open)}</button>
       {open && (
         <div style={{ padding: '0 12px 12px' }}>
@@ -155,7 +170,18 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     <span style={{ flex: 1 }} />
                     <button type="button" className="ph-btn" disabled={!okUp} onClick={(e) => { e.stopPropagation(); swapGroups(gi, gi - 1); }} aria-label="Move model up">{'\u25B2'}</button>
                     <button type="button" className="ph-btn" disabled={!okDn} onClick={(e) => { e.stopPropagation(); swapGroups(gi, gi + 1); }} aria-label="Move model down">{'\u25BC'}</button>
+                    {n > 0 && <button type="button" className="ph-btn" onClick={(e) => { e.stopPropagation(); setAskDel(askDel === n ? null : n); }} aria-label="Delete this model card" title="Delete this model card" style={{ background: '#fde8e6', color: '#c62828' }}>{'\u{1F5D1}'}</button>}
                   </div>
+                  {askDel === n && (
+                    <div style={{ padding: '10px 12px', background: '#fff4f2', borderTop: '1px solid #f3cfca', borderBottom: '1px solid #f3cfca' }}>
+                      <b style={{ fontSize: 13.5, color: '#a32117' }}>{'Delete Model ' + n + '?'}</b>
+                      <div className="muted" style={{ fontSize: 12.5, margin: '3px 0 8px' }}>{'Its model card, ' + g.idxs.length + ' steps and ' + (d.media || []).filter((x) => (x.model || firstModel) === n).length + ' photos/videos/files leave this item. The Revit model itself is not touched. Undo for 9 seconds; nothing is saved until you press Save.'}</div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button type="button" className="ph-btn" style={{ background: '#c62828', color: '#fff' }} onClick={() => delModel(n, false)}>Delete model and its steps</button>
+                        {g.idxs.length > 0 && groups.some((q) => q.model > 0 && q.model !== n) && <button type="button" className="ph-btn" onClick={() => delModel(n, true)}>{'Delete model, move steps to Model ' + (groups.find((q) => q.model > 0 && q.model !== n) || {}).model}</button>}
+                        <button type="button" className="ph-btn" onClick={() => setAskDel(null)}>Cancel</button>
+                      </div>
+                    </div>)}
                   {isOpen && <div style={{ padding: '4px 12px 12px' }}>
                     {n > 0 && <div style={SUB}>
                       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', marginBottom: 4 }}>Model card</div>
@@ -190,6 +216,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     {g.idxs.map((i) => renderStep(i))}
                     <div style={{ marginTop: 8, border: '1.5px dashed #c9c3ae', borderRadius: 10, padding: 8, textAlign: 'center', fontSize: 12.5, color: '#8a8576' }}>Drop a step here to add it to {n ? 'Model ' + n : 'this group'}</div>
                     <button type="button" className="ph-btn" style={{ marginTop: 8 }} onClick={() => addStepTo(n)}>+ Add step to {n ? 'Model ' + n : 'this group'}</button>
+                    {g.idxs.length > 0 && <button type="button" className="ph-btn" style={{ marginTop: 8, marginLeft: 8 }} onClick={() => { keep('All steps of ' + (n ? 'Model ' + n : 'this group') + ' deleted'); up({ steps: d.steps.filter((x) => (x.model || 0) !== n) }); }}>Delete all steps of this model</button>}
                     </div>
                     {n > 0 && (() => {
                       const mine = (d.media || []).filter((m) => (m.model || firstModel) === n);
@@ -203,7 +230,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                               <input style={{ ...IN, flex: '1 1 140px', minWidth: 140, width: 'auto' }} value={m.name} onChange={(e) => rename(m.id, e.target.value)} aria-label="Name" />
                               <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))}>{tag(m.id)}</button>
                               {m.k !== 'file' && <button type="button" className="ph-btn" onClick={() => onPreview('', { media: m })}>Preview</button>}
-                              <button type="button" className="ph-btn" onClick={() => up({ media: d.media.filter((x) => x.id !== m.id) })} aria-label="Remove">\u00D7</button>
+                              <button type="button" className="ph-btn" onClick={() => { keep('Deleted ' + m.id); up({ media: d.media.filter((x) => x.id !== m.id) }); }} aria-label="Remove">\u00D7</button>
                             </div>))}
                           {it.id ? <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>{up2('photo', 'image/*', '+ Photo')}{up2('video', 'video/*', '+ Video')}{up2('file', '.pdf,.doc,.docx,.xls,.xlsx,.txt', '+ File (PDF, Word\u2026)')}</div> : <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Save the item first, then upload.</div>}
                           <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Paste the tag (like [[P1]]) in a step text so Sina shows the photo, plays the video or opens the file at that step.</div>
@@ -212,7 +239,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                   </div>}
                 </div>);
             })}
-            <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
+            <button type="button" className="ph-btn" onClick={addModelCard}>+ Add model</button></div>
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
             <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>
