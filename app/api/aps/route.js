@@ -198,6 +198,7 @@ export async function POST(req) {
       const prev = ex && ex.value && ex.value.urn ? { urn: ex.value.urn, name: ex.value.name, view: ex.value.view || '', views: ex.value.views || [] } : null;
       const value = JSON.stringify({ prev, urn, name: body.name || 'Model', uploadedAt: new Date().toISOString(), view: String(body.view || ''), views: Array.isArray(body.views) ? body.views.map(String) : [] });
       await sql`insert into settings(key, value) values(${body.job ? 'model:' + body.job : 'model'}, ${value}::jsonb) on conflict (key) do update set value = excluded.value`;
+      if (body.job) { try { await sql`delete from settings where key in (${'trashed:' + body.job}, ${'trashmodel:' + body.job})`; } catch (e) { /* ignore */ } }   // a new upload of a deleted row brings the row back in the Projects list
       await bumpRev(sql, String(body.job || ''), true); // a new 3D model: other pages reload when it is ready
       return Response.json({ ok: true });
     }
