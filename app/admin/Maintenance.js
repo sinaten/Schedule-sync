@@ -83,6 +83,12 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     setSynBusy(0);
   };
   const setSyn = (n, l, i, p) => { const g = { ...((d.msyn || {})[n] || {}) }; g[l] = (g[l] || []).map((w, k) => (k === i ? { ...w, ...p } : w)).filter((w) => w.v !== ''); up({ msyn: { ...(d.msyn || {}), [n]: g } }); };
+  // test: open the player at the first step of this model and ask Sina to explain it, like she does for a person
+  const testModel = (n, stp) => {
+    window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id: it.id, step: stp } }));
+    const ask = () => { try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, in the language I am using now. Wait for me to say next.'); } catch (e) { /* ignore */ } };
+    try { if (window.__ssSinaIsOpen && window.__ssSinaIsOpen()) setTimeout(ask, 800); else { window.dispatchEvent(new Event('ss-guide')); setTimeout(ask, 2500); } } catch (e) { /* ignore */ }
+  };
   const setAi = (n, p) => up({ ai: { ...(d.ai || {}), [n]: { start: '', style: 'short', note: '', ...((d.ai || {})[n] || {}), ...p } } });
   const rename = (id, name) => up({ media: d.media.map((m) => (m.id === id ? { ...m, name } : m)) });
   const tag = (t) => '[[' + t + ']]';
@@ -268,6 +274,10 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                               <select style={{ ...IN, marginTop: 3 }} value={a.style} onChange={(e) => setAi(n, { style: e.target.value })}>
                                 <option value="short">Short, one step at a time</option><option value="detailed">Detailed</option></select></label>
                           </div>
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12.5 }}>
+                            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={a.orbit !== false} onChange={(e) => setAi(n, { orbit: e.target.checked })} /> Turn the model while explaining</label>
+                            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Speed <select style={{ ...IN, width: 'auto', padding: 4 }} value={a.speed || 3} onChange={(e) => setAi(n, { speed: +e.target.value })}>{[1, 2, 3, 4, 5, 6, 8, 10].map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
+                          </div>
                           <div style={{ fontSize: 12.5, marginTop: 8 }}>Extra instruction for the AI on this model</div>
                           <textarea style={{ ...IN, minHeight: 54, marginTop: 3 }} value={a.note} onChange={(e) => setAi(n, { note: e.target.value })} placeholder="Example: wait for the person to say done before the next step." />
                           <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Sina reads this when it explains Model {n}. It is never read aloud.</div>
@@ -292,6 +302,11 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                           {(() => { const found = []; g.idxs.forEach((i) => { String(d.steps[i].text || '').replace(/\[\[\s*([PVF]\d+)\s*\]\]/gi, (_, t) => { found.push([i + 1, t.toUpperCase()]); }); if (d.steps[i].media) found.push([i + 1, d.steps[i].media]); }); return found.length ? <div style={{ fontSize: 12.5, marginTop: 6 }}><b>Icons used in the steps:</b> {found.map(([st, t], q) => { const ok = (d.media || []).some((m) => m.id === t); return <span key={q} style={{ display: 'inline-block', margin: '2px 4px 2px 0', padding: '1px 8px', borderRadius: 20, background: ok ? '#e3f3e6' : '#fde8e6', color: ok ? '#2e7d32' : '#c62828' }}>{'Step ' + st + ' \u2192 ' + t + (ok ? '' : ' (missing)')}</span>; })}</div> : null; })()}
                         </div>);
                     })()}
+                    {n > 0 && it.id && (
+                      <div style={{ marginTop: 10, padding: '10px 12px', border: '1.5px dashed #9fd2ae', borderRadius: 12, background: '#f1f9f3', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button type="button" className="ph-btn" disabled={!g.idxs.length || dirty} onClick={() => testModel(n, g.idxs[0] + 1)}>{'\u25B6 Test Model ' + n}</button>
+                        <span className="muted" style={{ fontSize: 12.5, flex: '1 1 200px' }}>{dirty ? 'Press Save first, then test.' : !g.idxs.length ? 'Add a step first.' : 'Opens the player at this model and Sina starts explaining. Say or tap Next to go on.'}</span>
+                      </div>)}
                     {n > 0 && (() => {
                       const g2 = ((d.msyn || {})[n] || {})[synTab] || [];
                       return (

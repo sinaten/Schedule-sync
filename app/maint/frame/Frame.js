@@ -25,6 +25,13 @@ export default function Frame({ id, start }) {
     const ids = [1500, 3500, 6000, 9000].map((ms) => setTimeout(fire, ms)); fire();
     return () => ids.forEach(clearTimeout);
   }, [t && t.kind, t && t.job, t && t.view]);
+  // slow turn around the model while the step is explained (setting of that model's AI explanation card; on by default)
+  useEffect(() => {
+    const a = item && cur && item.ai && item.ai[String(cur.model)];
+    const want = t && (t.kind === 'model' || t.kind === 'angle') && !(a && a.orbit === false);
+    const id = setTimeout(() => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: !!want, speed: (a && a.speed) || 3 } })), want ? 3500 : 0);
+    return () => { clearTimeout(id); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); };
+  }, [item, step, t && t.kind, t && t.job]);
   if (err) return <div style={{ padding: 20 }}>{err}</div>;
   if (!item) return <div style={{ padding: 20 }}>Loading…</div>;
   return (

@@ -179,6 +179,7 @@ export default function GuidePanel() {
       ss.cancel(); ss.speak(u);
     } catch (e) { r.speaking = false; resume(); }
   };
+  if (typeof window !== 'undefined') { window.__ssSinaSend = (t) => send(t); window.__ssSinaIsOpen = () => !!R.current.open; }
   async function send(raw) {
     const t = String(raw || '').trim();
     const r = R.current;

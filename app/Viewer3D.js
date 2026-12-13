@@ -480,6 +480,27 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
     return { ok: true };
   };
   if (typeof window !== 'undefined') window.__ssGoElement = goElement;
+  // slow turn around the model while Sina explains: 'ss-orbit' { on, speed 1..10 }; touching the model stops it
+  useEffect(() => {
+    let raf = 0, on = false, speed = 3;
+    const step = () => {
+      raf = 0; if (!on) return;
+      const vw = viewer.current, T = window.THREE;
+      if (vw && vw.model && T) {
+        try {
+          const n = vw.navigation, eye = n.getPosition(), tgt = n.getTarget(), up = n.getCameraUpVector();
+          const d = new T.Vector3(eye.x - tgt.x, eye.y - tgt.y, eye.z - tgt.z).applyAxisAngle(new T.Vector3(up.x, up.y, up.z).normalize(), speed * 0.0009);
+          n.setPosition(new T.Vector3(tgt.x + d.x, tgt.y + d.y, tgt.z + d.z));
+          vw.impl.invalidate(true, true, true);
+        } catch (e) { /* ignore */ }
+      }
+      raf = requestAnimationFrame(step);
+    };
+    const f = (e) => { const d = e.detail || {}; on = !!d.on; speed = Math.max(1, Math.min(10, +d.speed || 3)); if (on && !raf) raf = requestAnimationFrame(step); if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
+    const el = box.current, stop = () => { on = false; };
+    window.addEventListener('ss-orbit', f); if (el) el.addEventListener('pointerdown', stop);
+    return () => { window.removeEventListener('ss-orbit', f); if (el) el.removeEventListener('pointerdown', stop); if (raf) cancelAnimationFrame(raf); };
+  }, []);
   useEffect(() => { const f = (e) => setMsg(String(e.detail || '')); window.addEventListener('ss-elem-msg', f); return () => window.removeEventListener('ss-elem-msg', f); }, []);
   useEffect(() => {
     if (!frame) return;
