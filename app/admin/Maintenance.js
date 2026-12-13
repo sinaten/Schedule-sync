@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { upload as blobUpload } from '@vercel/blob/client';
 import Viewer3D from '../Viewer3D';
 import { linkNums, useModelIds } from '../ElemLinks';
@@ -55,6 +55,53 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   useModelIds();
   const setStep = (i, p) => up({ steps: d.steps.map((s, k) => (k === i ? { ...s, ...p } : s)) });
   const projs = jobs.filter((j) => !/^Library-/.test(j));
+  // models as dropdowns: the steps of each model are grouped under it; a step can move to another model; two models can swap places (their steps go with them)
+  const dragRef = useRef(null);
+  const [openM, setOpenM] = useState({});
+  const [overM, setOverM] = useState(null);
+  const groups = (() => {
+    const st = d.steps || [], order = [];
+    st.forEach((x) => { if (!order.includes(x.model || 0)) order.push(x.model || 0); });
+    for (let n = 1; n <= (d.models || 0); n++) if (!order.includes(n)) order.push(n);
+    return order.map((m) => ({ model: m, idxs: st.map((x, k) => ((x.model || 0) === m ? k : -1)).filter((k) => k >= 0) }));
+  })();
+  const moveStep = (i, m) => {   // the step leaves its model and goes after the last step of the target model (numbers are recalculated by themselves)
+    const st = d.steps.slice(), x = { ...st[i], model: m, view: '', pic: '' };
+    if ((st[i].model || 0) === m) return;
+    st.splice(i, 1);
+    let at = -1; st.forEach((y, k) => { if ((y.model || 0) === m) at = k; });
+    st.splice(at >= 0 ? at + 1 : st.length, 0, x);
+    up({ steps: st }); setOpenM((o) => ({ ...o, [m]: true })); if (m) loadViews(m);
+  };
+  const swapGroups = (a, b) => {
+    const g = groups.slice(); [g[a], g[b]] = [g[b], g[a]];
+    up({ steps: g.flatMap((q) => q.idxs.map((k) => d.steps[k])) });
+  };
+  // one step row (the step number is its place in the whole card, so numbering continues across models)
+  const renderStep = (i) => {
+    const s = d.steps[i]; const vs = views[addr(s.model)] || [];
+    return (
+      <div key={i} draggable onDragStart={(e) => { dragRef.current = i; try { e.dataTransfer.setData('text', 'x'); } catch (x) { /* ignore */ } }} onDragEnd={() => { dragRef.current = null; setOverM(null); }} style={{ margin: '8px 0' }}>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  <span title="Drag to another model" style={{ cursor: 'grab', color: '#a29c88', paddingTop: 6 }}>{'\u22EE\u22EE'}</span><b style={{ minWidth: 22, paddingTop: 8 }}>{i + 1}.</b>
+                  <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { if (+e.target.value === (s.model || 0)) return; moveStep(i, +e.target.value); }}>
+                    <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
+                  </select>
+                  <select style={{ ...IN, width: 'auto' }} value={s.media ? 'm:' + s.media : s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('m:') ? { media: v.slice(2), view: '', pic: '' } : v.startsWith('p:') ? { pic: v.slice(2), view: '', media: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '', media: '' } : { view: '', pic: '', media: '' }); }} disabled={!s.model && !(d.media || []).length}>
+                    <option value="">Angle, picture, photo or video…</option>
+                    {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
+                    {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
+                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : 'Show photo '}{m.id}: {m.name}</option>)}
+                  </select>
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                    {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
+                  </div>
+                  {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
+                  <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
+                </div>
+      </div>);
+  };
   return (
     <div style={{ border: '1px solid var(--line)', borderRadius: 8, marginTop: 10, background: '#fff' }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={HEAD}><span>{d.name || 'New item'}</span>{dirty && <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>not saved</span>}{arrow(open)}</button>
@@ -102,30 +149,24 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
             <textarea style={{ ...IN, minHeight: 70 }} value={d.rules} onChange={(e) => up({ rules: e.target.value })} /></div>
 
           <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: a model, then an angle, picture, photo or video, and what Sina says. You can also paste tags (like [[M1.A2]] or [[V1]]) into the text.</div>
-            {(d.steps || []).map((s, i) => {
-              const vs = views[addr(s.model)] || [];
-              const head = i === 0 || (d.steps[i - 1] && d.steps[i - 1].model) !== s.model;
+            {groups.map((g) => {
+              const isOpen = openM[g.model] !== false;
               return (
-                <div key={i} style={{ margin: '8px 0' }}>
-                {head && <div style={{ fontSize: 13, fontWeight: 600, color: '#1565c0', margin: '10px 0 2px' }}>{s.model ? 'Model ' + s.model : 'No model'}{s.model && i > 0 ? ' (continues the numbering, step ' + (i + 1) + ' onward)' : ''}</div>}
-                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  <b style={{ minWidth: 22, paddingTop: 8 }}>{i + 1}.</b>
-                  <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { setStep(i, { model: +e.target.value, view: '' }); loadViews(+e.target.value); }}>
-                    <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
-                  </select>
-                  <select style={{ ...IN, width: 'auto' }} value={s.media ? 'm:' + s.media : s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('m:') ? { media: v.slice(2), view: '', pic: '' } : v.startsWith('p:') ? { pic: v.slice(2), view: '', media: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '', media: '' } : { view: '', pic: '', media: '' }); }} disabled={!s.model && !(d.media || []).length}>
-                    <option value="">Angle, picture, photo or video…</option>
-                    {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
-                    {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
-                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : 'Show photo '}{m.id}: {m.name}</option>)}
-                  </select>
-                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                    <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
-                    {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
+                <div key={'g' + g.model} style={{ border: '1px solid ' + (overM === g.model ? '#2b7bff' : 'var(--line)'), borderRadius: 8, margin: '8px 0', overflow: 'hidden', background: overM === g.model ? '#eef4ff' : '#fff' }}
+                  onDragOver={(e) => { if (dragRef.current != null) { e.preventDefault(); setOverM(g.model); } }} onDragLeave={() => setOverM((x) => (x === g.model ? null : x))} onDrop={(e) => { e.preventDefault(); if (dragRef.current != null) moveStep(dragRef.current, g.model); dragRef.current = null; setOverM(null); }}>
+                  <div role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpenM((x) => ({ ...x, [g.model]: !isOpen }))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: '#faf8f2', cursor: 'pointer', userSelect: 'none' }}>
+                    <span aria-hidden="true" style={{ fontSize: 12 }}>{isOpen ? '\u25BC' : '\u25B6'}</span>
+                    <b style={{ fontSize: 13.5, color: '#1565c0' }}>{g.model ? 'Model ' + g.model : 'No model'}</b>
+                    <span className="muted" style={{ fontSize: 12 }}>{g.idxs.length} steps</span>
+                    <span style={{ flex: 1 }} />
+                    <button type="button" className="ph-btn" disabled={groups.indexOf(g) === 0} onClick={(e) => { e.stopPropagation(); swapGroups(groups.indexOf(g), groups.indexOf(g) - 1); }} aria-label="Move model up">{'\u25B2'}</button>
+                    <button type="button" className="ph-btn" disabled={groups.indexOf(g) === groups.length - 1} onClick={(e) => { e.stopPropagation(); swapGroups(groups.indexOf(g), groups.indexOf(g) + 1); }} aria-label="Move model down">{'\u25BC'}</button>
                   </div>
-                  {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
-                  <button type="button" className="ph-btn" onClick={() => up({ steps: d.steps.filter((_, k) => k !== i) })} aria-label="Remove step">×</button>
-                </div></div>);
+                  {isOpen && <div style={{ padding: '0 8px 8px' }}>
+                    {g.idxs.map((i) => renderStep(i))}
+                    <div style={{ marginTop: 6, border: '1.5px dashed #c9c3ae', borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 12, color: '#8a8576' }}>Drop a step here to add it to this model</div>
+                  </div>}
+                </div>);
             })}
             <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '', media: '' }] })}>+ Add step</button></div>
 
