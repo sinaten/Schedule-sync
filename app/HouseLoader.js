@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 // Loading cover for the 3D model: the same green glass orb with the turning house as the AI tab (copied from app/AgentSphere.js, drawHouse).
 // It covers Autodesk's own loading page while the model really loads, stays at least 2 seconds, then fades away.
 // OFF SWITCH: set HOUSE_LOADER to false (or: git revert / git checkout undo-before-logo -- app/Viewer3D.js and delete this file).
-export const HOUSE_LOADER = false;
-export const HOUSE_MIN_MS = 2000;
+export const HOUSE_LOADER = true;
+export const HOUSE_MIN_MS = 3000;   // shown for exactly this long, whatever the model does
 const V = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1.1, -1], [1, 1.1, -1], [1, 1.1, 1], [-1, 1.1, 1], [-1, 1.9, 0], [1, 1.9, 0]];
 const F = [[0, 1, 2, 3, .3], [0, 1, 5, 4, .62], [1, 2, 6, 5, .5], [2, 3, 7, 6, .62], [3, 0, 4, 7, .5], [4, 5, 9, 8, .9], [7, 6, 9, 8, .78], [4, 7, 8, -1, .55], [5, 6, 9, -1, .55]];
 function drawHouse(cv, t) {
@@ -43,8 +43,6 @@ export function HouseLoader({ show, pct, style }) {
     <div aria-hidden={!show} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, background: 'radial-gradient(ellipse 85% 58% at 50% 46%,#1c2f5e 0%,#0e1836 38%,#070c1e 70%,#03050d 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', visibility: show ? 'visible' : 'hidden', transition: show ? 'none' : 'opacity .6s, visibility 0s .6s', ...style }}>
       <canvas ref={cv} width={360} height={360} style={{ width: 130, height: 130 }} />
       <div style={{ marginTop: -6, fontSize: 24, fontWeight: 600, letterSpacing: 5, color: '#eafff5', textShadow: '0 0 14px rgba(120,255,190,.8)' }}>SINA <span style={{ color: '#8ff5cf' }}>AI</span></div>
-      <div style={{ width: 130, height: 3, borderRadius: 3, background: 'rgba(255,255,255,.15)', overflow: 'hidden' }}><div style={{ height: '100%', width: Math.max(4, pct || 0) + '%', background: 'linear-gradient(90deg,#4fe3a8,#7cf0d8)', transition: 'width .3s' }} /></div>
-      <div style={{ fontSize: 12, color: '#aeb6c9' }}>{pct ? 'Opening model… ' + pct + '%' : 'Opening model…'}</div>
     </div>
   );
 }
@@ -55,8 +53,8 @@ export function useHouseLoad() {
   useEffect(() => () => clearTimeout(tm.current), []);
   return {
     ld, pct,
-    start: () => { if (!HOUSE_LOADER) return; t0.current = Date.now(); setPct(0); setLd(true); clearTimeout(tm.current); tm.current = setTimeout(() => setLd(false), 90000); },
-    watch: (A, vw) => { if (!HOUSE_LOADER) return; try { vw.addEventListener(A.PROGRESS_UPDATE_EVENT, (e) => { if (e && typeof e.percent === 'number') setPct(Math.max(0, Math.min(100, Math.round(e.percent)))); }); } catch (e2) { /* ignore */ } },
-    stop: () => { clearTimeout(tm.current); tm.current = setTimeout(() => setLd(false), Math.max(0, HOUSE_MIN_MS - (Date.now() - t0.current))); },
+    start: () => { if (!HOUSE_LOADER) return; setLd(true); clearTimeout(tm.current); tm.current = setTimeout(() => setLd(false), HOUSE_MIN_MS); },
+    watch: () => {},   // the loader does not follow the model any more: a fixed time only
+    stop: () => {},
   };
 }

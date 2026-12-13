@@ -297,7 +297,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const shownUrn = useRef(null);
   const [ld, setLd] = useState(false), [ldPct, setLdPct] = useState(0);   // green-house cover while the model loads
   const ldT0 = useRef(0), ldEnd = useRef(0);
-  const ldStop = () => { clearTimeout(ldEnd.current); ldEnd.current = setTimeout(() => setLd(false), Math.max(0, HOUSE_MIN_MS - (Date.now() - ldT0.current))); };
+  const ldStop = () => {};   // fixed time only: the cover is removed by the timer set at the start, not by the model
   const tokenRef = useRef({ token: '', expires: 0 });
   const statusRef = useRef('');
   const [info, setInfo] = useState(null);
@@ -636,7 +636,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         if (viewer.current) viewer.current.finish();
         viewer.current = new A.GuiViewer3D(box.current);
         viewer.current.start();
-        if (HOUSE_LOADER) { ldT0.current = Date.now(); setLdPct(0); setLd(true); clearTimeout(ldEnd.current); try { viewer.current.addEventListener(A.PROGRESS_UPDATE_EVENT, (e) => { if (e && typeof e.percent === 'number') setLdPct(Math.max(0, Math.min(100, Math.round(e.percent)))); }); } catch (e2) { /* ignore */ } setTimeout(() => setLd(false), 90000); }
+        if (HOUSE_LOADER) { setLd(true); clearTimeout(ldEnd.current); ldEnd.current = setTimeout(() => setLd(false), HOUSE_MIN_MS); }
         A.Document.load(
           'urn:' + info.model.urn,
           (doc) => { const node = (info.model.view && doc.getRoot().search({ type: 'geometry' }).find((n) => String(n.name()).toLowerCase() === String(info.model.view).toLowerCase())) || doc.getRoot().search({ type: 'geometry', role: '3d' })[0] || doc.getRoot().getDefaultGeometry(); const vw = viewer.current; docRef.current = doc; vw.loadDocumentNode(doc, node).then(() => { applyLook(vw, job, modeRef.current === 'user' ? layerRef.current : null); attachPopup(vw, job, setPopup); ldStop(); }, () => ldStop()); },
