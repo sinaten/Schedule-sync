@@ -4,6 +4,7 @@ import MapPicker from './MapPicker';
 import GuideMap, { PIN_TYPES } from '../GuideMap';
 import Projects from './Projects';
 import AiText from './AiText';
+import Viewer3D from '../Viewer3D';
 import Scenarios from './Scenarios';
 import { WORKFLOWS } from '../../lib/projmeta';
 
@@ -66,6 +67,12 @@ export default function ProjectHub() {
   const [ost, setOst] = useState({});
   const [rowMsg, setRowMsg] = useState({});
   const [delAsk, setDelAsk] = useState(null), [undoBar, setUndoBar] = useState(null), undoTm = useRef(0);
+  const [openJob, setOpenJob] = useState(null);   // the project whose 3D model is open inside this page
+  const modelView = (job) => openJob === job ? (
+    <div style={{ flex: '1 1 100%', border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden', background: '#fff' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: '#f7f4ea', flexWrap: 'wrap' }}><b style={{ fontSize: 13 }}>3D model of this project</b><span className="muted" style={{ fontSize: 12.5 }}>Click a part to see its Element, Source, Issue and ticks.</span><span style={{ flex: 1 }} /><button type="button" className="ph-btn" onClick={() => setOpenJob(null)}>Close</button></div>
+      <Viewer3D key={job} job={job} />
+    </div>) : null;
   const [forceAsk, setForceAsk] = useState({}), [trashedN, setTrashedN] = useState([]);
   const purge = async (job, what) => {   // permanent delete: as if it never existed
     const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, to: 'purge', what, force: !!forceAsk[job] }) });
@@ -653,6 +660,11 @@ export default function ProjectHub() {
         {!wide && <div><button type="button" className="ph-btn" onClick={toSite}>&larr; {ds.name || 'Site'}</button></div>}
         <div className="ph-bc"><a onClick={toSite}>{ds.name || 'Site'}</a><span>&rsaquo;</span><span style={{ color: 'var(--ink)' }}>{selProj}</span></div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><h2 style={{ margin: 0, fontSize: 22 }}>{selProj}</h2>{info && info.title && <span className="muted">{info.title}</span>}</div>
+        <div className="ph-row" style={{ flexWrap: 'wrap' }}>
+          <b style={{ fontSize: 14 }}>3D model</b>
+          <button type="button" className="ph-btn" onClick={() => setOpenJob(openJob === selProj ? null : selProj)}>{openJob === selProj ? 'Close' : 'Open'}</button>
+          {modelView(selProj)}
+        </div>
         {mItems.length > 0 && (
           <div className="ph-row" style={{ flexWrap: 'wrap' }}>
             <b style={{ fontSize: 14 }}>Send this model to a Maintenance card</b>
@@ -733,7 +745,10 @@ export default function ProjectHub() {
               {mItems.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
             </select>
           )}
+          <button type="button" className="ph-btn" disabled={ost[x.job] !== 'MODEL READY'} onClick={() => setOpenJob(openJob === x.job ? null : x.job)} aria-label={'Open model of ' + x.job}>{openJob === x.job ? 'Close' : 'Open'}</button>
           <button type="button" className="ph-btn" onClick={() => setDelAsk(delAsk === x.job ? null : x.job)} aria-label={'Delete ' + x.job} title="Delete" style={{ background: '#fde8e6', color: '#c62828' }}>{'\u{1F5D1}'}</button>
+          {modelView(x.job)}
+          {ost[x.job] !== 'MODEL READY' && ost[x.job] && <span className="muted" style={{ flex: '1 1 100%', fontSize: 12.5 }}>{ost[x.job] === 'no model' ? 'No model yet: upload it from Revit (Publish 3D).' : 'The model is still converting. Open is on when it is ready.'}</span>}
           {delAsk === x.job && (
             <div style={{ flex: '1 1 100%', background: '#fff4f2', border: '1px solid #f3cfca', borderRadius: 10, padding: '10px 12px' }}>
               <b style={{ color: '#a32117', fontSize: 14 }}>{'Delete ' + x.job + '?'}</b>
