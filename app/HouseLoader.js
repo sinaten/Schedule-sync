@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Loading cover for the 3D model: the same green glass orb with the turning house as the AI tab (copied from app/AgentSphere.js, drawHouse).
 // It covers Autodesk's own loading page while the model really loads, stays at least 2 seconds, then fades away.
@@ -46,4 +46,16 @@ export function HouseLoader({ show, pct, style }) {
       <div style={{ fontSize: 12, color: '#aeb6c9' }}>{pct ? 'Opening model… ' + pct + '%' : 'Opening model…'}</div>
     </div>
   );
+}
+
+// the same behaviour for the other model windows: start() when the viewer is created, watch(A, viewer) for the real %, stop() when the model is loaded (kept at least HOUSE_MIN_MS)
+export function useHouseLoad() {
+  const [ld, setLd] = useState(false), [pct, setPct] = useState(0), t0 = useRef(0), tm = useRef(0);
+  useEffect(() => () => clearTimeout(tm.current), []);
+  return {
+    ld, pct,
+    start: () => { if (!HOUSE_LOADER) return; t0.current = Date.now(); setPct(0); setLd(true); clearTimeout(tm.current); tm.current = setTimeout(() => setLd(false), 90000); },
+    watch: (A, vw) => { if (!HOUSE_LOADER) return; try { vw.addEventListener(A.PROGRESS_UPDATE_EVENT, (e) => { if (e && typeof e.percent === 'number') setPct(Math.max(0, Math.min(100, Math.round(e.percent)))); }); } catch (e2) { /* ignore */ } },
+    stop: () => { clearTimeout(tm.current); tm.current = setTimeout(() => setLd(false), Math.max(0, HOUSE_MIN_MS - (Date.now() - t0.current))); },
+  };
 }

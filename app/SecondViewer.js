@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { SECOND, miniInline } from './layoutSwap';
+import { HouseLoader, HOUSE_LOADER, useHouseLoad } from './HouseLoader';
 
 // A second, independent Autodesk viewer fixed on the right of the Issues list (tablet landscape, desktop). It stays where it is while the cards scroll.
 // It never touches the main viewer at the top of the page: it has its own model load, camera and toolbar. Remove this file and its one line in IssueList.js to take it away.
@@ -102,6 +103,7 @@ export default function SecondViewer({ job }) {
     boxes.current = j.boxes || {}; focus(el);
   };
   const sent = useRef(null), box = useRef(null), vw = useRef(null), started = useRef(false);
+  const hl = useHouseLoad();
   const [on, setOn] = useState(false);
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState('');
@@ -150,14 +152,16 @@ export default function SecondViewer({ job }) {
         if (!box.current) return;
         vw.current = new A.GuiViewer3D(box.current);
         vw.current.start();
+        hl.start(); hl.watch(A, vw.current);
         A.Document.load('urn:' + j.model.urn, (doc) => {
           const node = (j.model.view && doc.getRoot().search({ type: 'geometry' }).find((n) => String(n.name()).toLowerCase() === String(j.model.view).toLowerCase())) || doc.getRoot().search({ type: 'geometry', role: '3d' })[0] || doc.getRoot().getDefaultGeometry();
           vw.current.loadDocumentNode(doc, node).then(() => {
+            hl.stop();
             try { vw.current.fitToView(); } catch (e) {}
             vw.current.model.getExternalIdMapping((map) => { const m = {}; for (const k in map) m[parseInt(k.slice(-8), 16)] = map[k]; ids.current = m; if (cur.current) focus(cur.current); }, () => {});
           });
-        }, (code, m) => setMsg('Could not open the model: ' + m));
-      } catch (e) { setMsg(String(e.message || e)); }
+        }, (code, m) => { setMsg('Could not open the model: ' + m); hl.stop(); });
+      } catch (e) { setMsg(String(e.message || e)); hl.stop(); }
     })();
   }, [on, job]);
   useEffect(() => () => { try { if (vw.current) vw.current.finish(); } catch (e) {} vw.current = null; }, []);
@@ -170,6 +174,7 @@ export default function SecondViewer({ job }) {
       {on && (
         <div style={{ position: 'fixed', ...(rect ? { left: rect.l, top: rect.t, width: rect.w, height: rect.h } : { right: '10vw', top: '18vh', width: '34vw', height: '36vh' }), zIndex: 50, border: '2px solid #5b6b8c', borderRadius: 12, background: '#e8ebf2', overflow: 'hidden', visibility: show ? 'visible' : 'hidden', pointerEvents: show ? 'auto' : 'none' }}>
           <div ref={box} style={{ position: 'absolute', inset: 0, touchAction: 'none' }} />
+          {HOUSE_LOADER && <HouseLoader show={hl.ld} pct={hl.pct} style={{ zIndex: 6 }} />}
           {el && open && (
             <div style={{ position: 'absolute', left: 6, right: 6, top: 40, maxHeight: '60%', overflowY: 'auto', zIndex: 7, background: '#fff', border: '1.5px solid #e8710a', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.22)', padding: 6 }}>
               {[...saved].map((x) => ({ x, has: !!ctr && ctr.every((c, i) => c >= x.cc.min[i] && c <= x.cc.max[i]) })).sort((p, q) => Number(q.has) - Number(p.has)).map(({ x, has }) => (

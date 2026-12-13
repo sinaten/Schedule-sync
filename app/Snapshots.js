@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { HouseLoader, HOUSE_LOADER, useHouseLoad } from './HouseLoader';
 
 const VIEWER = 'https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/';
 function assets() {
@@ -50,6 +51,7 @@ async function colour(vw, job) {
 // The small IFC model (only what the Revit view with its section box shows). One finger turns it.
 function IfcView({ job, onClose }) {
   const box = useRef(null);
+  const hl = useHouseLoad();
   const [msg, setMsg] = useState('Opening the 3D model...');
   useEffect(() => {
     let dead = false;
@@ -64,16 +66,18 @@ function IfcView({ job, onClose }) {
         if (dead || !box.current) return;
         vw = new A.Viewer3D(box.current);
         vw.start();
+        hl.start(); hl.watch(A, vw);
         A.Document.load(
           'urn:' + info.ifc.urn,
           async (doc) => {
             const node = doc.getRoot().search({ type: 'geometry', role: '3d' })[0] || doc.getRoot().getDefaultGeometry();
             await vw.loadDocumentNode(doc, node);
+            hl.stop();
             if (dead) return;
             setMsg('');
             colour(vw, job);
           },
-          (code, m) => setMsg('Could not open the model: ' + m)
+          (code, m) => { setMsg('Could not open the model: ' + m); hl.stop(); }
         );
       } catch (e) { setMsg(String(e.message || e)); }
     })();
@@ -82,6 +86,7 @@ function IfcView({ job, onClose }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 3500, background: '#eceae3', touchAction: 'none' }}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }} />
+      {HOUSE_LOADER && <HouseLoader show={hl.ld} pct={hl.pct} style={{ zIndex: 5 }} />}
       {msg && <div style={{ position: 'absolute', top: '45%', left: 0, right: 0, textAlign: 'center', color: '#6b6759', fontSize: 14 }}>{msg}</div>}
       <button type="button" aria-label="Close" onClick={onClose} style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top) + 12px)', right: 14, width: 44, height: 44, borderRadius: '50%', border: 0, background: '#fff', fontSize: 26, lineHeight: '40px', color: '#141413', cursor: 'pointer', padding: 0, zIndex: 5 }}>{'×'}</button>
     </div>
