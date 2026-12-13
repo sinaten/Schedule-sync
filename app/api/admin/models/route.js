@@ -118,8 +118,9 @@ export async function POST(req) {
       if (!mine || !mine.n) {
         const core = (x) => String(x || '').toLowerCase().replace(/\.rvt$/, '').replace(/^(\d+-)+/, '').replace(/^main-/, '');
         const c0 = core(job);
-        const alt = cnt.filter((c) => c.n > 0 && !/^Library-/.test(c.job) && (core(c.job) === c0 || core(c.job).includes(c0) || c0.includes(core(c.job)))).sort((a, b) => b.n - a.n)[0];
-        if (alt) { dataJob = alt.job; copied.dataFrom = alt.job + ' (' + alt.n + ' parts)'; }
+        const alts = cnt.filter((c) => c.n > 0 && !/^Library-/.test(c.job) && core(c.job) === c0);   // exact same core name only (no fuzzy "includes"): projects that are copies of one Revit file must never share part values
+        if (alts.length === 1) { dataJob = alts[0].job; copied.dataFrom = alts[0].job + ' (' + alts[0].n + ' parts)'; }
+        else if (alts.length > 1) copied.dataFrom = 'NOT GUESSED: ' + alts.length + ' projects have the same name core (' + alts.map((c) => c.job).join(', ').slice(0, 200) + '); this card keeps its own empty data';
         else copied.dataFrom = 'none found; jobs with data: ' + cnt.filter((c) => c.n > 0).map((c) => c.job + ' ' + c.n).join(', ').slice(0, 300);
       }
     } catch (e) { copied.dataFrom = 'error ' + String((e && e.message) || e).slice(0, 100); }
