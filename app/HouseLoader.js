@@ -42,6 +42,7 @@ export function HouseLoader({ show, pct, style }) {
   return (
     <div aria-hidden={!show} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, background: 'radial-gradient(ellipse 85% 58% at 50% 46%,#1c2f5e 0%,#0e1836 38%,#070c1e 70%,#03050d 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', visibility: show ? 'visible' : 'hidden', transition: show ? 'none' : 'opacity .6s, visibility 0s .6s', ...style }}>
       <canvas ref={cv} width={360} height={360} style={{ width: 130, height: 130 }} />
+      <div style={{ marginTop: -6, fontSize: 24, fontWeight: 600, letterSpacing: 5, color: '#eafff5', textShadow: '0 0 14px rgba(120,255,190,.8)' }}>SINA <span style={{ color: '#8ff5cf' }}>AI</span></div>
       <div style={{ width: 130, height: 3, borderRadius: 3, background: 'rgba(255,255,255,.15)', overflow: 'hidden' }}><div style={{ height: '100%', width: Math.max(4, pct || 0) + '%', background: 'linear-gradient(90deg,#4fe3a8,#7cf0d8)', transition: 'width .3s' }} /></div>
       <div style={{ fontSize: 12, color: '#aeb6c9' }}>{pct ? 'Opening model… ' + pct + '%' : 'Opening model…'}</div>
     </div>
