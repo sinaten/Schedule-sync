@@ -4,6 +4,7 @@ import { upload as blobUpload } from '@vercel/blob/client';
 import Viewer3D from '../Viewer3D';
 import { linkNums, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
+import { aiNotes } from '../../lib/aitext';
 
 // Admin > Maintenance (its own tab). Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
 // which projects can use it, rules for Sina, steps (model + saved camera view + text) and synonyms. Nothing else on the site reads this yet.
@@ -51,6 +52,38 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
       setD(nd); await save(nd);
     } catch (e) { setMsg('Upload failed: ' + (e.message || e)); }
   };
+  const addMany = async (files, model) => {   // several files at once; one Save at the end
+    const list = Array.from(files || []); if (!list.length) return;
+    if (!it.id) { setMsg('Save the item first, then upload.'); return; }
+    let media = [...(d.media || [])], okN = 0;
+    for (const file of list) {
+      const k = /^image\//.test(file.type) ? 'photo' : /^video\//.test(file.type) ? 'video' : 'file', pre = k === 'video' ? 'V' : k === 'file' ? 'F' : 'P';
+      setMsg('Uploading ' + (okN + 1) + ' of ' + list.length + ': ' + file.name + '\u2026');
+      try {
+        const safe = String(file.name || 'file').replace(/[^\w.-]+/g, '_').slice(-80);
+        const r = await blobUpload('maint/' + it.id + '/' + Date.now() + '-' + safe, file, { access: 'private', handleUploadUrl: '/api/admin/maint-upload', contentType: file.type || undefined, multipart: file.size > 20 * 1024 * 1024 });
+        const nums = media.filter((m) => m.id[0] === pre).map((m) => +m.id.slice(1));
+        media = [...media, { id: pre + (Math.max(0, ...nums) + 1), k, model: model || 0, name: String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80), path: r.pathname }]; okN++;
+      } catch (e) { setMsg('Upload failed for ' + file.name + ': ' + (e.message || e)); }
+    }
+    if (okN) { const nd = { ...d, media }; setD(nd); await save(nd); }
+  };
+  // synonyms of a model: the AI proposes, the person ticks
+  const [synBusy, setSynBusy] = useState(0), [synTab, setSynTab] = useState('en');
+  const fillSyn = async (n) => {
+    setSynBusy(n);
+    try {
+      const r = await fetch('/api/admin/maint-syn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: d.name, model: n, steps: (d.steps || []).filter((x) => (x.model || 0) === n).map((x) => x.text) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.words) { setMsg(j.error || 'The AI could not fill it'); setSynBusy(0); return; }
+      const cur = (d.msyn || {})[n] || {}, g = {};
+      ['en', 'fa', 'es'].forEach((l) => { const have = cur[l] || []; g[l] = [...have, ...(j.words[l] || []).filter((w) => !have.some((x) => x.v.toLowerCase() === w.toLowerCase())).map((w) => ({ v: w, ok: false }))]; });
+      up({ msyn: { ...(d.msyn || {}), [n]: g } });
+    } catch (e) { setMsg('The AI could not fill it'); }
+    setSynBusy(0);
+  };
+  const setSyn = (n, l, i, p) => { const g = { ...((d.msyn || {})[n] || {}) }; g[l] = (g[l] || []).map((w, k) => (k === i ? { ...w, ...p } : w)).filter((w) => w.v !== ''); up({ msyn: { ...(d.msyn || {}), [n]: g } }); };
+  const setAi = (n, p) => up({ ai: { ...(d.ai || {}), [n]: { start: '', style: 'short', note: '', ...((d.ai || {})[n] || {}), ...p } } });
   const rename = (id, name) => up({ media: d.media.map((m) => (m.id === id ? { ...m, name } : m)) });
   const tag = (t) => '[[' + t + ']]';
   useModelIds();
@@ -138,6 +171,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                   </select>
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                    {aiNotes(s.text || '').length > 0 && <div style={{ fontSize: 12, margin: '3px 2px 0' }}>{aiNotes(s.text).map((t, q) => <span key={q} style={{ background: '#efe8ff', color: '#5a2fc2', borderRadius: 6, padding: '1px 7px', marginRight: 4 }}>{'AI only: ' + t}</span>)}</div>}
                     {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
                   </div>
                   {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
@@ -215,9 +249,30 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759' }}>{'Steps card \u2014 ' + (n ? 'Model ' + n : 'no model') + ' (' + g.idxs.length + ' steps, numbers continue across models)'}</div>
                     {g.idxs.map((i) => renderStep(i))}
                     <div style={{ marginTop: 8, border: '1.5px dashed #c9c3ae', borderRadius: 10, padding: 8, textAlign: 'center', fontSize: 12.5, color: '#8a8576' }}>Drop a step here to add it to {n ? 'Model ' + n : 'this group'}</div>
+                    <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Write <span style={{ background: '#efe8ff', color: '#5a2fc2', borderRadius: 6, padding: '1px 6px' }}>(AI. a private note)</span> inside a step: Sina follows it but never says it out loud.</div>
                     <button type="button" className="ph-btn" style={{ marginTop: 8 }} onClick={() => addStepTo(n)}>+ Add step to {n ? 'Model ' + n : 'this group'}</button>
                     {g.idxs.length > 0 && <button type="button" className="ph-btn" style={{ marginTop: 8, marginLeft: 8 }} onClick={() => { keep('All steps of ' + (n ? 'Model ' + n : 'this group') + ' deleted'); up({ steps: d.steps.filter((x) => (x.model || 0) !== n) }); }}>Delete all steps of this model</button>}
                     </div>
+                    {n > 0 && (() => {
+                      const a = (d.ai || {})[n] || { start: '', style: 'short', note: '' };
+                      const steps = g.idxs;
+                      return (
+                        <div style={{ ...SUB, background: '#f6f1ff', borderColor: '#ddd0f7' }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759' }}>{'AI explanation \u2014 Model ' + n}</div>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                            <label style={{ flex: '1 1 160px', fontSize: 12.5 }}>Start explaining from
+                              <select style={{ ...IN, marginTop: 3 }} value={a.start} onChange={(e) => setAi(n, { start: e.target.value })}>
+                                <option value="">The first step</option>{steps.map((i) => <option key={i} value={String(i + 1)}>{'Step ' + (i + 1)}</option>)}
+                              </select></label>
+                            <label style={{ flex: '1 1 160px', fontSize: 12.5 }}>Style
+                              <select style={{ ...IN, marginTop: 3 }} value={a.style} onChange={(e) => setAi(n, { style: e.target.value })}>
+                                <option value="short">Short, one step at a time</option><option value="detailed">Detailed</option></select></label>
+                          </div>
+                          <div style={{ fontSize: 12.5, marginTop: 8 }}>Extra instruction for the AI on this model</div>
+                          <textarea style={{ ...IN, minHeight: 54, marginTop: 3 }} value={a.note} onChange={(e) => setAi(n, { note: e.target.value })} placeholder="Example: wait for the person to say done before the next step." />
+                          <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Sina reads this when it explains Model {n}. It is never read aloud.</div>
+                        </div>);
+                    })()}
                     {n > 0 && (() => {
                       const mine = (d.media || []).filter((m) => (m.model || firstModel) === n);
                       const up2 = (k, accept, label) => <label className="ph-btn" style={{ cursor: 'pointer' }}>{label}<input type="file" accept={accept} style={{ display: 'none' }} onChange={(e) => { addMedia(k, e.target.files[0], n); e.target.value = ''; }} /></label>;
@@ -228,12 +283,32 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                             <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '7px 9px', border: '1px solid #efe3cf', borderRadius: 9, marginTop: 6, background: '#fff', fontSize: 13 }}>
                               <span aria-hidden="true">{m.k === 'video' ? '\u{1F39E}' : m.k === 'file' ? '\u{1F4C4}' : '\u{1F5BC}'}</span><b style={{ minWidth: 30 }}>{m.id}</b>
                               <input style={{ ...IN, flex: '1 1 140px', minWidth: 140, width: 'auto' }} value={m.name} onChange={(e) => rename(m.id, e.target.value)} aria-label="Name" />
-                              <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))}>{tag(m.id)}</button>
-                              {m.k !== 'file' && <button type="button" className="ph-btn" onClick={() => onPreview('', { media: m })}>Preview</button>}
-                              <button type="button" className="ph-btn" onClick={() => { keep('Deleted ' + m.id); up({ media: d.media.filter((x) => x.id !== m.id) }); }} aria-label="Remove">\u00D7</button>
+                              <button type="button" className="ph-btn" onClick={() => (m.k === 'file' ? window.open('/api/maint/file?p=' + encodeURIComponent(m.path) + '&raw=1', '_blank') : onPreview('', { media: m }))}>{'\u{1F441} Preview'}</button>
+                              <button type="button" className="ph-btn" onClick={() => copy(tag(m.id))} title="Copy the icon, then paste it in a step text">{'\u{1F4CB} Copy icon ' + tag(m.id)}</button>
+                              <button type="button" className="ph-btn" style={{ background: '#fde8e6', color: '#c62828' }} onClick={() => { keep('Deleted ' + m.id); up({ media: d.media.filter((x) => x.id !== m.id) }); }} aria-label="Delete">{'\u{1F5D1} Delete'}</button>
                             </div>))}
-                          {it.id ? <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>{up2('photo', 'image/*', '+ Photo')}{up2('video', 'video/*', '+ Video')}{up2('file', '.pdf,.doc,.docx,.xls,.xlsx,.txt', '+ File (PDF, Word\u2026)')}</div> : <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Save the item first, then upload.</div>}
-                          <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Paste the tag (like [[P1]]) in a step text so Sina shows the photo, plays the video or opens the file at that step.</div>
+                          {it.id ? <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}><label className="ph-btn" style={{ cursor: 'pointer' }}>+ Add files (many at once)<input type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" style={{ display: 'none' }} onChange={(e) => { addMany(e.target.files, n); e.target.value = ''; }} /></label></div> : <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Save the item first, then upload.</div>}
+                          <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Press Copy icon, then paste it in a step text. Sina shows the photo, plays the video or opens the file at that step.</div>
+                          {(() => { const found = []; g.idxs.forEach((i) => { String(d.steps[i].text || '').replace(/\[\[\s*([PVF]\d+)\s*\]\]/gi, (_, t) => { found.push([i + 1, t.toUpperCase()]); }); if (d.steps[i].media) found.push([i + 1, d.steps[i].media]); }); return found.length ? <div style={{ fontSize: 12.5, marginTop: 6 }}><b>Icons used in the steps:</b> {found.map(([st, t], q) => { const ok = (d.media || []).some((m) => m.id === t); return <span key={q} style={{ display: 'inline-block', margin: '2px 4px 2px 0', padding: '1px 8px', borderRadius: 20, background: ok ? '#e3f3e6' : '#fde8e6', color: ok ? '#2e7d32' : '#c62828' }}>{'Step ' + st + ' \u2192 ' + t + (ok ? '' : ' (missing)')}</span>; })}</div> : null; })()}
+                        </div>);
+                    })()}
+                    {n > 0 && (() => {
+                      const g2 = ((d.msyn || {})[n] || {})[synTab] || [];
+                      return (
+                        <div style={{ ...SUB, background: '#f3faf5', borderColor: '#cfe6d6' }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759' }}>{'Synonyms \u2014 Model ' + n}</div>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '6px 0' }}>
+                            <button type="button" className="ph-btn" disabled={synBusy === n} onClick={() => fillSyn(n)}>{synBusy === n ? 'The AI is thinking\u2026' : '\u2728 Let the AI fill synonyms'}</button>
+                            {[['en', 'English'], ['fa', '\u0641\u0627\u0631\u0633\u06CC'], ['es', 'Espa\u00F1ol']].map(([l, t]) => <button key={l} type="button" className="ph-btn" style={synTab === l ? { background: '#141413', color: '#fff' } : undefined} onClick={() => setSynTab(l)}>{t}</button>)}
+                          </div>
+                          {g2.length === 0 && <div className="muted" style={{ fontSize: 12.5 }}>Nothing here yet.</div>}
+                          {g2.map((w, i) => (
+                            <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 5 }}>
+                              <input style={{ ...IN, flex: '1 1 150px', width: 'auto', minWidth: 140 }} value={w.v} onChange={(e) => setSyn(n, synTab, i, { v: e.target.value })} dir="auto" />
+                              <button type="button" className="ph-btn" style={w.ok ? { background: '#2e7d32', color: '#fff' } : undefined} onClick={() => setSyn(n, synTab, i, { ok: !w.ok })}>{w.ok ? '\u2714 Approved' : 'Approve'}</button>
+                              <button type="button" className="ph-btn" onClick={() => setSyn(n, synTab, i, { v: '' })} aria-label="Remove">{'\u00D7'}</button>
+                            </div>))}
+                          <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Nothing is used until you press Approve and Save. You can edit any word.</div>
                         </div>);
                     })()}
                   </div>}
