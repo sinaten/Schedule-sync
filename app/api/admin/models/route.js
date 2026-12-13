@@ -44,6 +44,15 @@ export async function POST(req) {
   if (!job) return Response.json({ error: 'No model' }, { status: 400 });
   const sql = await db();
   const key = 'libassign:' + job;
+  if (to === 'trash') {   // soft delete with Undo: { job, what: 'model'|'row', undo?: true }; nothing is erased, the model value / a hidden flag is kept
+    const what = b.what === 'model' ? 'model' : 'row', undo = !!b.undo;
+    if (what === 'model') {
+      if (undo) { const [t] = await sql`select value from settings where key = ${'trashmodel:' + job}`; if (t) { await sql`insert into settings(key, value) values(${'model:' + job}, ${JSON.stringify(t.value)}::jsonb) on conflict (key) do update set value = excluded.value`; await sql`delete from settings where key = ${'trashmodel:' + job}`; } }
+      else { const [m] = await sql`select value from settings where key = ${'model:' + job}`; if (m) { await sql`insert into settings(key, value) values(${'trashmodel:' + job}, ${JSON.stringify(m.value)}::jsonb) on conflict (key) do update set value = excluded.value`; await sql`delete from settings where key = ${'model:' + job}`; } }
+    } else if (undo) await sql`delete from settings where key = ${'trashed:' + job}`;
+    else await sql`insert into settings(key, value) values(${'trashed:' + job}, ${JSON.stringify({ at: Date.now() })}::jsonb) on conflict (key) do update set value = excluded.value`;
+    return Response.json({ ok: true });
+  }
   if (to === 'none') { await sql`delete from settings where key = ${key}`; return Response.json({ ok: true }); }
   if (to === 'project') {
     const project = String(b.project || '').trim().slice(0, 120);

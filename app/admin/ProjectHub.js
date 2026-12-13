@@ -65,6 +65,17 @@ export default function ProjectHub() {
   const [sendId, setSendId] = useState('');
   const [ost, setOst] = useState({});
   const [rowMsg, setRowMsg] = useState({});
+  const [delAsk, setDelAsk] = useState(null), [undoBar, setUndoBar] = useState(null), undoTm = useRef(0);
+  const trash = async (job, what, undo) => {   // soft delete with Undo (9 s): the model value / a hidden flag is kept on the server
+    const r = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, to: 'trash', what, undo: !!undo }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setRowMsg((m) => ({ ...m, [job]: '✗ ' + (j.error || 'Could not delete') })); return; }
+    setDelAsk(null); setOst((o) => { const c = { ...o }; delete c[job]; return c; }); await load();
+    clearTimeout(undoTm.current);
+    if (undo) { setUndoBar(null); return; }
+    setUndoBar({ job, what, msg: what === 'model' ? 'Model deleted: ' + job : 'Row deleted: ' + job });
+    undoTm.current = setTimeout(() => setUndoBar(null), 9000);
+  };
   const [sendMsg, setSendMsg] = useState('');
   const [meta, setMeta] = useState({});
   const [sites, setSites] = useState({});
@@ -712,10 +723,22 @@ export default function ProjectHub() {
               {mItems.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
             </select>
           )}
+          <button type="button" className="ph-btn" onClick={() => setDelAsk(delAsk === x.job ? null : x.job)} aria-label={'Delete ' + x.job} title="Delete" style={{ background: '#fde8e6', color: '#c62828' }}>{'\u{1F5D1}'}</button>
+          {delAsk === x.job && (
+            <div style={{ flex: '1 1 100%', background: '#fff4f2', border: '1px solid #f3cfca', borderRadius: 10, padding: '10px 12px' }}>
+              <b style={{ color: '#a32117', fontSize: 14 }}>{'Delete ' + x.job + '?'}</b>
+              <div className="muted" style={{ fontSize: 13, margin: '3px 0 8px' }}>The file in Revit is not touched. Nothing is erased from the server: Undo (9 seconds) brings it back. A Maintenance card that already has its own copy of the model keeps working.</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {ost[x.job] && ost[x.job] !== 'no model' && <button type="button" className="ph-btn" onClick={() => trash(x.job, 'model')}>Delete the model only</button>}
+                <button type="button" className="ph-btn" style={{ background: '#c62828', color: '#fff' }} onClick={() => trash(x.job, 'row')}>Delete the whole row</button>
+                <button type="button" className="ph-btn" onClick={() => setDelAsk(null)}>Cancel</button>
+              </div>
+            </div>)}
           {rowMsg[x.job] && <b style={{ flex: '1 1 100%', fontSize: 14, color: rowMsg[x.job][0] === '✓' ? '#15803d' : '#b91c1c' }}>{rowMsg[x.job]}</b>}
         </div>
       ))}
       {orphans.length === 0 && <div className="muted">Every project is in a site.</div>}
+      {undoBar && <div role="status" style={{ position: 'fixed', left: '50%', bottom: 18, transform: 'translateX(-50%)', background: '#141413', color: '#fff', padding: '10px 12px 10px 16px', borderRadius: 11, fontSize: 13, display: 'flex', alignItems: 'center', gap: 12, zIndex: 100000, maxWidth: '92vw' }}><span style={{ overflowWrap: 'anywhere' }}>{undoBar.msg}</span><button type="button" onClick={() => trash(undoBar.job, undoBar.what, true)} style={{ background: '#fff', color: '#141413', border: 0, borderRadius: 7, padding: '5px 11px', fontWeight: 600, cursor: 'pointer' }}>Undo</button></div>}
     </div>
   );
 

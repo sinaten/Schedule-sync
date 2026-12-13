@@ -9,7 +9,8 @@ export async function GET() {
   const sql = await db();
   const j = await sql`select distinct job from schedules where job is not null union select substr(key, 7) from settings where key like 'model:%' union select substr(key, 10) from settings where key like 'jobstate:%'`;
   const jobs = [];
-  for (const x of j) { if (!x.job) continue; const s = await getJobState(sql, x.job); jobs.push({ job: x.job, state: s.state, by: s.by, title: s.title }); }
+  const gone = new Set((await sql`select key from settings where starts_with(key, 'trashed:')`).map((r) => r.key.slice(8)));   // rows deleted from the Projects list (soft delete: nothing is erased, Undo brings them back)
+  for (const x of j) { if (!x.job || gone.has(x.job)) continue; const s = await getJobState(sql, x.job); jobs.push({ job: x.job, state: s.state, by: s.by, title: s.title }); }
   jobs.sort((a, b) => a.job.localeCompare(b.job, undefined, { numeric: true }));
   return Response.json({ jobs });
 }
