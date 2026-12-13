@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 // Loading cover for the 3D model: the same green glass orb with the turning house as the AI tab (copied from app/AgentSphere.js, drawHouse).
 // It covers Autodesk's own loading page while the model really loads, stays at least 2 seconds, then fades away.
 // OFF SWITCH: set HOUSE_LOADER to false (or: git revert / git checkout undo-before-logo -- app/Viewer3D.js and delete this file).
-export const HOUSE_LOADER = true;
+export const HOUSE_LOADER = false;
 export const HOUSE_MIN_MS = 2000;
 const V = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1.1, -1], [1, 1.1, -1], [1, 1.1, 1], [-1, 1.1, 1], [-1, 1.9, 0], [1, 1.9, 0]];
 const F = [[0, 1, 2, 3, .3], [0, 1, 5, 4, .62], [1, 2, 6, 5, .5], [2, 3, 7, 6, .62], [3, 0, 4, 7, .5], [4, 5, 9, 8, .9], [7, 6, 9, 8, .78], [4, 7, 8, -1, .55], [5, 6, 9, -1, .55]];
