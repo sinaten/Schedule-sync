@@ -12,7 +12,7 @@ export async function GET() {
   const gone = new Set((await sql`select key from settings where starts_with(key, 'trashed:')`).map((r) => r.key.slice(8)));   // rows deleted from the Projects list (soft delete: nothing is erased, Undo brings them back)
   for (const x of j) { if (!x.job || gone.has(x.job)) continue; const s = await getJobState(sql, x.job); jobs.push({ job: x.job, state: s.state, by: s.by, title: s.title }); }
   jobs.sort((a, b) => a.job.localeCompare(b.job, undefined, { numeric: true }));
-  return Response.json({ jobs });
+  return Response.json({ jobs, trashed: [...gone] });
 }
 export async function PUT(req) {
   if (!isAdmin(await currentUser())) return Response.json({ error: 'Admins only' }, { status: 403 });

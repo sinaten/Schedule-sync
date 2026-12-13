@@ -117,7 +117,8 @@ export default function ProjectHub() {
     if (!a.ok || !b.ok) { setMsg('Could not load projects (' + (a.ok ? b.status : a.status) + ')'); setJobs((x) => x || []); return null; }
     const ja = await a.json(), jb = await b.json();
     const base = ja.jobs || [], have = new Set(base.map((x) => x.job));
-    const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
+    const gone = new Set(ja.trashed || []);
+    const extra = Object.keys(jb.meta || {}).filter((k) => !have.has(k) && !gone.has(k)).map((k) => ({ job: k, state: 'active', title: '' }));
     let toMaint = new Set();
     try { const mr = await fetch('/api/admin/models', { cache: 'no-store' }); if (mr.ok) { const mj = await mr.json(); setMItems(mj.items || []); toMaint = new Set((mj.models || []).filter((m) => m.assign && m.assign.kind === 'maint').map((m) => m.job)); } } catch {}
     const all = [...base, ...extra].filter(() => true).sort((x, y) => x.job.localeCompare(y.job, undefined, { numeric: true }));
