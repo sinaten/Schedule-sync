@@ -73,6 +73,11 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     st.splice(at >= 0 ? at + 1 : st.length, 0, x);
     up({ steps: st }); setOpenM((o) => ({ ...o, [m]: true })); if (m) loadViews(m);
   };
+  const addStepTo = (m) => {   // a new step goes at the end of that model's steps
+    const st = d.steps.slice(); let at = -1; st.forEach((y, k) => { if ((y.model || 0) === m) at = k; });
+    st.splice(at >= 0 ? at + 1 : st.length, 0, { text: '', model: m, view: '', pic: '', media: '' });
+    up({ steps: st }); setOpenM((o) => ({ ...o, [m]: true })); if (m) loadViews(m);
+  };
   const swapGroups = (a, b) => {
     const g = groups.slice(); [g[a], g[b]] = [g[b], g[a]];
     up({ steps: g.flatMap((q) => q.idxs.map((k) => d.steps[k])) });
@@ -110,21 +115,47 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
           <div style={BOX}><div style={H}>Name</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>You choose it (Circuit breaker, Contactor…). The model addresses are made from it{it.id ? ' and are now fixed' : ''}.</div>
             <input style={IN} value={d.name} onChange={(e) => up({ name: e.target.value })} /></div>
 
-          <div style={BOX}><div style={H}>Models</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Press + for each clean model. Copy the address and paste it in Revit as the Project Number, then publish.{!it.id ? ' Save first to fix the addresses.' : ''}</div>
-            {Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => (
-              <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0', flexWrap: 'wrap' }}>
-                <b style={{ minWidth: 22 }}>{n}.</b><code style={{ flex: '1 1 240px', minWidth: 200, background: '#f4f6f7', padding: '6px 8px', borderRadius: 6, overflowWrap: 'anywhere' }}>{addr(n)}</code>
-                {it.id && <b style={{ order: 9, flex: '1 1 100%', paddingLeft: 30, fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
-                {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
-                <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
-                {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
-                {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
-              </div>))}
-            {it.id && Array.from({ length: d.models || 0 }, (_, i) => i + 1).map((n) => ((views[addr(n)] || []).length || (pics[addr(n)] || []).length) ? (
-              <div key={'t' + n} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0 6px 30px', fontSize: 12 }}>
-                {(views[addr(n)] || []).map((v) => <button key={v.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.A' + (v.n || '')))} title={v.name}>{tag('M' + n + '.A' + (v.n || ''))}</button>)}
-                {(pics[addr(n)] || []).map((p) => <button key={'p' + p.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.S' + p.id))} title={p.name}>{tag('M' + n + '.S' + p.id)}</button>)}
-              </div>) : null)}
+          <div style={BOX}><div style={H}>Models</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each model is one package: the model itself (assigned from Revit by its address), then the steps of that model. Tap a model to open it. Copy the address and paste it in Revit as the Project Number, then publish.{!it.id ? ' Save first to fix the addresses.' : ''}</div>
+            {groups.map((g, gi) => {
+              const n = g.model, isOpen = openM[n] !== false && (openM[n] !== undefined || gi === 0), over = overM === n;
+              const okUp = gi > 0 && g.idxs.length > 0 && groups[gi - 1].idxs.length > 0, okDn = gi < groups.length - 1 && g.idxs.length > 0 && groups[gi + 1].idxs.length > 0;
+              return (
+                <div key={'g' + n} style={{ border: '1.5px solid ' + (over ? '#2b7bff' : '#d9d4c2'), borderRadius: 12, margin: '10px 0', overflow: 'hidden', background: over ? '#f1f6ff' : '#fff' }}
+                  onDragOver={(e) => { if (dragRef.current != null) { e.preventDefault(); setOverM(n); } }} onDragLeave={() => setOverM((x) => (x === n ? null : x))} onDrop={(e) => { e.preventDefault(); if (dragRef.current != null) moveStep(dragRef.current, n); dragRef.current = null; setOverM(null); }}>
+                  <div role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpenM((x) => ({ ...x, [n]: !isOpen }))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#f7f4ea', cursor: 'pointer', userSelect: 'none', flexWrap: 'wrap' }}>
+                    <span aria-hidden="true" style={{ fontSize: 11 }}>{isOpen ? '\u25BC' : '\u25B6'}</span>
+                    <b style={{ minWidth: 28, height: 28, borderRadius: 8, background: '#141413', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{n || '-'}</b>
+                    <b style={{ fontSize: 14.5 }}>{n ? 'Model ' + n : 'No model'}</b>
+                    {n > 0 && it.id && <span style={{ fontSize: 11.5, fontWeight: 600, padding: '2px 9px', borderRadius: 20, background: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#e3f3e6' : '#fde8e6', color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] && /ready/.test(mst[addr(n)]) ? 'model ready' : mst[addr(n)] ? 'model not ready' : '…'}</span>}
+                    <span className="muted" style={{ fontSize: 12 }}>{g.idxs.length} steps</span>
+                    <span style={{ flex: 1 }} />
+                    <button type="button" className="ph-btn" disabled={!okUp} onClick={(e) => { e.stopPropagation(); swapGroups(gi, gi - 1); }} aria-label="Move model up">{'\u25B2'}</button>
+                    <button type="button" className="ph-btn" disabled={!okDn} onClick={(e) => { e.stopPropagation(); swapGroups(gi, gi + 1); }} aria-label="Move model down">{'\u25BC'}</button>
+                  </div>
+                  {isOpen && <div style={{ padding: '4px 12px 12px' }}>
+                    {n > 0 && <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', marginBottom: 4 }}>The model of this package</div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: 10, borderRadius: 10, background: '#f4f6f7', border: '1px solid #e3e8ea' }}>
+                        <code style={{ flex: '1 1 240px', minWidth: 200, overflowWrap: 'anywhere' }}>{addr(n)}</code>
+                        {it.id && <span className="muted" style={{ fontSize: 12 }}>{(views[addr(n)] || []).length} views, {(pics[addr(n)] || []).length} pictures</span>}
+                        <button type="button" className="ph-btn" onClick={() => copy(addr(n))}>Copy</button>
+                        {it.id && <button type="button" className="ph-btn" onClick={() => copy(tag('M' + n))}>{tag('M' + n)}</button>}
+                        {it.id && <button type="button" className="ph-btn" onClick={() => onOpen(sel === addr(n) ? '' : addr(n))}>{sel === addr(n) ? 'Close' : 'Open'}</button>}
+                        {it.id && <b style={{ flex: '1 1 100%', fontSize: 12, color: mst[addr(n)] && /ready/.test(mst[addr(n)]) ? '#2e7d32' : '#c62828' }}>{mst[addr(n)] || '…'}</b>}
+                      </div>
+                      {it.id && ((views[addr(n)] || []).length || (pics[addr(n)] || []).length) ? (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 0', fontSize: 12 }}>
+                          {(views[addr(n)] || []).map((v) => <button key={v.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.A' + (v.n || '')))} title={v.name}>{tag('M' + n + '.A' + (v.n || ''))}</button>)}
+                          {(pics[addr(n)] || []).map((p2) => <button key={'p' + p2.id} type="button" className="ph-btn" style={{ fontSize: 12 }} onClick={() => copy(tag('M' + n + '.S' + p2.id))} title={p2.name}>{tag('M' + n + '.S' + p2.id)}</button>)}
+                        </div>) : null}
+                    </div>}
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#6b6759', margin: '12px 0 0' }}>Steps of this model (numbers continue across all models)</div>
+                    {g.idxs.map((i) => renderStep(i))}
+                    <div style={{ marginTop: 8, border: '1.5px dashed #c9c3ae', borderRadius: 10, padding: 8, textAlign: 'center', fontSize: 12.5, color: '#8a8576' }}>Drop a step here to add it to {n ? 'Model ' + n : 'this group'}</div>
+                    <button type="button" className="ph-btn" style={{ marginTop: 8 }} onClick={() => addStepTo(n)}>+ Add step to {n ? 'Model ' + n : 'this group'}</button>
+                  </div>}
+                </div>);
+            })}
             <button type="button" className="ph-btn" onClick={() => up({ models: (d.models || 0) + 1 })}>+ Add model</button></div>
 
           <div style={BOX}><div style={H}>Photos and videos</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each file gets a tag (P1, V1…). Copy the tag and paste it in a step text or in the rules, so Sina knows when to show it or play it.{!it.id ? ' Save the item first, then upload.' : ''}</div>
@@ -147,28 +178,6 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
           <div style={BOX}><div style={H}>Rules for Sina</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>What to say and what not to say.</div>
             <textarea style={{ ...IN, minHeight: 70 }} value={d.rules} onChange={(e) => up({ rules: e.target.value })} /></div>
-
-          <div style={BOX}><div style={H}>Steps</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each step: a model, then an angle, picture, photo or video, and what Sina says. You can also paste tags (like [[M1.A2]] or [[V1]]) into the text.</div>
-            {groups.map((g) => {
-              const isOpen = openM[g.model] !== false;
-              return (
-                <div key={'g' + g.model} style={{ border: '1px solid ' + (overM === g.model ? '#2b7bff' : 'var(--line)'), borderRadius: 8, margin: '8px 0', overflow: 'hidden', background: overM === g.model ? '#eef4ff' : '#fff' }}
-                  onDragOver={(e) => { if (dragRef.current != null) { e.preventDefault(); setOverM(g.model); } }} onDragLeave={() => setOverM((x) => (x === g.model ? null : x))} onDrop={(e) => { e.preventDefault(); if (dragRef.current != null) moveStep(dragRef.current, g.model); dragRef.current = null; setOverM(null); }}>
-                  <div role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpenM((x) => ({ ...x, [g.model]: !isOpen }))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: '#faf8f2', cursor: 'pointer', userSelect: 'none' }}>
-                    <span aria-hidden="true" style={{ fontSize: 12 }}>{isOpen ? '\u25BC' : '\u25B6'}</span>
-                    <b style={{ fontSize: 13.5, color: '#1565c0' }}>{g.model ? 'Model ' + g.model : 'No model'}</b>
-                    <span className="muted" style={{ fontSize: 12 }}>{g.idxs.length} steps</span>
-                    <span style={{ flex: 1 }} />
-                    <button type="button" className="ph-btn" disabled={groups.indexOf(g) === 0} onClick={(e) => { e.stopPropagation(); swapGroups(groups.indexOf(g), groups.indexOf(g) - 1); }} aria-label="Move model up">{'\u25B2'}</button>
-                    <button type="button" className="ph-btn" disabled={groups.indexOf(g) === groups.length - 1} onClick={(e) => { e.stopPropagation(); swapGroups(groups.indexOf(g), groups.indexOf(g) + 1); }} aria-label="Move model down">{'\u25BC'}</button>
-                  </div>
-                  {isOpen && <div style={{ padding: '0 8px 8px' }}>
-                    {g.idxs.map((i) => renderStep(i))}
-                    <div style={{ marginTop: 6, border: '1.5px dashed #c9c3ae', borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 12, color: '#8a8576' }}>Drop a step here to add it to this model</div>
-                  </div>}
-                </div>);
-            })}
-            <button type="button" className="ph-btn" onClick={() => up({ steps: [...(d.steps || []), { text: '', model: 0, view: '', pic: '', media: '' }] })}>+ Add step</button></div>
 
           <div style={BOX}><div style={H}>Synonyms</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Other words, other languages. Separate with commas.</div>
             <textarea style={{ ...IN, minHeight: 50 }} value={d.syn} onChange={(e) => up({ syn: e.target.value })} /></div>
