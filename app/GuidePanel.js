@@ -388,14 +388,15 @@ export default function GuidePanel() {
         texts.forEach((tx) => {
           const raw = String(tx), parts = raw.split(/(?<=[.!?\u061F\u06D4])\s+/);
           parts.forEach((pt, pi) => {
-            const f = fold(pt), hit = toks.filter((w) => f.includes(w)).length, sc = hit / toks.length;
-            if (hit && sc >= 0.6 && (!best || sc > best.sc)) best = { sc, pt, near: raw.slice(Math.max(0, raw.indexOf(pt)), raw.indexOf(pt) + pt.length + 160) };
+            const f = fold(pt.replace(/\(+\s*(?:AN|EL)\s*\d+\s*\)+/gi, ' ')), hit = toks.filter((w) => (/^\d+$/.test(w) ? new RegExp('(?<!\\d)' + w + '(?!\\d)').test(f) : f.includes(w))).length, sc = hit / toks.length;
+            const near = raw.slice(Math.max(0, raw.indexOf(pt)), raw.indexOf(pt) + pt.length + 160), hasEl = /EL\s*\d{5,9}/i.test(near) ? 0.01 : 0;
+            if (hit && sc >= 0.6 && (!best || sc + hasEl > best.sc)) best = { sc: sc + hasEl, pt, near };
           });
         });
-        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, score: +best.sc.toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
+        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, score: +Math.min(1, best.sc).toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
       });
       found.sort((a, b) => b.score - a.score || a.step - b.step);
-      return { ok: true, current_step: parseInt(window.__ssMaintStep, 10) || 1, matches: found.slice(0, 4), rule: 'Do not read these snippets aloud word for word and never say element numbers. Pick the best match. If its model is the open model, call maint_zoom with its element; if its model is different, call maint_goto to that step first, then maint_zoom. Explain in one or two short sentences. Then STOP and wait: do not continue the lesson until the person says continue. When they do, if you moved to another step, call maint_goto back to current_step and carry on from where you stopped.' };
+      return { ok: true, current_step: parseInt(window.__ssMaintStep, 10) || 1, matches: found.slice(0, 4), rule: 'Do not read these snippets aloud word for word and never say element numbers. Pick the best match; the FIRST element in its list is the part asked about. If its model is the open model, call maint_zoom with its element; if its model is different, call maint_goto to that step first, then maint_zoom. Explain in one or two short sentences. Then STOP and wait: do not continue the lesson until the person says continue. When they do, if you moved to another step, call maint_goto back to current_step and carry on from where you stopped.' };
     }
     if (name === 'maint_zoom') { const el = String((args && args.element) || '').replace(/\D/g, ''); if (!el) return { ok: false, error: 'No element number' }; window.dispatchEvent(new CustomEvent('ss-maint-zoom', { detail: { element: el } })); await new Promise((rs) => setTimeout(rs, 2000)); return { ok: true, zoomed: el, note: 'The camera stayed on this element for 2 seconds. Now go on with the next words.' }; }
     if (name === 'maint_close') { window.dispatchEvent(new Event('ss-maint-close')); return { ok: true }; }
