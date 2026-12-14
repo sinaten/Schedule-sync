@@ -737,11 +737,14 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const wrap = { margin: '0 0 24px', border: '1px solid #cfd8dc', borderRadius: 8, background: '#fff', overflow: 'hidden' };
   const bar = { display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#16262e', color: '#fff', fontSize: 14 };
   if (typeof window !== 'undefined') { window.__ssKiosk = !!kiosk; window.__ssNormal = !!kiosk && kmode === 'normal'; }
-  const copyBtn = cp && popId && !cpHide ? (
+  const isMaintCtx = typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));
+  const maintAdmin = typeof window !== 'undefined' && /[?&]tab=maint/.test(location.search);
+  const copyBtn = cp && popId && !cpHide ? (<>
           <button type="button" onClick={copyId} aria-label={'Copy element number ' + popId} style={{ position: 'absolute', left: cp.x, top: cp.y, zIndex: 11, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 11px', border: 0, borderRadius: 15, background: copied ? '#2e9e5b' : 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(0,0,0,.3)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
             {copied ? '\u2713 Copied' : <><span style={{ fontSize: 14 }}>{'\u29C9'}</span>Copy {popId}</>}
           </button>
-  ) : null;
+          {maintAdmin && !kiosk && <button type="button" onClick={copyView} style={{ position: 'absolute', left: cp.x, top: cp.y + 36, zIndex: 11, pointerEvents: 'auto', height: 30, padding: '0 11px', border: 0, borderRadius: 15, background: vcMsg.startsWith('\u2713') ? '#2e9e5b' : 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(0,0,0,.3)', cursor: 'pointer', whiteSpace: 'nowrap' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button>}
+  </>) : null;
   if (kiosk) {
     const closeCam = () => { let to = ''; try { to = sessionStorage.getItem('scan-from') || ''; } catch (e) {} location.replace(to || '/'); };
     // two looks of the scanned view: Issue view = the website's colours (filtered parts solid, the rest faded); Normal view = the model's own colours
@@ -818,7 +821,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         {ready && job && <SectionBoxes job={job} getVw={() => viewer.current} />}
         {copyBtn}
         {ready && !kiosk && typeof window !== 'undefined' && /[?&]tab=maint/.test(location.search) && <button type="button" onClick={copyView} style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 11, background: '#fff', border: '1px solid #16a34a', color: '#166534', borderRadius: 8, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button>}
-        {cp && popId && !cpHide ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
+        {cp && popId && !cpHide && !isMaintCtx ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
         {frame && <div style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, border: '2.5px dashed #e8710a', borderRadius: 6, pointerEvents: 'none', zIndex: 9 }} />}
         {ready && (
           <div
