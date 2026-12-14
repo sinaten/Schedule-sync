@@ -109,6 +109,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   // models as dropdowns: the steps of each model are grouped under it; a step can move to another model; two models can swap places (their steps go with them)
   const dragRef = useRef(null);
   const [openM, setOpenM] = useState({});
+  const [delAsk, setDelAsk] = useState(-1);   // the step the trash was pressed on, waiting for the person's yes
   const [openS, setOpenS] = useState({});   // steps are closed rows; the person opens the one to edit
   const [overM, setOverM] = useState(null);
   const groups = (() => {
@@ -195,7 +196,16 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
           {sc.langs.map((k) => <span key={k} style={chip}>{k.toUpperCase() + ' \u2714'}</span>)}
           {sc.ai && <span style={{ ...chip, background: '#ede9fe', color: '#5b21b6' }}>AI</span>}
           <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#334155', fontSize: 14 }}>{sc.preview || '(empty step)'}</span>
+          <button type="button" title="Delete this step" aria-label="Delete this step" onClick={(e) => { e.stopPropagation(); setDelAsk(i); }} style={{ border: '1px solid #fca5a5', background: '#fff', color: '#b91c1c', borderRadius: 8, width: 34, height: 34, fontSize: 17, cursor: 'pointer', flex: 'none' }}>{'\uD83D\uDDD1'}</button>
         </div>
+        {delAsk === i && <div role="dialog" aria-label="Delete step" onClick={(e) => { e.stopPropagation(); setDelAsk(-1); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 3000 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, padding: 16, maxWidth: 340, width: '100%' }}>
+            <b>{'Delete step ' + (i + 1) + '?'}</b>
+            <div style={{ color: '#64748b', fontSize: 13, margin: '6px 0 12px' }}>{'\u201C' + String(sc.preview || '(empty step)').slice(0, 40) + '\u201D \u2014 only this step is removed. Other steps and models stay; the numbers update by themselves.'}</div>
+            <button type="button" className="ph-btn" onClick={() => setDelAsk(-1)}>Cancel</button>{' '}
+            <button type="button" className="ph-btn" style={{ background: '#dc2626', color: '#fff', borderColor: '#dc2626' }} onClick={() => { keep('Step deleted'); setDelAsk(-1); setOpenS({}); up({ steps: d.steps.filter((_, k) => k !== i) }); }}>Delete step</button>
+          </div>
+        </div>}
         {isOpen && <div style={{ padding: '0 10px 10px' }}>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { if (+e.target.value === (s.model || 0)) return; moveStep(i, +e.target.value); }}>
