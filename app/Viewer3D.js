@@ -307,8 +307,8 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const [draft, setDraft] = useState({});
   const [openSrc, setOpenSrc] = useState(false);
   const [openMe, setOpenMe] = useState(true);
-  const inMaint = () => typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));   // Maintenance always shows Source (the real part values through the colour rules), never the person's own layer of ticks
-  const [mode, setMode] = useState(() => { try { return inMaint() || localStorage.getItem('ss-mode:' + job) === 'source' ? 'source' : 'user'; } catch (e) { return inMaint() ? 'source' : 'user'; } });
+  const inMaint = () => typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));   // Maintenance always shows the Issue bar (✓ Issue), never a saved Source choice
+  const [mode, setMode] = useState(() => { try { return !inMaint() && localStorage.getItem('ss-mode:' + job) === 'source' ? 'source' : 'user'; } catch (e) { return 'user'; } });
   const [issueOn, setIssueOn] = useState({});
   const docRef = useRef(null);
   const [curView, setCurView] = useState(() => { try { return (typeof window !== 'undefined' && localStorage.getItem('ss-view:' + job)) || ''; } catch (e) { return ''; } });
@@ -322,7 +322,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const modeRef = useRef(mode);
   modeRef.current = mode;
   if (typeof window !== 'undefined') { window.__ssMode = mode; if (!inMaint()) { try { localStorage.setItem('ss-mode:' + job, mode); } catch (e) {} } }
-  useEffect(() => { window.dispatchEvent(new CustomEvent('ss-mode', { detail: mode })); }, [mode]);
+  useEffect(() => { if (inMaint() && mode !== 'user') { setMode('user'); setOpenSrc(false); setOpenMe(true); return; } window.dispatchEvent(new CustomEvent('ss-mode', { detail: mode })); }, [mode]);
   const pollT = useRef(null);
   async function loadLayer() {
     try { const r = await fetch('/api/layer?job=' + encodeURIComponent(job), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); setLayer(j); return j; } } catch (e) {}
