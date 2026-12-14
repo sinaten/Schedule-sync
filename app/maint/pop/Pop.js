@@ -27,7 +27,8 @@ export default function Pop({ job, el, an, mode, cam }) {
       orbit(false);
       try { if (window.__ssWalk) { window.__ssWalk = false; V().setActiveNavigationTool('orbit'); } } catch (e) { /* ignore */ }
       if (base.current) await window.__ssGoCam({ cam: base.current.cam, view: base.current.view });
-      if (md === 'zoom') { window.__ssGoElement && window.__ssGoElement(el); }
+      if (md === 'zin') { window.__ssGoElement && window.__ssGoElement(el); }
+      else if (md === 'zout') { try { V().fitToView(); } catch (e) { /* ignore */ } }
       else if (md === 'rotate') {
         const c = center();
         try { if (c) { V().navigation.setTarget(c); V().impl.invalidate(true, true, true); } } catch (e) { /* ignore */ }
@@ -36,15 +37,15 @@ export default function Pop({ job, el, an, mode, cam }) {
     };
     const start = async () => {
       if (!dbid()) { setMsg('Element ' + el + ' is not in this model.'); return; }
-      let view = '', c = null;
+      let view = '', c = null, vm = '';
       if (an) {
-        try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()); const v = ((j && j.views) || []).find((x) => String(x.n) === String(an)); if (v) { c = v.cam; view = v.view || ''; } } catch (e) { /* ignore */ }
+        try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()); const v = ((j && j.views) || []).find((x) => String(x.n) === String(an)); if (v) { c = v.cam; view = v.view || ''; vm = v.mode || ''; } } catch (e) { /* ignore */ }
       }
       if (!c && cam) { try { c = JSON.parse(cam); } catch (e) { /* ignore */ } }
       if (!c) c = window.__ssGetCam();
       base.current = { cam: c, view };
       mark(); setTimeout(mark, 1500); setTimeout(mark, 4000);
-      await apply(mode0.current);
+      await apply(vm || ({ zoom: 'zin', rotate: 'rotate', fixed: 'fixed' })[mode0.current] || 'rotate');
     };
     const tick = () => {
       if (dead) return;

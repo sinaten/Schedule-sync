@@ -75,8 +75,7 @@ export default function Frame({ id, start }) {
       {pop && <div style={{ position: 'fixed', right: 10, bottom: 10, width: 'min(46vw, 340px)', border: '2px solid #1a6fd4', borderRadius: 10, background: '#fff', boxShadow: '0 6px 22px rgba(0,0,0,.35)', overflow: 'hidden', zIndex: 50 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1a6fd4', color: '#fff', fontSize: 12, padding: '4px 8px' }}><b style={{ flex: 1 }}>{'EL ' + pop.el + (pop.an ? ' \u00b7 view ' + pop.an : '')}</b><span style={{ cursor: 'pointer', fontSize: 18 }} onClick={() => setPop(null)}>{'\u00d7'}</span></div>
         <iframe key={pop.k} id="maint-pop" title="Element" src={'/maint/pop?job=' + encodeURIComponent(pop.job) + '&el=' + encodeURIComponent(pop.el) + '&an=' + encodeURIComponent(pop.an) + '&mode=' + pop.mode + '&cam=' + encodeURIComponent(pop.cam)} style={{ width: '100%', height: 'min(34vh, 260px)', border: 0, display: 'block' }} />
-        <div style={{ display: 'flex', borderTop: '1px solid #cbd5e1' }}>{[['rotate', '\u27F3 Rotating'], ['fixed', '\u25A0 Fixed'], ['zoom', '\u2316 Zoom']].map(([k, l]) => <button key={k} type="button" onClick={() => { setPop((o) => ({ ...o, mode: k })); try { document.getElementById('maint-pop').contentWindow.postMessage({ type: 'pop-mode', mode: k }, location.origin); } catch (e) { /* ignore */ } }} style={{ flex: 1, border: 0, borderRight: '1px solid #cbd5e1', borderRadius: 0, fontSize: 12, padding: '7px 2px', background: pop.mode === k ? '#1a6fd4' : '#fff', color: pop.mode === k ? '#fff' : '#111' }}>{l}</button>)}</div>
-      </div>}
+</div>}
     </div>
   );
 }

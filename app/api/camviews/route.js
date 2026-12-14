@@ -45,6 +45,7 @@ async function makeQr(job, id) {
   return Response.json({ ok: true, views: list });
 }
 // PATCH  admin: { job, id, name? , qr? }   rename a view (unique name) and/or connect a QR section to it ('' = disconnect).
+const MODES = ['fixed', 'rotate', 'zin', 'zout'];   // what the Maintenance pop-up does with this view
 export async function PATCH(req) {
   const u = await currentUser();
   if (!isAdmin(u)) return Response.json({ error: 'Admins only' }, { status: 403 });
@@ -68,6 +69,7 @@ export async function PATCH(req) {
       v.qr = s.id; v.qrName = s.name;
     } else { delete v.qr; delete v.qrName; }
   }
+  if (typeof b.mode === 'string') { if (MODES.includes(b.mode)) v.mode = b.mode; else delete v.mode; }
   await putCamViews(sql, job, list);
   return Response.json({ ok: true, views: list });
 }
@@ -87,7 +89,7 @@ export async function POST(req) {
   if (list.some((v) => v.name.toLowerCase() === name.toLowerCase())) return Response.json({ error: 'A view with this name already exists.' }, { status: 409 });
   if (list.length >= 200) return Response.json({ error: 'A job can have up to 200 saved views.' }, { status: 400 });
   const id = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
-  list.push({ id, n: freeN(list), name, icon: CAM_ICONS[b.icon] ? b.icon : 'camera', cam, view: String(b.view || ''), by: u.name || 'admin', at: Date.now() });
+  list.push({ id, n: freeN(list), name, icon: CAM_ICONS[b.icon] ? b.icon : 'camera', cam, view: String(b.view || ''), ...(MODES.includes(b.mode) ? { mode: b.mode } : {}), by: u.name || 'admin', at: Date.now() });
   await putCamViews(sql, job, list);
   return Response.json({ ok: true, views: list });
 }

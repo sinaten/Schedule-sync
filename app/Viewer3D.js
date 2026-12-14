@@ -423,6 +423,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   if (typeof window !== 'undefined') { window.__ssGoCam = goCam; window.__ssGetCam = getCam; }   // used by the Maintenance element pop-up
   // Maintenance (admin tab only): save the angle shown now as a numbered view of this model and copy "(AN n)" to paste before an element number
   const [vcMsg, setVcMsg] = useState('');
+  const [vmode, setVmode] = useState('fixed');   // what the pop-up does with the view that is saved now
   const copyView = async () => {
     const cam = getCam();
     if (!cam || !job) { setVcMsg('The model is not ready yet.'); return; }
@@ -432,12 +433,13 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
       const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-3);
       const near = list.find((v) => v.cam && same(v.cam.pos, cam.pos) && same(v.cam.target, cam.target));
       let n = near && near.n;
+      if (near && (near.mode || 'fixed') !== vmode) { await fetch('/api/camviews', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, id: near.id, mode: vmode }) }).catch(() => {}); }
       if (!n) {
         const used = new Set(list.map((x) => String(x.name).toLowerCase()));
         let k = list.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1;
         while (used.has(('View ' + k).toLowerCase())) k++;
         const name = 'View ' + k;
-        const r = await fetch('/api/camviews', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, name, icon: 'camera', cam, view: window.__ssView || '' }) });
+        const r = await fetch('/api/camviews', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, name, icon: 'camera', cam, mode: vmode, view: window.__ssView || '' }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { setVcMsg(j.error || 'Could not save the view.'); return; }
         const nv = (j.views || []).find((x) => x.name === name); n = nv && nv.n;
@@ -446,7 +448,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
       if (!n) { setVcMsg('Could not save the view.'); return; }
       const tx = '(AN ' + n + ')';
       try { await navigator.clipboard.writeText(tx); } catch (e) { try { const a = document.createElement('textarea'); a.value = tx; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); } catch (x) { /* ignore */ } }
-      setVcMsg('\u2713 Copied ' + tx); setTimeout(() => setVcMsg(''), 2200);
+      setVcMsg('\u2713 Copied ' + tx + ' \u00b7 ' + ({ fixed: 'Fixed', rotate: 'Rotating', zin: 'Zoom in', zout: 'Zoom out' })[vmode]); setTimeout(() => setVcMsg(''), 2200);
     } catch (e) { setVcMsg('Could not save the view.'); }
   };
   // go to an element by its Revit number: the camera flies to it and an orange dashed frame marks it
@@ -743,7 +745,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
           <button type="button" onClick={copyId} aria-label={'Copy element number ' + popId} style={{ position: 'absolute', left: cp.x, top: cp.y, zIndex: 11, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 11px', border: 0, borderRadius: 15, background: copied ? '#2e9e5b' : 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(0,0,0,.3)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
             {copied ? '\u2713 Copied' : <><span style={{ fontSize: 14 }}>{'\u29C9'}</span>Copy {popId}</>}
           </button>
-          {maintAdmin && !kiosk && <button type="button" onClick={copyView} style={{ position: 'absolute', left: cp.x, top: cp.y + 36, zIndex: 11, pointerEvents: 'auto', height: 30, padding: '0 11px', border: 0, borderRadius: 15, background: vcMsg.startsWith('\u2713') ? '#2e9e5b' : 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(0,0,0,.3)', cursor: 'pointer', whiteSpace: 'nowrap' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button>}
+          {maintAdmin && !kiosk && <div style={{ position: 'absolute', left: cp.x, top: cp.y + 36, zIndex: 11, pointerEvents: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}><button type="button" onClick={copyView} style={{ height: 30, padding: '0 11px', border: 0, borderRadius: 15, background: vcMsg.startsWith('\u2713') ? '#2e9e5b' : 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(0,0,0,.3)', cursor: 'pointer', whiteSpace: 'nowrap' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button><select value={vmode} onChange={(e) => setVmode(e.target.value)} onClick={(e) => e.stopPropagation()} aria-label="Pop-up mode of this view" style={{ height: 30, borderRadius: 15, border: 0, background: 'rgba(20,20,19,.86)', color: '#fff', font: 'inherit', fontSize: 13, fontWeight: 600, padding: '0 6px' }}><option value="fixed">{'\u25A0 Fixed'}</option><option value="rotate">{'\u27F3 Rotating'}</option><option value="zin">{'\u2316 Zoom in'}</option><option value="zout">{'\u2922 Zoom out'}</option></select></div>}
   </>) : null;
   if (kiosk) {
     const closeCam = () => { let to = ''; try { to = sessionStorage.getItem('scan-from') || ''; } catch (e) {} location.replace(to || '/'); };
@@ -820,7 +822,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         {HOUSE_LOADER && <HouseLoader show={ld} pct={ldPct} style={{ bottom: 'auto', height: 480 }} />}
         {ready && job && <SectionBoxes job={job} getVw={() => viewer.current} />}
         {copyBtn}
-        {ready && !kiosk && typeof window !== 'undefined' && /[?&]tab=maint/.test(location.search) && <button type="button" onClick={copyView} style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 11, background: '#fff', border: '1px solid #16a34a', color: '#166534', borderRadius: 8, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button>}
+        {ready && !kiosk && typeof window !== 'undefined' && /[?&]tab=maint/.test(location.search) && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 11, display: 'flex', gap: 4, alignItems: 'center' }}><button type="button" onClick={copyView} style={{ background: '#fff', border: '1px solid #16a34a', color: '#166534', borderRadius: 8, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button><select value={vmode} onChange={(e) => setVmode(e.target.value)} onClick={(e) => e.stopPropagation()} aria-label="Pop-up mode of this view" style={{ height: 30, borderRadius: 15, background: '#fff', color: '#166534', border: '1px solid #16a34a', font: 'inherit', fontSize: 13, fontWeight: 600, padding: '0 6px' }}><option value="fixed">{'\u25A0 Fixed'}</option><option value="rotate">{'\u27F3 Rotating'}</option><option value="zin">{'\u2316 Zoom in'}</option><option value="zout">{'\u2922 Zoom out'}</option></select></div>}
         {cp && popId && !cpHide && !isMaintCtx ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
         {frame && <div style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, border: '2.5px dashed #e8710a', borderRadius: 6, pointerEvents: 'none', zIndex: 9 }} />}
         {ready && (
