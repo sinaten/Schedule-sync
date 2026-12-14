@@ -523,7 +523,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
     return () => window.removeEventListener('ss-kiosk-pick', f);
   }, [!!kiosk]);
   const popId = kiosk ? kPick : popup && popup.id;
-  if (typeof window !== 'undefined') window.__ssPopId = popId || '';   // read by Sina's step guard
+  if (typeof window !== 'undefined') window.__ssPopId = (window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search)) ? '' : (popId || '');   // read by Sina's step guard (not in Maintenance)
   useEffect(() => { if (!kiosk && popup && popup.id && /^\d+$/.test(String(popup.id))) window.dispatchEvent(new CustomEvent('ss-second-open', { detail: { element: String(popup.id) } })); }, [popup && popup.id]); // the second viewer beside the cards follows the element chosen here
   useEffect(() => {
     setCopied(false);
@@ -546,7 +546,9 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
     try { await navigator.clipboard.writeText(t); } catch (e) {
       try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); } catch (x) {}
     }
-    try { window.__ssLastCopy = t; window.dispatchEvent(new CustomEvent('ss-copied', { detail: t })); } catch (e) { /* ignore */ }
+    // in Maintenance a copied number is only text for a step, never the element of an issue
+    const inMaint = !!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search);
+    if (!inMaint) { try { window.__ssLastCopy = t; window.dispatchEvent(new CustomEvent('ss-copied', { detail: t })); } catch (e) { /* ignore */ } }
     setCopied(true); setTimeout(() => setCopied(false), 1600);
   };
   const [kmode, setKmode] = useState('issue');
