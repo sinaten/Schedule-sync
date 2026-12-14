@@ -47,7 +47,6 @@ export default function Frame({ id, start }) {
     return () => { clearTimeout(id); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); };
   }, [item, step, t && t.kind, t && t.job]);
   // a blue element link (or Sina reaching it): the main model goes to the saved view written before it "(AN n)" (if any), the element turns red, and the camera approaches it the way that view says: fixed / rotating / zoom in / zoom out (else the model's default)
-  const popMode = (item && cur && item.ai && item.ai[String(cur.model)] && item.ai[String(cur.model)].popup) || 'rotate';
   const marked = useRef(null);
   const clearMark = () => { try { const v = window.NOP_VIEWER; if (v && marked.current != null) { v.clearThemingColors(v.model); v.impl.invalidate(true, true, true); } } catch (e) { /* ignore */ } marked.current = null; };
   const openPop = async (n) => {
@@ -57,28 +56,12 @@ export default function Frame({ id, start }) {
     const all = [cur && cur.say, ...Object.values((cur && cur.sayBy) || {})].filter(Boolean).join(' ');
     const an = anOf(all, n); let view = null;
     if (an) { try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(t.job), { cache: 'no-store' }).then((r) => r.json()); view = ((j && j.views) || []).find((x) => String(x.n) === String(an)) || null; } catch (e) { /* ignore */ } }
-    const md = (view && view.mode) || ({ zoom: 'zin', rotate: 'rotate', fixed: 'fixed', zin: 'zin', zout: 'zout' })[popMode] || 'rotate';
     const orbit = (on) => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on, speed: 3 } }));
     orbit(false);
     try { if (window.__ssWalk) { window.__ssWalk = false; V.setActiveNavigationTool('orbit'); } } catch (e) { /* ignore */ }
-    clearMark();
     window.__ssElApproach = true;   // the slow turn around the whole model must not start while we are on an element
-    if (view && window.__ssGoCam) await window.__ssGoCam({ cam: view.cam, view: view.view || '' });
-    if (md === 'zin') { window.__ssGoElement && window.__ssGoElement(String(el)); }
-    else if (md === 'zout') { try { V.fitToView(); } catch (e) { /* ignore */ } }
-    else if (md === 'rotate') {
-      try {
-        const bb = new T.Box3(), tmp = new T.Box3(), fl = V.model.getFragmentList();
-        V.model.getInstanceTree().enumNodeFragments(dbid, (f) => { fl.getWorldBounds(f, tmp); bb.union(tmp); }, true);
-        if (!bb.isEmpty()) {
-          const c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3()), nav = V.navigation;
-          const dist = Math.max(0.6, Math.max(sz.x, sz.y, sz.z) * 3);   // come close enough that the element fills the window, keep the direction of the saved view
-          const dir = nav.getPosition().clone().sub(c); if (dir.length() < 1e-6) dir.set(1, 1, 1);
-          nav.setTarget(c); nav.setPosition(c.clone().add(dir.normalize().multiplyScalar(dist))); V.impl.invalidate(true, true, true);
-        }
-      } catch (e) { /* ignore */ }
-      setTimeout(() => orbit(true), 400);
-    }
+    if (view && window.__ssGoCam) await window.__ssGoCam({ cam: view.cam, view: view.view || '' });   // the saved view: the camera goes there and stays
+    else if (window.__ssGoElement) window.__ssGoElement(String(el));   // no saved view written: simply go to the element
   };
   useEffect(() => { clearMark(); }, [step]);
   useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom' && e.origin === location.origin) openPop(String(d.element)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
