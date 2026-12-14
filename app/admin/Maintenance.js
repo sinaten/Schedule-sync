@@ -5,6 +5,7 @@ import Viewer3D from '../Viewer3D';
 import { linkNums, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 import { aiNotes } from '../../lib/aitext';
+import { langParts, hasLang } from '../../lib/steplang';
 
 // Admin > Maintenance (its own tab). Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
 // which projects can use it, rules for Sina, steps (model + saved camera view + text) and synonyms. Nothing else on the site reads this yet.
@@ -184,6 +185,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                   </select>
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <textarea style={{ ...IN, width: '100%', minHeight: 44 }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
+                    {(() => { const lp = langParts(s.text || ''); return hasLang(lp) ? <div style={{ fontSize: 12, margin: '3px 2px 0' }}>{['fa', 'en', 'es'].map((k) => <span key={k} style={{ background: lp[k] ? '#e3f3e6' : '#f1efe6', color: lp[k] ? '#2e7d32' : '#9a957f', borderRadius: 6, padding: '1px 7px', marginRight: 4 }}>{k.toUpperCase() + (lp[k] ? ' \u2714' : ' \u2013')}</span>)}</div> : null; })()}
                     {aiNotes(s.text || '').length > 0 && <div style={{ fontSize: 12, margin: '3px 2px 0' }}>{aiNotes(s.text).map((t, q) => <span key={q} style={{ background: '#efe8ff', color: '#5a2fc2', borderRadius: 6, padding: '1px 7px', marginRight: 4 }}>{'AI only: ' + t}</span>)}</div>}
                     {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
                   </div>
@@ -263,6 +265,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     {g.idxs.map((i) => renderStep(i))}
                     <div style={{ marginTop: 8, border: '1.5px dashed #c9c3ae', borderRadius: 10, padding: 8, textAlign: 'center', fontSize: 12.5, color: '#8a8576' }}>Drop a step here to add it to {n ? 'Model ' + n : 'this group'}</div>
                     <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Write <span style={{ background: '#efe8ff', color: '#5a2fc2', borderRadius: 6, padding: '1px 6px' }}>(AI. a private note)</span> inside a step: Sina follows it but never says it out loud.</div>
+                    <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Languages in one step: write <b>FA:</b> persian text <b>EN:</b> english text <b>ES:</b> texto. Sina reads only the language she speaks (capital letters and a colon).</div>
                     <button type="button" className="ph-btn" style={{ marginTop: 8 }} onClick={() => addStepTo(n)}>+ Add step to {n ? 'Model ' + n : 'this group'}</button>
                     {g.idxs.length > 0 && <button type="button" className="ph-btn" style={{ marginTop: 8, marginLeft: 8 }} onClick={() => { keep('All steps of ' + (n ? 'Model ' + n : 'this group') + ' deleted'); up({ steps: d.steps.filter((x) => (x.model || 0) !== n) }); }}>Delete all steps of this model</button>}
                     </div>
