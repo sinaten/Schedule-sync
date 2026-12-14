@@ -374,10 +374,33 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
             })}
             <button type="button" className="ph-btn" onClick={addModelCard}>+ Add model</button></div>
 
-          {(() => { const rows = viewTable((d.steps || []).map((x) => ({ texts: [x.text], model: x.model }))); return <div style={BOX}><div style={H}>Fast question</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Made automatically from the step texts. When Sina is asked about a part, she looks here: if it has a view she opens the LAST view, if not she just zooms on the element.</div>
-            {rows.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>No elements written in the steps yet.</div> : <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ textAlign: 'left', color: '#6b6759' }}><th style={{ padding: 4 }}>Part</th><th style={{ padding: 4 }}>Element</th><th style={{ padding: 4 }}>Views</th><th style={{ padding: 4 }}>Opens</th><th style={{ padding: 4 }}>Steps</th></tr></thead><tbody>
-              {rows.map((r) => <tr key={r.el} style={{ borderTop: '1px solid #e5e2d8' }}><td style={{ padding: 4 }}>{r.name || '\u2014'}</td><td style={{ padding: 4 }}>{r.el}</td><td style={{ padding: 4 }}>{r.views.length ? r.views.join(', ') : 'none'}</td><td style={{ padding: 4, fontWeight: 700, color: r.last ? '#2e7d32' : '#6b6759' }}>{r.last ? 'View ' + r.last : 'Zoom'}</td><td style={{ padding: 4 }}>{r.steps.join(', ')}</td></tr>)}
-            </tbody></table></div>}</div>; })()}
+          {(() => {
+            const rows = d.fq || [], lastOf = (r) => (r.on && r.on.length ? r.views.filter((v) => r.on.includes(v)).slice(-1)[0] : null);
+            const setRows = (fq, saveNow) => { const nd = { ...d, fq }; setD(nd); setDirty(true); if (saveNow) save(nd); };
+            const update = () => {   // looks in all the step texts: new parts / views are added (ticks stay); parts no longer written are marked
+              const tab = viewTable((d.steps || []).map((x) => ({ texts: [x.text], model: x.model })));
+              const out = rows.map((r) => ({ ...r })); let added = 0;
+              tab.forEach((t) => {
+                const r = out.find((x) => x.el === t.el);
+                if (!r) { out.push({ m: t.model || 0, name: t.name, el: t.el, views: t.views.map(Number), on: t.last ? [Number(t.last)] : [], gone: false }); added++; }
+                else { const nv = t.views.map(Number).filter((v) => !r.views.includes(v)); if (nv.length) { r.views = [...r.views, ...nv]; added++; } r.gone = false; if (!r.name) r.name = t.name; }
+              });
+              out.forEach((r) => { if (!tab.some((t) => t.el === r.el)) r.gone = true; });
+              setRows(out, true); keep(added ? 'Fast question: ' + added + ' new' : 'Fast question: nothing new');
+            };
+            const tick = (i, v) => setRows(rows.map((r, k) => (k === i ? { ...r, on: r.on.includes(v) ? r.on.filter((x) => x !== v) : [...r.on, v] } : r)), true);
+            const fast = (i, c) => setRows(rows.map((r, k) => (k === i ? { ...r, on: c ? r.views.slice(-1) : [] } : r)), true);
+            const test = (r, v) => { const st = (d.steps || []).findIndex((x) => (x.model || 0) === (r.m || 0)); window.dispatchEvent(new CustomEvent('ss-maint-view', { detail: { id: it.id, step: Math.max(1, st + 1), view: v } })); };
+            const CELL = { padding: '6px 3px', borderTop: '1px solid #e5e2d8', verticalAlign: 'middle' };
+            return <div style={{ ...BOX, border: '2px solid #1a6fd4' }}><div style={H}>Fast question</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>When Sina is asked about a part she looks here: the LAST ticked view opens; no tick = plain zoom. Tap a view number to test it.</div>
+              {rows.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>Empty. Press Update.</div> : <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ textAlign: 'left', color: '#6b6759', fontSize: 11 }}><th>#</th><th>M</th><th>Part</th><th>Element</th><th>Views</th><th>Fast</th><th /></tr></thead><tbody>
+                {rows.map((r, i) => <tr key={r.el}><td style={CELL}>{i + 1}</td><td style={CELL}>{r.m || '-'}</td><td style={CELL}><input style={{ ...IN, padding: 4, width: 90 }} value={r.name} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} onBlur={() => save({ ...d, fq: rows })} />{r.gone && <div style={{ color: '#b26a00', fontSize: 11 }}>not in text any more</div>}</td><td style={CELL}>{r.el}</td>
+                  <td style={{ ...CELL, whiteSpace: 'nowrap' }}>{r.views.length ? r.views.map((v) => <label key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginRight: 8 }}><input type="checkbox" checked={r.on.includes(v)} onChange={() => tick(i, v)} /><a href="#" onClick={(e) => { e.preventDefault(); test(r, v); }} style={{ color: '#1a6fd4', textDecoration: 'underline', fontWeight: 700 }}>{v}</a></label>) : <span className="muted">no view</span>}</td>
+                  <td style={CELL}><input type="checkbox" checked={r.on.length > 0} onChange={(e) => fast(i, e.target.checked)} /></td>
+                  <td style={CELL}><button type="button" title="Delete row" aria-label="Delete row" onClick={() => { if (window.confirm('Delete row ' + (i + 1) + ' (' + (r.name || r.el) + ')?')) { keep('Row deleted'); setRows(rows.filter((_, k) => k !== i), true); } }} style={{ border: 0, background: 'none', color: '#c62828', fontSize: 17, cursor: 'pointer' }}>{'\uD83D\uDDD1'}</button></td></tr>)}
+              </tbody></table></div>}
+              <button type="button" className="ph-btn" style={{ width: '100%', marginTop: 10, background: '#1a6fd4', color: '#fff', borderColor: '#1a6fd4', fontWeight: 700 }} onClick={update}>Update</button></div>;
+          })()}
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
             <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>

@@ -53,7 +53,10 @@ export default function Frame({ id, start }) {
     if (!t || (t.kind !== 'model' && t.kind !== 'angle')) return;
     const el = parseInt(n, 10), V = window.NOP_VIEWER, T = window.THREE; if (!V || !T || !window.__ssById) return;
     const dbid = window.__ssById[el]; if (!dbid) return;
-    const an = lastViewOf((item ? item.steps : []).map((x) => ({ texts: [x.say, ...Object.values(x.sayBy || {})] })), n); let view = null;   // the view written for this element anywhere in the lesson (the last one) has priority
+    // the Fast question table decides: a row of this element with ticked views -> the LAST ticked view; a row with nothing ticked -> plain zoom; no row -> the last view written in the texts
+    const row = ((item && item.fq) || []).find((r) => String(r.el) === String(el));
+    let an = row ? (row.views.filter((v) => (row.on || []).includes(v)).slice(-1)[0] || '') : lastViewOf((item ? item.steps : []).map((x) => ({ texts: [x.say, ...Object.values(x.sayBy || {})] })), n);
+    let view = null;
     if (an) { try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(t.job), { cache: 'no-store' }).then((r) => r.json()); view = ((j && j.views) || []).find((x) => String(x.n) === String(an)) || null; } catch (e) { /* ignore */ } }
     const orbit = (on) => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on, speed: 3 } }));
     orbit(false);
@@ -63,6 +66,13 @@ export default function Frame({ id, start }) {
     else if (window.__ssGoElement) window.__ssGoElement(String(el));   // no saved view written: simply go to the element
   };
   useEffect(() => { clearMark(); }, [step]);
+  // test link in Admin > Fast question: open this view (its camera) on the model of this step
+  const tRef = useRef(null); tRef.current = t;
+  const showView = async (an) => {
+    for (let k = 0; k < 40 && !(window.NOP_VIEWER && window.__ssById && window.__ssGoCam && tRef.current); k++) await new Promise((r) => setTimeout(r, 500));
+    try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(tRef.current.job), { cache: 'no-store' }).then((r) => r.json()); const v = ((j && j.views) || []).find((x) => String(x.n) === String(an)); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); window.__ssElApproach = true; if (v) await window.__ssGoCam({ cam: v.cam, view: v.view || '' }); } catch (e) { /* ignore */ }
+  };
+  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-view' && e.origin === location.origin) showView(String(d.view)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
   useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom' && e.origin === location.origin) openPop(String(d.element)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
   if (err) return <div style={{ padding: 20 }}>{err}</div>;
   if (!item) return <div style={{ padding: 20 }}>Loading…</div>;
