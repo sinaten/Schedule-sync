@@ -6,6 +6,7 @@ import { linkNums, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 import { aiNotes } from '../../lib/aitext';
 import { tagEls } from '../../lib/elemtag';
+import StepText, { stepChips } from './StepText';
 import { langParts, hasLang } from '../../lib/steplang';
 
 // Admin > Maintenance (its own tab). Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
@@ -108,6 +109,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   // models as dropdowns: the steps of each model are grouped under it; a step can move to another model; two models can swap places (their steps go with them)
   const dragRef = useRef(null);
   const [openM, setOpenM] = useState({});
+  const [openS, setOpenS] = useState({});   // steps are closed rows; the person opens the one to edit
   const [overM, setOverM] = useState(null);
   const groups = (() => {
     const st = d.steps || [], order = [];
@@ -162,7 +164,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const addModelCard = () => { const rm = (d.removed || []).slice().sort((a, b) => a - b); if (rm.length) up({ removed: rm.slice(1) }); else up({ models: (d.models || 0) + 1 }); };
   const addStepTo = (m) => {   // a new step goes at the end of that model's steps
     const st = d.steps.slice(); let at = -1; st.forEach((y, k) => { if ((y.model || 0) === m) at = k; });
-    st.splice(at >= 0 ? at + 1 : st.length, 0, { text: '', model: m, view: '', pic: '', media: '' });
+    const ni = at >= 0 ? at + 1 : st.length;
+    st.splice(ni, 0, { text: '', model: m, view: '', pic: '', media: '' });
+    setOpenS((o) => ({ ...o, [ni]: true }));
     up({ steps: st }); setOpenM((o) => ({ ...o, [m]: true })); if (m) loadViews(m);
   };
   const swapGroups = (a, b) => {
@@ -172,28 +176,35 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   // one step row (the step number is its place in the whole card, so numbering continues across models)
   const renderStep = (i) => {
     const s = d.steps[i]; const vs = views[addr(s.model)] || [];
+    const sc = stepChips(s.text), isOpen = !!openS[i];
+    const chip = { fontSize: 11, padding: '1px 7px', borderRadius: 10, background: '#dcfce7', color: '#166534' };
     return (
-      <div key={i} draggable onDragStart={(e) => { dragRef.current = i; try { e.dataTransfer.setData('text', 'x'); } catch (x) { /* ignore */ } }} onDragEnd={() => { dragRef.current = null; setOverM(null); }} style={{ margin: '8px 0' }}>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  <span title="Drag to another model" style={{ cursor: 'grab', color: '#a29c88', paddingTop: 6 }}>{'\u22EE\u22EE'}</span><b style={{ minWidth: 22, paddingTop: 8 }}>{i + 1}.</b>
-                  <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { if (+e.target.value === (s.model || 0)) return; moveStep(i, +e.target.value); }}>
-                    <option value={0}>Model…</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
-                  </select>
-                  <select style={{ ...IN, width: 'auto' }} value={s.media ? 'm:' + s.media : s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('m:') ? { media: v.slice(2), view: '', pic: '' } : v.startsWith('p:') ? { pic: v.slice(2), view: '', media: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '', media: '' } : { view: '', pic: '', media: '' }); }} disabled={!s.model && !(d.media || []).length}>
-                    <option value="">Angle, picture, photo or video…</option>
-                    {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
-                    {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
-                    {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : m.k === 'file' ? 'Open file ' : 'Show photo '}{m.id}: {m.name}</option>)}
-                  </select>
-                  <div style={{ flex: '1 1 100%', minWidth: 0, order: 9 }}>
-                    <textarea style={{ ...IN, width: '100%', boxSizing: 'border-box', minHeight: 190, fontSize: 16, lineHeight: 1.6, padding: 10, borderWidth: 2, borderRadius: 8, resize: 'vertical' }} value={s.text} onChange={(e) => setStep(i, { text: e.target.value })} />
-                    {(() => { const lp = langParts(s.text || ''); return hasLang(lp) ? <div style={{ fontSize: 12, margin: '8px 2px 0' }}>{['fa', 'en', 'es'].map((k) => <span key={k} style={{ background: lp[k] ? '#e3f3e6' : '#f1efe6', color: lp[k] ? '#2e7d32' : '#9a957f', borderRadius: 6, padding: '1px 7px', marginRight: 4 }}>{k.toUpperCase() + (lp[k] ? ' \u2714' : ' \u2013')}</span>)}</div> : null; })()}
-                    {aiNotes(s.text || '').length > 0 && <div style={{ margin: '8px 0 0' }}>{aiNotes(s.text).map((t, q) => <div key={q} style={{ background: '#efe8ff', color: '#5a2fc2', borderLeft: '5px solid #7c3aed', borderRadius: 6, padding: '10px 12px', margin: '0 0 6px', fontSize: 15, lineHeight: 1.6, wordBreak: 'break-word' }}><b style={{ display: 'block', fontSize: 12, letterSpacing: '.05em', marginBottom: 3 }}>{'AI ONLY \u2014 not read aloud'}</b>{t}</div>)}</div>}
-                    {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '2px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
-                  </div>
-                  {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
-                  <button type="button" className="ph-btn" onClick={() => { keep('Step deleted'); up({ steps: d.steps.filter((_, k) => k !== i) }); }} aria-label="Remove step">×</button>
-                </div>
+      <div key={i} style={{ margin: '8px 0', border: '1px solid #cbd5e1', borderRadius: 10, background: '#fafafa', overflow: 'hidden' }}>
+        <div draggable onDragStart={(e) => { dragRef.current = i; try { e.dataTransfer.setData('text', 'x'); } catch (x) { /* ignore */ } }} onDragEnd={() => { dragRef.current = null; setOverM(null); }} onClick={() => setOpenS((o) => ({ ...o, [i]: !o[i] }))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 10, cursor: 'pointer' }}>
+          <span title="Drag to another model" style={{ cursor: 'grab', color: '#a29c88' }}>{'\u22EE\u22EE'}</span>
+          <span style={{ fontSize: 13, display: 'inline-block', transform: isOpen ? 'rotate(90deg)' : 'none', transition: '.15s' }}>{'\u25B6'}</span>
+          <b style={{ minWidth: 22 }}>{i + 1}.</b>
+          {sc.langs.map((k) => <span key={k} style={chip}>{k.toUpperCase() + ' \u2714'}</span>)}
+          {sc.ai && <span style={{ ...chip, background: '#ede9fe', color: '#5b21b6' }}>AI</span>}
+          <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#334155', fontSize: 14 }}>{sc.preview || '(empty step)'}</span>
+        </div>
+        {isOpen && <div style={{ padding: '0 10px 10px' }}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <select style={{ ...IN, width: 'auto' }} value={s.model} onChange={(e) => { if (+e.target.value === (s.model || 0)) return; moveStep(i, +e.target.value); }}>
+              <option value={0}>Model\u2026</option>{Array.from({ length: d.models || 0 }, (_, k) => k + 1).map((n) => <option key={n} value={n}>Model {n}</option>)}
+            </select>
+            <select style={{ ...IN, width: 'auto' }} value={s.media ? 'm:' + s.media : s.pic ? 'p:' + s.pic : s.view ? 'v:' + s.view : ''} onChange={(e) => { const v = e.target.value; setStep(i, v.startsWith('m:') ? { media: v.slice(2), view: '', pic: '' } : v.startsWith('p:') ? { pic: v.slice(2), view: '', media: '' } : v.startsWith('v:') ? { view: v.slice(2), pic: '', media: '' } : { view: '', pic: '', media: '' }); }} disabled={!s.model && !(d.media || []).length}>
+              <option value="">Angle, picture, photo or video\u2026</option>
+              {vs.map((v) => <option key={v.id} value={'v:' + v.id}>Angle {v.n ? v.n + '. ' : ''}{v.name}</option>)}
+              {(pics[addr(s.model)] || []).map((p) => <option key={p.id} value={'p:' + p.id}>Picture: {p.name || p.id}</option>)}
+              {(d.media || []).map((m) => <option key={m.id} value={'m:' + m.id}>{m.k === 'video' ? 'Play video ' : m.k === 'file' ? 'Open file ' : 'Show photo '}{m.id}: {m.name}</option>)}
+            </select>
+            {it.id && (s.model > 0 || s.media) && <button type="button" className="ph-btn" onClick={() => onPreview(s.model ? addr(s.model) : '', s.media ? { ...s, media: (d.media || []).find((m) => m.id === s.media) } : s)}>Preview</button>}
+            <button type="button" className="ph-btn" onClick={() => { keep('Step deleted'); up({ steps: d.steps.filter((_, k) => k !== i) }); }} aria-label="Remove step">{'\u00d7'}</button>
+          </div>
+          <StepText text={s.text} src={s.src} man={s.man} onChange={(p) => setStep(i, p)} />
+          {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '6px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
+        </div>}
       </div>);
   };
   return (
