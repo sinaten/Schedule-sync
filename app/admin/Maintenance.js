@@ -5,7 +5,7 @@ import Viewer3D from '../Viewer3D';
 import { linkNums, goPart, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 import { aiNotes, stripAi } from '../../lib/aitext';
-import { tagEls } from '../../lib/elemtag';
+import { tagEls, normPairs } from '../../lib/elemtag';
 import StepText, { stepChips } from './StepText';
 import { langParts, hasLang } from '../../lib/steplang';
 
@@ -379,7 +379,8 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
 
 // like the issue card: a part number of the open model is a blue link, and a [[M1.A2]] / [[V1]] tag is shown as a small chip
-function previewText(t, key) {
+function previewText(t0, key) {
+  const t = normPairs(t0);
   const out = []; let last = 0, m, k = 0;
   const re = /\[\[\s*([^\]]+?)\s*\]\]|\(EL\s*(\d{1,9})\)|\(AN\s*(\d+)\)/gi;
   while ((m = re.exec(t))) {

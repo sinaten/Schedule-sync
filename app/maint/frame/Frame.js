@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import Viewer3D from '../../Viewer3D';
 import { linkNums, useModelIds } from '../../ElemLinks';
 import { pickLang } from '../../../lib/steplang';
-import { anOf } from '../../../lib/elemtag';
+import { anOf, normPairs } from '../../../lib/elemtag';
 
 function withEls(s, key, onPop) {   // (EL 123456) becomes a blue link that zooms on that element; other numbers stay as before
-  const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = String(s || '').replace(/\(AN\s*\d+\)\s*/gi, '');
+  const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = normPairs(s).replace(/\(AN\s*\d+\)\s*/gi, '');
   while ((m = re.exec(str))) {
     if (m.index > last) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last, m.index), key + 'l' + k)}</span>);
     const n = m[1];
