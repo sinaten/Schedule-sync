@@ -87,7 +87,13 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const testModel = (n, stp) => {
     window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id: it.id, step: stp } }));
     const ask = () => { try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, in the language I am using now. Wait for me to say next.'); } catch (e) { /* ignore */ } };
-    try { if (window.__ssSinaIsOpen && window.__ssSinaIsOpen()) setTimeout(ask, 800); else { window.dispatchEvent(new Event('ss-guide')); setTimeout(ask, 2500); } } catch (e) { /* ignore */ }
+    // Sina speaks only with her live voice: switch it on if it is off, wait until it is connected, then ask her to explain
+    try {
+      if (!(window.__ssSinaVoiceOn && window.__ssSinaVoiceOn())) window.dispatchEvent(new Event('ss-sina-voice'));
+      let tries = 0;
+      const wait = () => { tries++; if (window.__ssSinaRtReady && window.__ssSinaRtReady()) setTimeout(ask, 3500); else if (tries < 40) setTimeout(wait, 500); else ask(); };
+      setTimeout(wait, 800);
+    } catch (e) { /* ignore */ }
   };
   const setAi = (n, p) => up({ ai: { ...(d.ai || {}), [n]: { start: '', style: 'short', note: '', ...((d.ai || {})[n] || {}), ...p } } });
   const rename = (id, name) => up({ media: d.media.map((m) => (m.id === id ? { ...m, name } : m)) });
