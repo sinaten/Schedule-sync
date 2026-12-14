@@ -307,8 +307,8 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const [draft, setDraft] = useState({});
   const [openSrc, setOpenSrc] = useState(false);
   const [openMe, setOpenMe] = useState(true);
-  const inMaint = () => typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));   // Maintenance always starts on the person's own bar (✓ Issue = the colour rules), never on a saved Source choice
-  const [mode, setMode] = useState(() => { try { return !inMaint() && localStorage.getItem('ss-mode:' + job) === 'source' ? 'source' : 'user'; } catch (e) { return 'user'; } });
+  const inMaint = () => typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));   // Maintenance always shows Source (the real part values through the colour rules), never the person's own layer of ticks
+  const [mode, setMode] = useState(() => { try { return inMaint() || localStorage.getItem('ss-mode:' + job) === 'source' ? 'source' : 'user'; } catch (e) { return inMaint() ? 'source' : 'user'; } });
   const [issueOn, setIssueOn] = useState({});
   const docRef = useRef(null);
   const [curView, setCurView] = useState(() => { try { return (typeof window !== 'undefined' && localStorage.getItem('ss-view:' + job)) || ''; } catch (e) { return ''; } });
