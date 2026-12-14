@@ -415,8 +415,30 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
     try {
       const T = window.THREE, c = cv.cam, n = vw.navigation;
       c.persp ? n.toPerspective() : n.toOrthographic();
-      n.setView(new T.Vector3(...c.pos), new T.Vector3(...c.target));
-      n.setCameraUpVector(new T.Vector3(...c.up));
+      const p1 = new T.Vector3(...c.pos), t1 = new T.Vector3(...c.target), u1 = new T.Vector3(...c.up);
+      // Maintenance: the camera glides to the saved place (about one second, smooth start and end) instead of jumping
+      if (inMaint() && !document.hidden && window.requestAnimationFrame) {
+        const p0 = n.getPosition().clone(), t0 = n.getTarget().clone(), u0 = n.getCameraUpVector().clone();
+        const o0 = p0.clone().sub(t0), o1 = p1.clone().sub(t1), l0 = o0.length(), l1 = o1.length();
+        if (l0 > 1e-6 && l1 > 1e-6) {
+          const q = new T.Quaternion().setFromUnitVectors(o0.clone().normalize(), o1.clone().normalize()), id = new T.Quaternion();
+          const D = 1000, t00 = performance.now();
+          await new Promise((res) => {
+            const step = (now) => {
+              const k = Math.min(1, (now - t00) / D), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+              const qq = id.clone().slerp(q, e), o = o0.clone().normalize().applyQuaternion(qq).multiplyScalar(l0 + (l1 - l0) * e);
+              const tt = t0.clone().lerp(t1, e);
+              n.setView(tt.clone().add(o), tt); n.setCameraUpVector(u0.clone().lerp(u1, e).normalize());
+              vw.impl.invalidate(true, true, true);
+              if (k < 1) requestAnimationFrame(step); else res();
+            };
+            requestAnimationFrame(step);
+          });
+          return;
+        }
+      }
+      n.setView(p1, t1);
+      n.setCameraUpVector(u1);
       vw.impl.invalidate(true, true, true);
     } catch (e) {}
   };
