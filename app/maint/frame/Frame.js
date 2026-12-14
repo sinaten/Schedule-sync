@@ -4,6 +4,18 @@ import Viewer3D from '../../Viewer3D';
 import { linkNums, useModelIds } from '../../ElemLinks';
 import { pickLang } from '../../../lib/steplang';
 
+function withEls(s, key) {   // (EL 123456) becomes a blue link that zooms on that element; other numbers stay as before
+  const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = String(s || '');
+  while ((m = re.exec(str))) {
+    if (m.index > last) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last, m.index), key + 'l' + k)}</span>);
+    const n = m[1];
+    out.push(<button key={key + 'e' + k++} type="button" title={'Zoom on element ' + n} onClick={() => { try { const r = window.__ssGoElement && window.__ssGoElement(n); if (r && !r.ok) alert(r.msg); } catch (e) { /* ignore */ } }} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: 0, font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer' }}>{'EL ' + n}</button>);
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last), key + 'l' + k)}</span>);
+  return out;
+}
+
 // The Maintenance player. It lives in its own small page (shown in a window by Sina) so its 3D model never clashes with the project's own model.
 // Sina (the parent page) sends { type: 'maint-goto', step } and gets { type: 'maint-step', step } back when the person taps Back / Next.
 export default function Frame({ id, start }) {
@@ -14,7 +26,7 @@ export default function Frame({ id, start }) {
   const [err, setErr] = useState('');
   useEffect(() => { document.body.classList.add('maint-frame'); return () => document.body.classList.remove('maint-frame'); }, []);
   useEffect(() => { fetch('/api/maint/play?id=' + encodeURIComponent(id), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j.item ? setItem(j.item) : setErr(j.error || 'Not found'))).catch(() => setErr('Could not load')); }, [id]);
-  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-goto') { setStep(Math.max(1, parseInt(d.step, 10) || 1)); setTi(0); } }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
+  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom') { try { window.__ssGoElement && window.__ssGoElement(String(d.element)); } catch (x) { /* ignore */ } return; } if (d && d.type === 'maint-goto') { setStep(Math.max(1, parseInt(d.step, 10) || 1)); setTi(0); } }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
   const n = item ? item.steps.length : 0;
   const cur = item && item.steps[Math.min(step, n) - 1];
   const t = cur && cur.targets[Math.min(ti, cur.targets.length - 1)];
@@ -44,7 +56,7 @@ export default function Frame({ id, start }) {
           <button type="button" onClick={() => go(step + 1)} disabled={step >= n}>Next</button>
         </span>
       </div>
-      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{linkNums(cur.sayBy ? pickLang(cur.sayBy, (window.parent && window.parent.__ssSinaLang && window.parent.__ssSinaLang()) || String(navigator.language || 'en').slice(0, 2)).text : cur.say, 'say' + (cur.n || 0))}</div>}
+      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{withEls(cur.sayBy ? pickLang(cur.sayBy, (window.parent && window.parent.__ssSinaLang && window.parent.__ssSinaLang()) || String(navigator.language || 'en').slice(0, 2)).text : cur.say, 'say' + (cur.n || 0))}</div>}
       {cur && cur.targets.length > 1 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>{cur.targets.map((x, i) => <button key={i} type="button" onClick={() => setTi(i)} style={{ fontWeight: i === ti ? 700 : 400 }}>{x.label}</button>)}</div>}
       {t && (t.kind === 'media' || t.kind === 'still') ? (t.file ? <div key={t.url}><a href={t.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', margin: '0 0 6px', fontWeight: 600 }}>{'Open ' + t.label}</a>{t.pdf ? <iframe src={t.url} title={t.label} style={{ width: '100%', height: 420, border: 0, borderRadius: 8 }} /> : null}</div> : t.video ? <video key={t.url} src={t.url} controls autoPlay playsInline style={{ width: '100%', borderRadius: 8, background: '#000' }} /> : <img key={t.url} src={t.url} alt={t.label} style={{ width: '100%', borderRadius: 8 }} />)
         : t ? <Viewer3D key={t.job} job={t.job} hideSheet /> : <div style={{ color: '#6b7c85' }}>Nothing to show for this step.</div>}

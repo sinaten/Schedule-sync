@@ -5,6 +5,7 @@ import Viewer3D from '../Viewer3D';
 import { linkNums, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 import { aiNotes } from '../../lib/aitext';
+import { tagEls } from '../../lib/elemtag';
 import { langParts, hasLang } from '../../lib/steplang';
 
 // Admin > Maintenance (its own tab). Training items Sina walks through: name, clean models (each a Library-... job published from Revit),
@@ -315,8 +316,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                     })()}
                     {n > 0 && it.id && (
                       <div style={{ marginTop: 10, padding: '10px 12px', border: '1.5px dashed #9fd2ae', borderRadius: 12, background: '#f1f9f3', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button type="button" className="ph-btn" style={{ fontWeight: 700 }} onClick={() => { const st = d.steps.map((x, k) => (g.idxs.includes(k) ? { ...x, text: tagEls(x.text || '') } : x)); const nd = { ...d, steps: st }; setD(nd); save(nd); }}>{'\uD83D\uDCBE Save Model ' + n}</button>
                         <button type="button" className="ph-btn" disabled={!g.idxs.length || dirty} onClick={() => testModel(n, g.idxs[0] + 1)}>{'\u25B6 Test Model ' + n}</button>
-                        <span className="muted" style={{ fontSize: 12.5, flex: '1 1 200px' }}>{dirty ? 'Press Save first, then test.' : !g.idxs.length ? 'Add a step first.' : 'Opens the player at this model and Sina starts explaining. Say or tap Next to go on.'}</span>
+                        <span className="muted" style={{ fontSize: 12.5, flex: '1 1 200px' }}>{dirty ? 'Press Save Model first, then test. Save also turns element numbers into (EL number) blue links.' : !g.idxs.length ? 'Add a step first.' : 'Opens the player at this model and Sina starts explaining. Say or tap Next to go on.'}</span>
                       </div>)}
                     {n > 0 && (() => {
                       const g2 = ((d.msyn || {})[n] || {})[synTab] || [];

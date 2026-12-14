@@ -9,10 +9,11 @@ export default function MaintOverlay() {
   useEffect(() => {
     const open = (e) => { const d = e.detail || {}; window.__ssMaintStep = d.step || 1; window.__ssMaintId = d.id; setM({ id: d.id, step: d.step || 1 }); };
     const go = (e) => { const s = (e.detail && e.detail.step) || 1; window.__ssMaintStep = s; try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-goto', step: s }, location.origin); } catch (x) { /* ignore */ } };
+    const zoom = (e) => { try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-zoom', element: e.detail && e.detail.element }, location.origin); } catch (x) { /* ignore */ } };
     const close = () => { window.__ssMaintId = ''; window.__ssMaintStep = 0; setM(null); };
     const msg = (e) => { if (e.origin === location.origin && e.data && e.data.type === 'maint-step') window.__ssMaintStep = e.data.step; };
-    window.addEventListener('ss-maint-open', open); window.addEventListener('ss-maint-goto', go); window.addEventListener('ss-maint-close', close); window.addEventListener('message', msg);
-    return () => { window.removeEventListener('ss-maint-open', open); window.removeEventListener('ss-maint-goto', go); window.removeEventListener('ss-maint-close', close); window.removeEventListener('message', msg); };
+    window.addEventListener('ss-maint-open', open); window.addEventListener('ss-maint-goto', go); window.addEventListener('ss-maint-close', close); window.addEventListener('ss-maint-zoom', zoom); window.addEventListener('message', msg);
+    return () => { window.removeEventListener('ss-maint-open', open); window.removeEventListener('ss-maint-goto', go); window.removeEventListener('ss-maint-close', close); window.removeEventListener('ss-maint-zoom', zoom); window.removeEventListener('message', msg); };
   }, []);
   if (!m) return null;
   return (
