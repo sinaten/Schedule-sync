@@ -299,6 +299,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                           </div>
                           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12.5 }}>
                             <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={a.orbit !== false} onChange={(e) => setAi(n, { orbit: e.target.checked })} /> Turn the model while explaining</label>
+                            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Element pop-up <select style={{ ...IN, width: 'auto', padding: 4 }} value={a.popup || 'rotate'} onChange={(e) => setAi(n, { popup: e.target.value })}><option value="rotate">{'\u27F3 Rotating'}</option><option value="fixed">{'\u25A0 Fixed'}</option><option value="zoom">{'\u2316 Zoom'}</option></select></label>
                             <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Speed <select style={{ ...IN, width: 'auto', padding: 4 }} value={a.speed || 3} onChange={(e) => setAi(n, { speed: +e.target.value })}>{[1, 2, 3, 4, 5, 6, 8, 10].map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
                           </div>
                           <div style={{ fontSize: 12.5, marginTop: 8 }}>Extra instruction for the AI on this model</div>

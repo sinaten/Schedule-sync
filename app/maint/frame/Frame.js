@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import Viewer3D from '../../Viewer3D';
 import { linkNums, useModelIds } from '../../ElemLinks';
 import { pickLang } from '../../../lib/steplang';
+import { anOf } from '../../../lib/elemtag';
 
-function withEls(s, key) {   // (EL 123456) becomes a blue link that zooms on that element; other numbers stay as before
-  const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = String(s || '');
+function withEls(s, key, onPop) {   // (EL 123456) becomes a blue link that zooms on that element; other numbers stay as before
+  const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = String(s || '').replace(/\(AN\s*\d+\)\s*/gi, '');
   while ((m = re.exec(str))) {
     if (m.index > last) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last, m.index), key + 'l' + k)}</span>);
     const n = m[1];
-    out.push(<button key={key + 'e' + k++} type="button" title={'Zoom on element ' + n} onClick={() => { try { const r = window.__ssGoElement && window.__ssGoElement(n); if (r && !r.ok) alert(r.msg); } catch (e) { /* ignore */ } }} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: 0, font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer' }}>{'EL ' + n}</button>);
+    out.push(<button key={key + 'e' + k++} type="button" title={'Show element ' + n + ' in a small window'} onClick={() => onPop(n)} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: 0, font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer' }}>{'EL ' + n}</button>);
     last = m.index + m[0].length;
   }
   if (last < str.length) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last), key + 'l' + k)}</span>);
@@ -26,7 +27,7 @@ export default function Frame({ id, start }) {
   const [err, setErr] = useState('');
   useEffect(() => { document.body.classList.add('maint-frame'); return () => document.body.classList.remove('maint-frame'); }, []);
   useEffect(() => { fetch('/api/maint/play?id=' + encodeURIComponent(id), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j.item ? setItem(j.item) : setErr(j.error || 'Not found'))).catch(() => setErr('Could not load')); }, [id]);
-  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom') { try { window.__ssGoElement && window.__ssGoElement(String(d.element)); } catch (x) { /* ignore */ } return; } if (d && d.type === 'maint-goto') { setStep(Math.max(1, parseInt(d.step, 10) || 1)); setTi(0); } }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
+  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom') return; if (d && d.type === 'maint-goto') { setStep(Math.max(1, parseInt(d.step, 10) || 1)); setTi(0); } }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
   const n = item ? item.steps.length : 0;
   const cur = item && item.steps[Math.min(step, n) - 1];
   const t = cur && cur.targets[Math.min(ti, cur.targets.length - 1)];
@@ -45,6 +46,17 @@ export default function Frame({ id, start }) {
     const id = setTimeout(() => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: !!want, speed: (a && a.speed) || 3 } })), want ? 3500 : 0);
     return () => { clearTimeout(id); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); };
   }, [item, step, t && t.kind, t && t.job]);
+  // the small window for one element: it shows the element from the angle written before it "(AN n)", or from the angle the main model has now; the main model is not touched
+  const [pop, setPop] = useState(null);   // { el, an, mode, cam, job }
+  const popMode = (item && cur && item.ai && item.ai[String(cur.model)] && item.ai[String(cur.model)].popup) || 'rotate';
+  const openPop = (n) => {
+    if (!t || (t.kind !== 'model' && t.kind !== 'angle')) return;
+    const all = [cur && cur.say, ...Object.values((cur && cur.sayBy) || {})].filter(Boolean).join(' ');
+    let cam = ''; try { const c = window.__ssGetCam && window.__ssGetCam(); if (c) cam = JSON.stringify(c); } catch (e) { /* ignore */ }
+    setPop((o) => ({ el: String(n), an: anOf(all, n), mode: (o && o.mode) || popMode, cam, job: t.job, k: Date.now() }));
+  };
+  useEffect(() => { setPop(null); }, [step]);
+  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom' && e.origin === location.origin) openPop(String(d.element)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
   if (err) return <div style={{ padding: 20 }}>{err}</div>;
   if (!item) return <div style={{ padding: 20 }}>Loading…</div>;
   return (
@@ -56,10 +68,15 @@ export default function Frame({ id, start }) {
           <button type="button" onClick={() => go(step + 1)} disabled={step >= n}>Next</button>
         </span>
       </div>
-      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{withEls(cur.sayBy ? pickLang(cur.sayBy, (window.parent && window.parent.__ssSinaLang && window.parent.__ssSinaLang()) || String(navigator.language || 'en').slice(0, 2)).text : cur.say, 'say' + (cur.n || 0))}</div>}
+      {cur && cur.say && <div style={{ background: '#f4f6f7', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px' }}>{withEls(cur.sayBy ? pickLang(cur.sayBy, (window.parent && window.parent.__ssSinaLang && window.parent.__ssSinaLang()) || String(navigator.language || 'en').slice(0, 2)).text : cur.say, 'say' + (cur.n || 0), openPop)}</div>}
       {cur && cur.targets.length > 1 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>{cur.targets.map((x, i) => <button key={i} type="button" onClick={() => setTi(i)} style={{ fontWeight: i === ti ? 700 : 400 }}>{x.label}</button>)}</div>}
       {t && (t.kind === 'media' || t.kind === 'still') ? (t.file ? <div key={t.url}><a href={t.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', margin: '0 0 6px', fontWeight: 600 }}>{'Open ' + t.label}</a>{t.pdf ? <iframe src={t.url} title={t.label} style={{ width: '100%', height: 420, border: 0, borderRadius: 8 }} /> : null}</div> : t.video ? <video key={t.url} src={t.url} controls autoPlay playsInline style={{ width: '100%', borderRadius: 8, background: '#000' }} /> : <img key={t.url} src={t.url} alt={t.label} style={{ width: '100%', borderRadius: 8 }} />)
         : t ? <Viewer3D key={t.job} job={t.job} hideSheet /> : <div style={{ color: '#6b7c85' }}>Nothing to show for this step.</div>}
+      {pop && <div style={{ position: 'fixed', right: 10, bottom: 10, width: 'min(46vw, 340px)', border: '2px solid #1a6fd4', borderRadius: 10, background: '#fff', boxShadow: '0 6px 22px rgba(0,0,0,.35)', overflow: 'hidden', zIndex: 50 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1a6fd4', color: '#fff', fontSize: 12, padding: '4px 8px' }}><b style={{ flex: 1 }}>{'EL ' + pop.el + (pop.an ? ' \u00b7 view ' + pop.an : '')}</b><span style={{ cursor: 'pointer', fontSize: 18 }} onClick={() => setPop(null)}>{'\u00d7'}</span></div>
+        <iframe key={pop.k} id="maint-pop" title="Element" src={'/maint/pop?job=' + encodeURIComponent(pop.job) + '&el=' + encodeURIComponent(pop.el) + '&an=' + encodeURIComponent(pop.an) + '&mode=' + pop.mode + '&cam=' + encodeURIComponent(pop.cam)} style={{ width: '100%', height: 'min(34vh, 260px)', border: 0, display: 'block' }} />
+        <div style={{ display: 'flex', borderTop: '1px solid #cbd5e1' }}>{[['rotate', '\u27F3 Rotating'], ['fixed', '\u25A0 Fixed'], ['zoom', '\u2316 Zoom']].map(([k, l]) => <button key={k} type="button" onClick={() => { setPop((o) => ({ ...o, mode: k })); try { document.getElementById('maint-pop').contentWindow.postMessage({ type: 'pop-mode', mode: k }, location.origin); } catch (e) { /* ignore */ } }} style={{ flex: 1, border: 0, borderRight: '1px solid #cbd5e1', borderRadius: 0, fontSize: 12, padding: '7px 2px', background: pop.mode === k ? '#1a6fd4' : '#fff', color: pop.mode === k ? '#fff' : '#111' }}>{l}</button>)}</div>
+      </div>}
     </div>
   );
 }

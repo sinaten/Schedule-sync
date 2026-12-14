@@ -420,6 +420,35 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
     } catch (e) {}
   };
 
+  if (typeof window !== 'undefined') { window.__ssGoCam = goCam; window.__ssGetCam = getCam; }   // used by the Maintenance element pop-up
+  // Maintenance (admin tab only): save the angle shown now as a numbered view of this model and copy "(AN n)" to paste before an element number
+  const [vcMsg, setVcMsg] = useState('');
+  const copyView = async () => {
+    const cam = getCam();
+    if (!cam || !job) { setVcMsg('The model is not ready yet.'); return; }
+    try {
+      const cur = await fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json());
+      const list = (cur && cur.views) || [];
+      const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-3);
+      const near = list.find((v) => v.cam && same(v.cam.pos, cam.pos) && same(v.cam.target, cam.target));
+      let n = near && near.n;
+      if (!n) {
+        const used = new Set(list.map((x) => String(x.name).toLowerCase()));
+        let k = list.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1;
+        while (used.has(('View ' + k).toLowerCase())) k++;
+        const name = 'View ' + k;
+        const r = await fetch('/api/camviews', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, name, icon: 'camera', cam, view: window.__ssView || '' }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { setVcMsg(j.error || 'Could not save the view.'); return; }
+        const nv = (j.views || []).find((x) => x.name === name); n = nv && nv.n;
+        window.dispatchEvent(new Event('ss-camviews-changed'));
+      }
+      if (!n) { setVcMsg('Could not save the view.'); return; }
+      const tx = '(AN ' + n + ')';
+      try { await navigator.clipboard.writeText(tx); } catch (e) { try { const a = document.createElement('textarea'); a.value = tx; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); } catch (x) { /* ignore */ } }
+      setVcMsg('\u2713 Copied ' + tx); setTimeout(() => setVcMsg(''), 2200);
+    } catch (e) { setVcMsg('Could not save the view.'); }
+  };
   // go to an element by its Revit number: the camera flies to it and an orange dashed frame marks it
   const [frame, setFrame] = useState(null);
   const frameFor = useRef(null);
@@ -788,6 +817,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         {HOUSE_LOADER && <HouseLoader show={ld} pct={ldPct} style={{ bottom: 'auto', height: 480 }} />}
         {ready && job && <SectionBoxes job={job} getVw={() => viewer.current} />}
         {copyBtn}
+        {ready && !kiosk && typeof window !== 'undefined' && /[?&]tab=maint/.test(location.search) && <button type="button" onClick={copyView} style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 11, background: '#fff', border: '1px solid #16a34a', color: '#166534', borderRadius: 8, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>{vcMsg || '\uD83D\uDCF7 Copy view'}</button>}
         {cp && popId && !cpHide ? <SphereSearch job={job} id={String(popId)} x={cp.x} y={cp.y} /> : null}
         {frame && <div style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, border: '2.5px dashed #e8710a', borderRadius: 6, pointerEvents: 'none', zIndex: 9 }} />}
         {ready && (
