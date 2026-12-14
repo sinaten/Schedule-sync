@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { sayEls } from '../lib/elemtag';
 import { stripAi, aiNotes } from '../lib/aitext';
+import { elLinks, useModelIds } from './ElemLinks';
 import { pickLang as pickSayLang } from '../lib/steplang';
 import { LIB, runOpener } from './sphereOpener';
 import { manage } from './sphereManager';
@@ -24,6 +25,7 @@ const pickLang = () => {
 };
 
 export default function GuidePanel() {
+  useModelIds();   // chat numbers become links when the model has them
   const [open, setOpen] = useState(false);
   const [st, setSt] = useState(null); // { on, admin }
   const [msgs, setMsgs] = useState([]);
@@ -571,7 +573,7 @@ export default function GuidePanel() {
             <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
               {m.role === 'user' ? <div style={{ fontSize: 11, fontWeight: 500, color: '#6b675c', textAlign: 'right', marginBottom: 2 }}>{(st && st.name) || 'You'}</div> : <div style={{ fontSize: 11, fontWeight: 500, marginBottom: 2, background: 'linear-gradient(90deg,#7F5AF0,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', width: 'fit-content' }}>Sina AI</div>}
               <div style={{ maxWidth: '85%', background: m.role === 'user' ? '#f4f3ee' : '#fff', border: m.role === 'user' ? '0' : '1.5px solid #7F5AF0', borderRadius: 12, padding: '8px 11px', fontSize: 14, whiteSpace: 'pre-wrap' }}>
-                {m.content}
+                {elLinks(m.content, 'cm' + i)}
                 {m.open && <a href={'/j/' + encodeURIComponent(m.open)} onClick={(e) => { e.preventDefault(); markSwitch(encodeURIComponent(m.open)); window.location.assign('/j/' + encodeURIComponent(m.open)); }} style={{ display: 'block', marginTop: 8, textAlign: 'center', background: '#D97757', color: '#fff', borderRadius: 8, padding: '7px 10px', textDecoration: 'none', fontSize: 13.5 }}>Open {m.open}</a>}
                 {m.choices && m.choices.length > 0 && i === msgs.length - 1 && !busy && (
                   <div style={{ marginTop: 8 }}>
