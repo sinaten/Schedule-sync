@@ -218,7 +218,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
           <div style={BOX}><div style={H}>Models</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Each model is one package: the model itself (assigned from Revit by its address), then the steps of that model. Tap a model to open it. Copy the address and paste it in Revit as the Project Number, then publish.{!it.id ? ' Save first to fix the addresses.' : ''}</div>
             {groups.map((g, gi) => {
-              const n = g.model, isOpen = openM[n] !== false && (openM[n] !== undefined || gi === 0), over = overM === n;
+              const n = g.model, isOpen = openM[n] === true, over = overM === n;
               const okUp = gi > 0 && g.idxs.length > 0 && groups[gi - 1].idxs.length > 0, okDn = gi < groups.length - 1 && g.idxs.length > 0 && groups[gi + 1].idxs.length > 0;
               return (
                 <div key={'g' + n} style={{ border: '1.5px solid ' + (over ? '#2b7bff' : '#d9d4c2'), borderRadius: 12, margin: '10px 0', overflow: 'hidden', background: over ? '#f1f6ff' : '#fff' }}
