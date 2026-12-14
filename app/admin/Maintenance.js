@@ -5,7 +5,7 @@ import Viewer3D from '../Viewer3D';
 import { linkNums, goPart, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
 import { aiNotes, stripAi } from '../../lib/aitext';
-import { tagEls, normPairs } from '../../lib/elemtag';
+import { tagEls, normPairs, viewTable } from '../../lib/elemtag';
 import StepText, { stepChips } from './StepText';
 import { langParts, hasLang } from '../../lib/steplang';
 
@@ -373,6 +373,11 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                 </div>);
             })}
             <button type="button" className="ph-btn" onClick={addModelCard}>+ Add model</button></div>
+
+          {(() => { const rows = viewTable((d.steps || []).map((x) => ({ texts: [x.text], model: x.model }))); return <div style={BOX}><div style={H}>Fast question</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Made automatically from the step texts. When Sina is asked about a part, she looks here: if it has a view she opens the LAST view, if not she just zooms on the element.</div>
+            {rows.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>No elements written in the steps yet.</div> : <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr style={{ textAlign: 'left', color: '#6b6759' }}><th style={{ padding: 4 }}>Part</th><th style={{ padding: 4 }}>Element</th><th style={{ padding: 4 }}>Views</th><th style={{ padding: 4 }}>Opens</th><th style={{ padding: 4 }}>Steps</th></tr></thead><tbody>
+              {rows.map((r) => <tr key={r.el} style={{ borderTop: '1px solid #e5e2d8' }}><td style={{ padding: 4 }}>{r.name || '\u2014'}</td><td style={{ padding: 4 }}>{r.el}</td><td style={{ padding: 4 }}>{r.views.length ? r.views.join(', ') : 'none'}</td><td style={{ padding: 4, fontWeight: 700, color: r.last ? '#2e7d32' : '#6b6759' }}>{r.last ? 'View ' + r.last : 'Zoom'}</td><td style={{ padding: 4 }}>{r.steps.join(', ')}</td></tr>)}
+            </tbody></table></div>}</div>; })()}
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
             <label style={{ display: 'flex', gap: 8, padding: '4px 0' }}><input type="checkbox" checked={!!d.general} onChange={(e) => up({ general: e.target.checked })} /> General (all projects)</label>

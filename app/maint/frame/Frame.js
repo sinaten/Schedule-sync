@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Viewer3D from '../../Viewer3D';
 import { linkNums, useModelIds } from '../../ElemLinks';
 import { pickLang } from '../../../lib/steplang';
-import { anOf, normPairs } from '../../../lib/elemtag';
+import { anOf, normPairs, lastViewOf } from '../../../lib/elemtag';
 
 function withEls(s, key, onPop) {   // (EL 123456) becomes a blue link that zooms on that element; other numbers stay as before
   const out = []; let last = 0, m, k = 0; const re = /\(EL\s*(\d{1,9})\)/gi; const str = normPairs(s).replace(/\(AN\s*\d+\)\s*/gi, '');
@@ -53,8 +53,7 @@ export default function Frame({ id, start }) {
     if (!t || (t.kind !== 'model' && t.kind !== 'angle')) return;
     const el = parseInt(n, 10), V = window.NOP_VIEWER, T = window.THREE; if (!V || !T || !window.__ssById) return;
     const dbid = window.__ssById[el]; if (!dbid) return;
-    const all = [cur && cur.say, ...Object.values((cur && cur.sayBy) || {})].filter(Boolean).join(' ');
-    const an = anOf(all, n); let view = null;
+    const an = lastViewOf((item ? item.steps : []).map((x) => ({ texts: [x.say, ...Object.values(x.sayBy || {})] })), n); let view = null;   // the view written for this element anywhere in the lesson (the last one) has priority
     if (an) { try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(t.job), { cache: 'no-store' }).then((r) => r.json()); view = ((j && j.views) || []).find((x) => String(x.n) === String(an)) || null; } catch (e) { /* ignore */ } }
     const orbit = (on) => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on, speed: 3 } }));
     orbit(false);

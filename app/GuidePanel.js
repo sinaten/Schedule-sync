@@ -4,7 +4,7 @@ import { liveState } from './sphereState';
 import { RESUME_SAY } from '../lib/syncvoice';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { sayEls } from '../lib/elemtag';
+import { sayEls, lastViewOf } from '../lib/elemtag';
 import { stripAi, aiNotes } from '../lib/aitext';
 import { elLinks, useModelIds } from './ElemLinks';
 import { pickLang as pickSayLang } from '../lib/steplang';
@@ -381,7 +381,7 @@ export default function GuidePanel() {
       const fold = (t) => String(t || '').toLowerCase().replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u064B-\u065F\u200c]/g, '');
       const q = fold(args && args.query), toks = (q.match(/[a-z\u00e0-\u024f\u0600-\u06ff\u0400-\u04ff\u4e00-\u9fff]{2,}|\d+/g) || []).filter((w) => !/^(the|where|what|is|are|show|me|how|can|you|and|of|to|a|in|on|که|کجاست|کجا|را|رو|و|از|به|این|آن|دا|el|dónde|está|muestra)$/.test(w));
       if (!toks.length) return { ok: false, error: 'Say the part name or number' };
-      const found = [];
+      const found = [], vsteps = j.item.steps.map((x) => ({ texts: [x.say, ...Object.values(x.sayBy || {})] }));
       j.item.steps.forEach((st, k) => {
         const texts = Object.values(st.sayBy || {}).concat([st.say]).filter(Boolean);
         let best = null;
@@ -393,10 +393,10 @@ export default function GuidePanel() {
             if (hit && sc >= 0.6 && (!best || sc + hasEl > best.sc)) best = { sc: sc + hasEl, pt, near };
           });
         });
-        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, score: +Math.min(1, best.sc).toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
+        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, has_saved_view: els.some((e) => !!lastViewOf(vsteps, e)) || undefined, score: +Math.min(1, best.sc).toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
       });
       found.sort((a, b) => b.score - a.score || a.step - b.step);
-      return { ok: true, current_step: parseInt(window.__ssMaintStep, 10) || 1, matches: found.slice(0, 4), rule: 'Do not read these snippets aloud word for word and never say element numbers. Pick the best match; the FIRST element in its list is the part asked about. If its model is the open model, call maint_zoom with its element; if its model is different, call maint_goto to that step first, then maint_zoom. Explain in one or two short sentences. Then STOP and wait: do not continue the lesson until the person says continue. When they do, if you moved to another step, call maint_goto back to current_step and carry on from where you stopped.' };
+      return { ok: true, current_step: parseInt(window.__ssMaintStep, 10) || 1, matches: found.slice(0, 4), rule: 'Do not read these snippets aloud word for word and never say element numbers. Pick the best match; the FIRST element in its list is the part asked about. If its model is the open model, call maint_zoom with its element; if its model is different, call maint_goto to that step first, then maint_zoom (a saved camera view for that part, if there is one, is opened automatically). Explain in one or two short sentences. Then STOP and wait: do not continue the lesson until the person says continue. When they do, if you moved to another step, call maint_goto back to current_step and carry on from where you stopped.' };
     }
     if (name === 'maint_zoom') { const el = String((args && args.element) || '').replace(/\D/g, ''); if (!el) return { ok: false, error: 'No element number' }; window.dispatchEvent(new CustomEvent('ss-maint-zoom', { detail: { element: el } })); await new Promise((rs) => setTimeout(rs, 2000)); return { ok: true, zoomed: el, note: 'The camera stayed on this element for 2 seconds. Now go on with the next words.' }; }
     if (name === 'maint_close') { window.dispatchEvent(new Event('ss-maint-close')); return { ok: true }; }
