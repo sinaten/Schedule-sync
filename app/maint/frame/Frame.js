@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Viewer3D from '../../Viewer3D';
 import { linkNums, useModelIds } from '../../ElemLinks';
 import { pickLang } from '../../../lib/steplang';
@@ -10,7 +10,7 @@ function withEls(s, key, onPop) {   // (EL 123456) becomes a blue link that zoom
   while ((m = re.exec(str))) {
     if (m.index > last) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last, m.index), key + 'l' + k)}</span>);
     const n = m[1];
-    out.push(<button key={key + 'e' + k++} type="button" title={'Show element ' + n + ' in a small window'} onClick={() => onPop(n)} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: 0, font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer' }}>{'EL ' + n}</button>);
+    out.push(<button key={key + 'e' + k++} type="button" title={'Show element ' + n} onClick={() => onPop(n)} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: 0, font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer' }}>{'EL ' + n}</button>);
     last = m.index + m[0].length;
   }
   if (last < str.length) out.push(<span key={key + 's' + k++}>{linkNums(str.slice(last), key + 'l' + k)}</span>);
@@ -46,16 +46,36 @@ export default function Frame({ id, start }) {
     const id = setTimeout(() => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: !!want, speed: (a && a.speed) || 3 } })), want ? 3500 : 0);
     return () => { clearTimeout(id); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); };
   }, [item, step, t && t.kind, t && t.job]);
-  // the small window for one element: it shows the element from the angle written before it "(AN n)", or from the angle the main model has now; the main model is not touched
-  const [pop, setPop] = useState(null);   // { el, an, mode, cam, job }
+  // a blue element link (or Sina reaching it): the main model goes to the saved view written before it "(AN n)" (if any), the element turns red, and the camera approaches it the way that view says: fixed / rotating / zoom in / zoom out (else the model's default)
   const popMode = (item && cur && item.ai && item.ai[String(cur.model)] && item.ai[String(cur.model)].popup) || 'rotate';
-  const openPop = (n) => {
+  const marked = useRef(null);
+  const clearMark = () => { try { const v = window.NOP_VIEWER; if (v && marked.current != null) { v.clearThemingColors(v.model); v.impl.invalidate(true, true, true); } } catch (e) { /* ignore */ } marked.current = null; };
+  const openPop = async (n) => {
     if (!t || (t.kind !== 'model' && t.kind !== 'angle')) return;
+    const el = parseInt(n, 10), V = window.NOP_VIEWER, T = window.THREE; if (!V || !T || !window.__ssById) return;
+    const dbid = window.__ssById[el]; if (!dbid) return;
     const all = [cur && cur.say, ...Object.values((cur && cur.sayBy) || {})].filter(Boolean).join(' ');
-    let cam = ''; try { const c = window.__ssGetCam && window.__ssGetCam(); if (c) cam = JSON.stringify(c); } catch (e) { /* ignore */ }
-    setPop((o) => ({ el: String(n), an: anOf(all, n), mode: (o && o.mode) || popMode, cam, job: t.job, k: Date.now() }));
+    const an = anOf(all, n); let view = null;
+    if (an) { try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(t.job), { cache: 'no-store' }).then((r) => r.json()); view = ((j && j.views) || []).find((x) => String(x.n) === String(an)) || null; } catch (e) { /* ignore */ } }
+    const md = (view && view.mode) || ({ zoom: 'zin', rotate: 'rotate', fixed: 'fixed', zin: 'zin', zout: 'zout' })[popMode] || 'rotate';
+    const orbit = (on) => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on, speed: 3 } }));
+    orbit(false);
+    try { if (window.__ssWalk) { window.__ssWalk = false; V.setActiveNavigationTool('orbit'); } } catch (e) { /* ignore */ }
+    clearMark();
+    try { V.setThemingColor(dbid, new T.Vector4(0.94, 0.15, 0.15, 1), V.model, true); V.impl.invalidate(true, true, true); marked.current = dbid; } catch (e) { /* ignore */ }
+    if (view && window.__ssGoCam) await window.__ssGoCam({ cam: view.cam, view: view.view || '' });
+    if (md === 'zin') { window.__ssGoElement && window.__ssGoElement(String(el)); }
+    else if (md === 'zout') { try { V.fitToView(); } catch (e) { /* ignore */ } }
+    else if (md === 'rotate') {
+      try {
+        const bb = new T.Box3(), tmp = new T.Box3(), fl = V.model.getFragmentList();
+        V.model.getInstanceTree().enumNodeFragments(dbid, (f) => { fl.getWorldBounds(f, tmp); bb.union(tmp); }, true);
+        if (!bb.isEmpty()) { V.navigation.setTarget(bb.getCenter(new T.Vector3())); V.impl.invalidate(true, true, true); }
+      } catch (e) { /* ignore */ }
+      setTimeout(() => orbit(true), 400);
+    }
   };
-  useEffect(() => { setPop(null); }, [step]);
+  useEffect(() => { clearMark(); }, [step]);
   useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom' && e.origin === location.origin) openPop(String(d.element)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
   if (err) return <div style={{ padding: 20 }}>{err}</div>;
   if (!item) return <div style={{ padding: 20 }}>Loading…</div>;
@@ -72,10 +92,6 @@ export default function Frame({ id, start }) {
       {cur && cur.targets.length > 1 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>{cur.targets.map((x, i) => <button key={i} type="button" onClick={() => setTi(i)} style={{ fontWeight: i === ti ? 700 : 400 }}>{x.label}</button>)}</div>}
       {t && (t.kind === 'media' || t.kind === 'still') ? (t.file ? <div key={t.url}><a href={t.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', margin: '0 0 6px', fontWeight: 600 }}>{'Open ' + t.label}</a>{t.pdf ? <iframe src={t.url} title={t.label} style={{ width: '100%', height: 420, border: 0, borderRadius: 8 }} /> : null}</div> : t.video ? <video key={t.url} src={t.url} controls autoPlay playsInline style={{ width: '100%', borderRadius: 8, background: '#000' }} /> : <img key={t.url} src={t.url} alt={t.label} style={{ width: '100%', borderRadius: 8 }} />)
         : t ? <Viewer3D key={t.job} job={t.job} hideSheet /> : <div style={{ color: '#6b7c85' }}>Nothing to show for this step.</div>}
-      {pop && <div style={{ position: 'fixed', right: 10, bottom: 10, width: 'min(46vw, 340px)', border: '2px solid #1a6fd4', borderRadius: 10, background: '#fff', boxShadow: '0 6px 22px rgba(0,0,0,.35)', overflow: 'hidden', zIndex: 50 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1a6fd4', color: '#fff', fontSize: 12, padding: '4px 8px' }}><b style={{ flex: 1 }}>{'EL ' + pop.el + (pop.an ? ' \u00b7 view ' + pop.an : '')}</b><span style={{ cursor: 'pointer', fontSize: 18 }} onClick={() => setPop(null)}>{'\u00d7'}</span></div>
-        <iframe key={pop.k} id="maint-pop" title="Element" src={'/maint/pop?job=' + encodeURIComponent(pop.job) + '&el=' + encodeURIComponent(pop.el) + '&an=' + encodeURIComponent(pop.an) + '&mode=' + pop.mode + '&cam=' + encodeURIComponent(pop.cam)} style={{ width: '100%', height: 'min(34vh, 260px)', border: 0, display: 'block' }} />
-</div>}
     </div>
   );
 }

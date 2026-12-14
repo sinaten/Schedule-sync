@@ -269,7 +269,4 @@ body.ms-sphere.ss-guide-open{padding-bottom:0}
 
 /* The Maintenance player page is shown inside Sina's window: hide the site chrome there */
 body.maint-frame .deskbar,body.maint-frame .ms-top,body.maint-frame .ms-spacer,body.maint-frame .ms-bot,body.maint-frame .sina-wrap{display:none!important}
-
 /* the Maintenance element pop-up shows only the model */
-body.maint-pop .v3-box{position:fixed!important;left:0;top:0;right:0;bottom:0;width:100%!important;height:100vh!important;z-index:9999;background:#eef3f7}
-body.maint-pop .adsk-toolbar,body.maint-pop .viewcubeWrapper,body.maint-pop .homeViewWrapper{display:none!important}
