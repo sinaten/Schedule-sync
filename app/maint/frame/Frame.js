@@ -43,7 +43,7 @@ export default function Frame({ id, start }) {
   useEffect(() => {
     const a = item && cur && item.ai && item.ai[String(cur.model)];
     const want = t && (t.kind === 'model' || t.kind === 'angle') && !(a && a.orbit === false);
-    const id = setTimeout(() => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: !!want, speed: (a && a.speed) || 3 } })), want ? 3500 : 0);
+    window.__ssElApproach = false; const id = setTimeout(() => { if (window.__ssElApproach) return; window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: !!want, speed: (a && a.speed) || 3 } })); }, want ? 3500 : 0);
     return () => { clearTimeout(id); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); };
   }, [item, step, t && t.kind, t && t.job]);
   // a blue element link (or Sina reaching it): the main model goes to the saved view written before it "(AN n)" (if any), the element turns red, and the camera approaches it the way that view says: fixed / rotating / zoom in / zoom out (else the model's default)
@@ -62,7 +62,7 @@ export default function Frame({ id, start }) {
     orbit(false);
     try { if (window.__ssWalk) { window.__ssWalk = false; V.setActiveNavigationTool('orbit'); } } catch (e) { /* ignore */ }
     clearMark();
-    try { V.setThemingColor(dbid, new T.Vector4(0.94, 0.15, 0.15, 1), V.model, true); V.impl.invalidate(true, true, true); marked.current = dbid; } catch (e) { /* ignore */ }
+    window.__ssElApproach = true;   // the slow turn around the whole model must not start while we are on an element
     if (view && window.__ssGoCam) await window.__ssGoCam({ cam: view.cam, view: view.view || '' });
     if (md === 'zin') { window.__ssGoElement && window.__ssGoElement(String(el)); }
     else if (md === 'zout') { try { V.fitToView(); } catch (e) { /* ignore */ } }
@@ -70,7 +70,12 @@ export default function Frame({ id, start }) {
       try {
         const bb = new T.Box3(), tmp = new T.Box3(), fl = V.model.getFragmentList();
         V.model.getInstanceTree().enumNodeFragments(dbid, (f) => { fl.getWorldBounds(f, tmp); bb.union(tmp); }, true);
-        if (!bb.isEmpty()) { V.navigation.setTarget(bb.getCenter(new T.Vector3())); V.impl.invalidate(true, true, true); }
+        if (!bb.isEmpty()) {
+          const c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3()), nav = V.navigation;
+          const dist = Math.max(0.6, Math.max(sz.x, sz.y, sz.z) * 3);   // come close enough that the element fills the window, keep the direction of the saved view
+          const dir = nav.getPosition().clone().sub(c); if (dir.length() < 1e-6) dir.set(1, 1, 1);
+          nav.setTarget(c); nav.setPosition(c.clone().add(dir.normalize().multiplyScalar(dist))); V.impl.invalidate(true, true, true);
+        }
       } catch (e) { /* ignore */ }
       setTimeout(() => orbit(true), 400);
     }
