@@ -88,9 +88,10 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const testModel = (n, stp) => {
     const lg = (window.__ssSinaLang && window.__ssSinaLang()) || '', lgName = lg ? ({ en: 'English', fa: 'Persian (Farsi)', es: 'Spanish', zh: 'Chinese' })[lg] || '' : '';   // the language chosen in Sina's own language switch
     window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id: it.id, step: stp } }));
-    const ask = () => { try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, ' + (lgName ? 'speaking ONLY ' + lgName + ', the language Sina is set to now (translate the step text if needed)' : 'in the language I am using now') + '. Wait for me to say next.'); } catch (e) { /* ignore */ } };
+    const ask = () => { window.__ssNoIntro = false; try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, ' + (lgName ? 'speaking ONLY ' + lgName + ', the language Sina is set to now (translate the step text if needed)' : 'in the language I am using now') + '. Wait for me to say next.'); } catch (e) { /* ignore */ } };
     // Sina speaks only with her live voice: switch it on if it is off, wait until it is connected, then ask her to explain
     try {
+      window.__ssNoIntro = true;   // the Test goes straight to the step: no "I am Sina..." introduction
       if (!(window.__ssSinaVoiceOn && window.__ssSinaVoiceOn())) window.dispatchEvent(new Event('ss-sina-voice'));
       let tries = 0;
       const wait = () => { tries++; if (window.__ssSinaRtReady && window.__ssSinaRtReady()) setTimeout(ask, 3500); else if (tries < 40) setTimeout(wait, 500); else ask(); };
