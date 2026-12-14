@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { upload as blobUpload } from '@vercel/blob/client';
 import Viewer3D from '../Viewer3D';
-import { linkNums, useModelIds } from '../ElemLinks';
+import { linkNums, goPart, useModelIds } from '../ElemLinks';
 import { slugOf } from '../../lib/maintenance';
-import { aiNotes } from '../../lib/aitext';
+import { aiNotes, stripAi } from '../../lib/aitext';
 import { tagEls } from '../../lib/elemtag';
 import StepText, { stepChips } from './StepText';
 import { langParts, hasLang } from '../../lib/steplang';
@@ -203,7 +203,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
             <button type="button" className="ph-btn" onClick={() => { keep('Step deleted'); up({ steps: d.steps.filter((_, k) => k !== i) }); }} aria-label="Remove step">{'\u00d7'}</button>
           </div>
           <StepText text={s.text} src={s.src} man={s.man} onChange={(p) => setStep(i, p)} />
-          {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '6px 2px 0', wordBreak: 'break-word' }}>{previewText(s.text, 'pv' + i)}</div>}
+          {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '6px 2px 0', wordBreak: 'break-word' }}><b style={{ color: '#334155' }}>{'Links: '}</b>{previewText(stripAi(s.text), 'pv' + i)}</div>}
         </div>}
       </div>);
   };
@@ -381,10 +381,12 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 // like the issue card: a part number of the open model is a blue link, and a [[M1.A2]] / [[V1]] tag is shown as a small chip
 function previewText(t, key) {
   const out = []; let last = 0, m, k = 0;
-  const re = /\[\[\s*([^\]]+?)\s*\]\]/g;
+  const re = /\[\[\s*([^\]]+?)\s*\]\]|\(EL\s*(\d{1,9})\)|\(AN\s*(\d+)\)/gi;
   while ((m = re.exec(t))) {
     if (m.index > last) out.push(<span key={key + 'a' + k++}>{linkNums(t.slice(last, m.index), key + 'x' + k)}</span>);
-    out.push(<span key={key + 'c' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} ' + m[1]}</span>);
+    if (m[2]) out.push(<button key={key + 'e' + k++} type="button" title={'Go to element ' + m[2] + ' in the open model'} onClick={(e) => { e.stopPropagation(); goPart(m[2], e.currentTarget); }} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: '0 2px', font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>{'EL ' + m[2]}</button>);
+    else if (m[3]) out.push(<span key={key + 'n' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} view ' + m[3]}</span>);
+    else out.push(<span key={key + 'c' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} ' + m[1]}</span>);
     last = m.index + m[0].length;
   }
   if (last < t.length) out.push(<span key={key + 'z' + k++}>{linkNums(t.slice(last), key + 'y' + k)}</span>);
