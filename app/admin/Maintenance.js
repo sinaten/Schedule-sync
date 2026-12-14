@@ -174,6 +174,13 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     up({ steps: g.flatMap((q) => q.idxs.map((k) => d.steps[k])) });
   };
   // one step row (the step number is its place in the whole card, so numbering continues across models)
+  const swapStep = (i, dir) => {   // arrows: the step trades its place with the previous / next step of the same model (numbers follow by themselves)
+    const g = groups.find((q) => q.idxs.includes(i)); if (!g) return;
+    const j = g.idxs[g.idxs.indexOf(i) + dir]; if (j == null) return;
+    const st = d.steps.slice(); [st[i], st[j]] = [st[j], st[i]];
+    setOpenS((o) => ({ ...o, [i]: !!o[j], [j]: !!o[i] }));
+    up({ steps: st });
+  };
   const renderStep = (i) => {
     const s = d.steps[i]; const vs = views[addr(s.model)] || [];
     const sc = stepChips(s.text), isOpen = !!openS[i];
@@ -181,6 +188,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
     return (
       <div key={i} style={{ margin: '8px 0', border: '1px solid #cbd5e1', borderRadius: 10, background: '#fafafa', overflow: 'hidden' }}>
         <div draggable onDragStart={(e) => { dragRef.current = i; try { e.dataTransfer.setData('text', 'x'); } catch (x) { /* ignore */ } }} onDragEnd={() => { dragRef.current = null; setOverM(null); }} onClick={() => setOpenS((o) => ({ ...o, [i]: !o[i] }))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 10, cursor: 'pointer' }}>
+          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }} onClick={(e) => e.stopPropagation()}>{[-1, 1].map((dir) => { const g = groups.find((q) => q.idxs.includes(i)); const pos = g ? g.idxs.indexOf(i) : -1; const ok = g && pos + dir >= 0 && pos + dir < g.idxs.length; return <button key={dir} type="button" disabled={!ok} title={dir < 0 ? 'Move this step up' : 'Move this step down'} onClick={() => swapStep(i, dir)} style={{ width: 26, height: 20, padding: 0, border: '1px solid #cbd5e1', borderRadius: 5, background: ok ? '#fff' : '#f1f5f9', color: ok ? '#334155' : '#b6bfc9', cursor: ok ? 'pointer' : 'default', fontSize: 11, lineHeight: 1 }}>{dir < 0 ? '\u25B2' : '\u25BC'}</button>; })}</span>
           <span title="Drag to another model" style={{ cursor: 'grab', color: '#a29c88' }}>{'\u22EE\u22EE'}</span>
           <span style={{ fontSize: 13, display: 'inline-block', transform: isOpen ? 'rotate(90deg)' : 'none', transition: '.15s' }}>{'\u25B6'}</span>
           <b style={{ minWidth: 22 }}>{i + 1}.</b>
