@@ -307,7 +307,8 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   const [draft, setDraft] = useState({});
   const [openSrc, setOpenSrc] = useState(false);
   const [openMe, setOpenMe] = useState(true);
-  const [mode, setMode] = useState(() => { try { return (typeof window !== 'undefined' && localStorage.getItem('ss-mode:' + job)) === 'source' ? 'source' : 'user'; } catch (e) { return 'user'; } });
+  const inMaint = () => typeof window !== 'undefined' && (!!window.__ssMaintId || /^\/maint/.test(location.pathname) || /[?&]tab=maint/.test(location.search));   // Maintenance always starts on the person's own bar (✓ Issue = the colour rules), never on a saved Source choice
+  const [mode, setMode] = useState(() => { try { return !inMaint() && localStorage.getItem('ss-mode:' + job) === 'source' ? 'source' : 'user'; } catch (e) { return 'user'; } });
   const [issueOn, setIssueOn] = useState({});
   const docRef = useRef(null);
   const [curView, setCurView] = useState(() => { try { return (typeof window !== 'undefined' && localStorage.getItem('ss-view:' + job)) || ''; } catch (e) { return ''; } });
@@ -320,7 +321,7 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
   layerRef.current = layer;
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  if (typeof window !== 'undefined') { window.__ssMode = mode; try { localStorage.setItem('ss-mode:' + job, mode); } catch (e) {} }
+  if (typeof window !== 'undefined') { window.__ssMode = mode; if (!inMaint()) { try { localStorage.setItem('ss-mode:' + job, mode); } catch (e) {} } }
   useEffect(() => { window.dispatchEvent(new CustomEvent('ss-mode', { detail: mode })); }, [mode]);
   const pollT = useRef(null);
   async function loadLayer() {
