@@ -376,14 +376,15 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
           {(() => {
             const rows = d.fq || [], lastOf = (r) => (r.on && r.on.length ? r.views.filter((v) => r.on.includes(v)).slice(-1)[0] : null);
-            const setRows = (fq, saveNow) => { const nd = { ...d, fq }; setD(nd); setDirty(true); if (saveNow) save(nd); };
+            const dels = d.fqdel || [];
+            const setRows = (fq, saveNow, fqdel) => { const nd = { ...d, fq, ...(fqdel ? { fqdel } : {}) }; setD(nd); setDirty(true); if (saveNow) save(nd); };
             const update = () => {   // looks in all the step texts: new parts / views are added (ticks stay); parts no longer written are marked
               const tab = viewTable((d.steps || []).map((x) => ({ texts: [x.text], model: x.model })));
-              const out = rows.map((r) => ({ ...r })); let added = 0;
+              const out = rows.map((r) => ({ ...r })); let added = 0;   // ONLY adds: nothing you changed (names, ticks, views) is touched; deleted rows stay deleted
               tab.forEach((t) => {
                 const r = out.find((x) => x.el === t.el);
-                if (!r) { out.push({ m: t.model || 0, name: t.name, el: t.el, views: t.views.map(Number), on: t.last ? [Number(t.last)] : [], gone: false }); added++; }
-                else { const nv = t.views.map(Number).filter((v) => !r.views.includes(v)); if (nv.length) { r.views = [...r.views, ...nv]; added++; } r.gone = false; if (!r.name) r.name = t.name; }
+                if (!r) { if (dels.includes(t.el)) return; out.push({ m: t.model || 0, name: t.name, el: t.el, views: t.views.map(Number), on: t.last ? [Number(t.last)] : [], gone: false }); added++; }
+                else { const nv = t.views.map(Number).filter((v) => !r.views.includes(v)); if (nv.length) { r.views = [...r.views, ...nv]; added++; } if (r.gone) r.gone = false; }
               });
               out.forEach((r) => { if (!tab.some((t) => t.el === r.el)) r.gone = true; });
               setRows(out, true); keep(added ? 'Fast question: ' + added + ' new' : 'Fast question: nothing new');
@@ -397,9 +398,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                 {rows.map((r, i) => <tr key={r.el}><td style={CELL}>{i + 1}</td><td style={CELL}>{r.m || '-'}</td><td style={CELL}><input style={{ ...IN, padding: 4, width: 90 }} value={r.name} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} onBlur={() => save({ ...d, fq: rows })} />{r.gone && <div style={{ color: '#b26a00', fontSize: 11 }}>not in text any more</div>}</td><td style={CELL}>{r.el}</td>
                   <td style={{ ...CELL, whiteSpace: 'nowrap' }}>{r.views.length ? r.views.map((v) => <label key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginRight: 8 }}><input type="checkbox" checked={r.on.includes(v)} onChange={() => tick(i, v)} /><a href="#" onClick={(e) => { e.preventDefault(); test(r, v); }} style={{ color: '#1a6fd4', textDecoration: 'underline', fontWeight: 700 }}>{v}</a></label>) : <span className="muted">no view</span>}</td>
                   <td style={CELL}><input type="checkbox" checked={r.on.length > 0} onChange={(e) => fast(i, e.target.checked)} /></td>
-                  <td style={CELL}><button type="button" title="Delete row" aria-label="Delete row" onClick={() => { if (window.confirm('Delete row ' + (i + 1) + ' (' + (r.name || r.el) + ')?')) { keep('Row deleted'); setRows(rows.filter((_, k) => k !== i), true); } }} style={{ border: 0, background: 'none', color: '#c62828', fontSize: 17, cursor: 'pointer' }}>{'\uD83D\uDDD1'}</button></td></tr>)}
+                  <td style={CELL}><button type="button" title="Delete row" aria-label="Delete row" onClick={() => { if (window.confirm('Delete row ' + (i + 1) + ' (' + (r.name || r.el) + ')?')) { keep('Row deleted'); setRows(rows.filter((_, k) => k !== i), true, [...dels, r.el]); } }} style={{ border: 0, background: 'none', color: '#c62828', fontSize: 17, cursor: 'pointer' }}>{'\uD83D\uDDD1'}</button></td></tr>)}
               </tbody></table></div>}
-              <button type="button" className="ph-btn" style={{ width: '100%', marginTop: 10, background: '#1a6fd4', color: '#fff', borderColor: '#1a6fd4', fontWeight: 700 }} onClick={update}>Update</button></div>;
+              <button type="button" className="ph-btn" style={{ width: '100%', marginTop: 10, background: '#1a6fd4', color: '#fff', borderColor: '#1a6fd4', fontWeight: 700 }} onClick={update}>Update</button>{dels.length > 0 && <button type="button" className="ph-btn" style={{ width: '100%', marginTop: 6, fontSize: 12 }} onClick={() => { setRows(rows, true, []); keep('Deleted rows can come back'); }}>{'Bring back deleted rows (' + dels.length + ') on next Update'}</button>}</div>;
           })()}
 
           <div style={BOX}><div style={H}>Assigned to</div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Tick by hand, or ask Sina to tick it.</div>
