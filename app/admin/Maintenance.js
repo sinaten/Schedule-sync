@@ -85,8 +85,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
   const setSyn = (n, l, i, p) => { const g = { ...((d.msyn || {})[n] || {}) }; g[l] = (g[l] || []).map((w, k) => (k === i ? { ...w, ...p } : w)).filter((w) => w.v !== ''); up({ msyn: { ...(d.msyn || {}), [n]: g } }); };
   // test: open the player at the first step of this model and ask Sina to explain it, like she does for a person
   const testModel = (n, stp) => {
+    const lg = ((d.ai || {})[n] || {}).lang, lgName = lg ? ({ en: 'English', fa: 'Persian (Farsi)', es: 'Spanish' })[lg] : '';
     window.dispatchEvent(new CustomEvent('ss-maint-open', { detail: { id: it.id, step: stp } }));
-    const ask = () => { try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, in the language I am using now. Wait for me to say next.'); } catch (e) { /* ignore */ } };
+    const ask = () => { try { window.__ssSinaSend && window.__ssSinaSend('TEST of the maintenance item "' + d.name + '" (id ' + it.id + '). The player is already open at step ' + stp + ' (model ' + n + '). Call maint_goto with step "' + stp + '" (do NOT call maint_start), then explain it as you would to a technician, ' + (lgName ? 'speaking ONLY ' + lgName + ' (translate the step text if needed)' : 'in the language I am using now') + '. Wait for me to say next.'); } catch (e) { /* ignore */ } };
     // Sina speaks only with her live voice: switch it on if it is off, wait until it is connected, then ask her to explain
     try {
       if (!(window.__ssSinaVoiceOn && window.__ssSinaVoiceOn())) window.dispatchEvent(new Event('ss-sina-voice'));
@@ -276,6 +277,9 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
                               <select style={{ ...IN, marginTop: 3 }} value={a.start} onChange={(e) => setAi(n, { start: e.target.value })}>
                                 <option value="">The first step</option>{steps.map((i) => <option key={i} value={String(i + 1)}>{'Step ' + (i + 1)}</option>)}
                               </select></label>
+                            <label style={{ flex: '1 1 160px', fontSize: 12.5 }}>Language Sina speaks
+                              <select style={{ ...IN, marginTop: 3 }} value={a.lang || ''} onChange={(e) => setAi(n, { lang: e.target.value })}>
+                                <option value="">Same as the person</option><option value="en">English</option><option value="fa">{'\u0641\u0627\u0631\u0633\u06CC (Persian)'}</option><option value="es">{'Espa\u00F1ol'}</option></select></label>
                             <label style={{ flex: '1 1 160px', fontSize: 12.5 }}>Style
                               <select style={{ ...IN, marginTop: 3 }} value={a.style} onChange={(e) => setAi(n, { style: e.target.value })}>
                                 <option value="short">Short, one step at a time</option><option value="detailed">Detailed</option></select></label>
