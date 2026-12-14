@@ -8,7 +8,7 @@ import Viewer3D from '../../Viewer3D';
 export default function Pop({ job, el, an, mode, cam }) {
   const [msg, setMsg] = useState('');
   const base = useRef(null), mode0 = useRef(mode);
-  useEffect(() => { document.body.classList.add('maint-frame'); return () => document.body.classList.remove('maint-frame'); }, []);
+  useEffect(() => { document.body.classList.add('maint-frame', 'maint-pop'); return () => document.body.classList.remove('maint-frame', 'maint-pop'); }, []);
   useEffect(() => {
     let dead = false, t0 = 0;
     const V = () => window.NOP_VIEWER;
@@ -21,7 +21,7 @@ export default function Pop({ job, el, an, mode, cam }) {
         return bb.isEmpty() ? null : bb.getCenter(new T.Vector3());
       } catch (e) { return null; }
     };
-    const mark = () => { try { const v = V(), T = window.THREE; v.setThemingColor(dbid(), new T.Vector4(0.94, 0.15, 0.15, 1), v.model, true); v.impl.invalidate(true, true, true); } catch (e) { /* ignore */ } };
+    const mark = () => { try { const v = V(), T = window.THREE; v.setGhosting(true); v.isolate([dbid()]); v.setThemingColor(dbid(), new T.Vector4(0.94, 0.15, 0.15, 1), v.model, true); v.impl.invalidate(true, true, true); } catch (e) { /* ignore */ } };   // the element red, the rest of the model faded
     const orbit = (on) => window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on, speed: 3 } }));
     const apply = async (md) => {
       orbit(false);
