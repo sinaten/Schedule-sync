@@ -374,6 +374,29 @@ export default function GuidePanel() {
       const wl = R.current.lang || 'en', pk = s.sayBy ? pickSayLang(s.sayBy, wl) : null;
       return { ok: true, name: it.name, step: stp, total, model: s.model || undefined, say: sayEls(pk ? pk.text : s.say), zoom_rule: /\[zoom:/.test(sayEls(pk ? pk.text : s.say)) ? 'The text has markers like [zoom:123456]. While you speak, say the NAME of the part as written in the text (e.g. bracket) but NEVER say the number or the word element-number/EL/search; at that marker call maint_zoom with that number silently; the camera stays on that element for 2 seconds (the tool answers after 2 seconds), then go on talking. Never read the marker aloud. Several markers: zoom each one when you reach it, in order.' : undefined, say_language_note: pk && !pk.exact ? 'This step has no text in ' + wl + ' yet; translate it and say it in ' + wl : undefined, private_notes_for_you_only: s.notes && s.notes.length ? s.notes : undefined, how_to_explain_this_model: mi ? { style: mi.style === 'detailed' ? 'detailed' : 'short, one step at a time', instruction: mi.note || undefined, begin_from_step: mi.start || undefined, language: ({ en: 'English', fa: 'Persian (Farsi)', es: 'Spanish', zh: 'Chinese' })[R.current.lang] + ' ONLY (the language Sina is set to): speak in it, translate the step text if needed' } : undefined, private_rule: 'Say only the say text. Never read, quote or mention private_notes_for_you_only; they are your own silent instructions.', shows: s.targets.map((x) => x.label), last_step: stp === total, where_you_are: 'step ' + stp + ' of ' + total + (s.model ? ' (model ' + s.model + ')' : ''), how_to_run: how, say_first: intro, rules_for_you: name === 'maint_start' ? it.rules : undefined };
     }
+    if (name === 'maint_search') {   // the person asks about a part (any language): find where the lesson speaks about it, without changing the step
+      const id = String(window.__ssMaintId || ''); if (!id) return { ok: false, error: 'No maintenance item is open.' };
+      const j = await fetch('/api/maint/play?id=' + encodeURIComponent(id), { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+      if (!j || !j.item) return { ok: false, error: 'Could not read the lesson' };
+      const fold = (t) => String(t || '').toLowerCase().replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u064B-\u065F\u200c]/g, '');
+      const q = fold(args && args.query), toks = (q.match(/[a-z\u00e0-\u024f\u0600-\u06ff\u0400-\u04ff\u4e00-\u9fff]{2,}|\d+/g) || []).filter((w) => !/^(the|where|what|is|are|show|me|how|can|you|and|of|to|a|in|on|که|کجاست|کجا|را|رو|و|از|به|این|آن|دا|el|dónde|está|muestra)$/.test(w));
+      if (!toks.length) return { ok: false, error: 'Say the part name or number' };
+      const found = [];
+      j.item.steps.forEach((st, k) => {
+        const texts = Object.values(st.sayBy || {}).concat([st.say]).filter(Boolean);
+        let best = null;
+        texts.forEach((tx) => {
+          const raw = String(tx), parts = raw.split(/(?<=[.!?\u061F\u06D4])\s+/);
+          parts.forEach((pt, pi) => {
+            const f = fold(pt), hit = toks.filter((w) => f.includes(w)).length, sc = hit / toks.length;
+            if (hit && sc >= 0.6 && (!best || sc > best.sc)) best = { sc, pt, near: raw.slice(Math.max(0, raw.indexOf(pt)), raw.indexOf(pt) + pt.length + 160) };
+          });
+        });
+        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, score: +best.sc.toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
+      });
+      found.sort((a, b) => b.score - a.score || a.step - b.step);
+      return { ok: true, current_step: parseInt(window.__ssMaintStep, 10) || 1, matches: found.slice(0, 4), rule: 'Do not read these snippets aloud word for word and never say element numbers. Pick the best match. If its model is the open model, call maint_zoom with its element; if its model is different, call maint_goto to that step first, then maint_zoom. Explain in one or two short sentences. Then STOP and wait: do not continue the lesson until the person says continue. When they do, if you moved to another step, call maint_goto back to current_step and carry on from where you stopped.' };
+    }
     if (name === 'maint_zoom') { const el = String((args && args.element) || '').replace(/\D/g, ''); if (!el) return { ok: false, error: 'No element number' }; window.dispatchEvent(new CustomEvent('ss-maint-zoom', { detail: { element: el } })); await new Promise((rs) => setTimeout(rs, 2000)); return { ok: true, zoomed: el, note: 'The camera stayed on this element for 2 seconds. Now go on with the next words.' }; }
     if (name === 'maint_close') { window.dispatchEvent(new Event('ss-maint-close')); return { ok: true }; }
     if (name === 'open_icon') { const it = runOpener(args && args.key); return it ? { ok: true, opened: it.name } : { ok: false, error: 'not set up yet' }; }
