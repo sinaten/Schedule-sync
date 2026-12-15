@@ -5,6 +5,7 @@ import { RESUME_SAY } from '../lib/syncvoice';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { sayEls, lastViewOf } from '../lib/elemtag';
+import { searchItem, queryTokens } from '../lib/maintsearch';
 import { stripAi, aiNotes } from '../lib/aitext';
 import { elLinks, useModelIds } from './ElemLinks';
 import { pickLang as pickSayLang } from '../lib/steplang';
@@ -381,33 +382,8 @@ export default function GuidePanel() {
       const open = String(window.__ssMaintId || ''); let ids = open ? [open] : [];
       if (!ids.length) { const lj = await fetch('/api/maint/find?list=1&job=' + encodeURIComponent(jobOf()), { cache: 'no-store' }).then((x) => x.json()).catch(() => null); ids = ((lj && lj.items) || []).map((x) => x.id); }   // no lesson open: look in every maintenance item of this project
       if (!ids.length) return { ok: false, error: 'No maintenance item is open for this project.' };
-      const fold = (t) => String(t || '').toLowerCase().replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u064B-\u065F\u200c]/g, '');
-      const q = fold(args && args.query), toks = (q.match(/[a-z\u00e0-\u024f\u0600-\u06ff\u0400-\u04ff\u4e00-\u9fff]{2,}|\d+/g) || []).filter((w) => !/^(the|where|what|is|are|show|me|how|can|you|and|of|to|a|in|on|که|کجاست|کجا|را|رو|و|از|به|این|آن|دا|el|dónde|está|muestra)$/.test(w));
-      if (!toks.length) return { ok: false, error: 'Say the part name or number' };
-      const runItem = (j) => {
-      const fqHit = [];   // the Fast question table first: part name or any synonym (any language)
-      (j.item.fq || []).forEach((r) => {
-        const terms = [r.name].concat(String(r.syn || '').split(/[,\u060C;\n]/)).map((x) => fold(x).trim()).filter((x) => x.length >= 2);
-        if (terms.some((tm) => q.includes(tm) || (q.length >= 3 && tm.includes(q)))) { const si = j.item.steps.findIndex((x) => [x.say, ...Object.values(x.sayBy || {})].some((tx) => new RegExp('EL\\s*' + r.el + '(?!\\d)', 'i').test(String(tx || '')))); fqHit.push({ step: si >= 0 ? si + 1 : undefined, model: (si >= 0 && j.item.steps[si].model) || r.m || undefined, score: 1, text: r.name, elements: [r.el], from_fast_question_table: true, saved_view_opens_automatically: (r.on || []).length > 0 }); }
-      });
-      const found = [], vsteps = j.item.steps.map((x) => ({ texts: [x.say, ...Object.values(x.sayBy || {})] }));
-      j.item.steps.forEach((st, k) => {
-        const texts = Object.values(st.sayBy || {}).concat([st.say]).filter(Boolean);
-        let best = null;
-        texts.forEach((tx) => {
-          const raw = String(tx), parts = raw.split(/(?<=[.!?\u061F\u06D4])\s+/);
-          parts.forEach((pt, pi) => {
-            const f = fold(pt.replace(/\(+\s*(?:AN|EL)\s*\d+\s*\)+/gi, ' ')), hit = toks.filter((w) => (/^\d+$/.test(w) ? new RegExp('(?<!\\d)' + w + '(?!\\d)').test(f) : f.includes(w))).length, sc = hit / toks.length;
-            const near = raw.slice(Math.max(0, raw.indexOf(pt)), raw.indexOf(pt) + pt.length + 160), hasEl = /EL\s*\d{5,9}/i.test(near) ? 0.01 : 0;
-            if (hit && sc >= 0.6 && (!best || sc + hasEl > best.sc)) best = { sc: sc + hasEl, pt, near };
-          });
-        });
-        if (best) { const els = [...new Set((best.near.match(/EL\s*(\d{5,9})/gi) || []).map((m) => m.replace(/\D/g, '')))]; found.push({ step: k + 1, model: st.model || undefined, has_saved_view: els.some((e) => !!lastViewOf(vsteps, e)) || undefined, score: +Math.min(1, best.sc).toFixed(2), text: sayEls(best.pt).replace(/\[zoom:\d+\]/g, '').trim().slice(0, 240), elements: els.slice(0, 3) }); }
-      });
-      found.sort((a, b) => b.score - a.score || a.step - b.step);
-      const matches = fqHit.concat(found.filter((f) => !fqHit.some((h) => h.step === f.step))).slice(0, 4);
-      return matches;
-    };
+      if (!queryTokens(args && args.query).length) return { ok: false, error: 'Say the part name or number' };
+      const runItem = (j) => searchItem(j.item, args && args.query);
       let best = null;
       for (const iid of ids) { const j = await fetch('/api/maint/play?id=' + encodeURIComponent(iid), { cache: 'no-store' }).then((x) => x.json()).catch(() => null); if (!j || !j.item) continue; const m = runItem(j); if (m.length && (!best || m[0].score > best.m[0].score)) best = { iid, j, m }; }
       if (!best) return { ok: true, matches: [], rule: 'That part is not in any lesson. Say so in one short sentence. Do not start the lesson.' };
