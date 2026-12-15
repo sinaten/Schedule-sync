@@ -9,7 +9,14 @@ export default function MaintOverlay() {
   useEffect(() => {
     const open = (e) => { const d = e.detail || {}; window.__ssMaintStep = d.step || 1; window.__ssMaintId = d.id; setM({ id: d.id, step: d.step || 1 }); };
     const go = (e) => { const s = (e.detail && e.detail.step) || 1; window.__ssMaintStep = s; try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-goto', step: s }, location.origin); } catch (x) { /* ignore */ } };
-    const zoom = (e) => { try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-zoom', element: e.detail && e.detail.element }, location.origin); } catch (x) { /* ignore */ } };
+    const zoom = async (e) => {   // asks the player again and again (it may still be loading) until it says the camera arrived, then tells Sina
+      const el = String((e.detail && e.detail.element) || ''); let done = false;
+      const on = (m) => { if (m.origin === location.origin && m.data && m.data.type === 'maint-zoom-done' && String(m.data.element) === el) done = true; };
+      window.addEventListener('message', on);
+      for (let i = 0; i < 45 && !done; i++) { try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-zoom', element: el }, location.origin); } catch (x) { /* ignore */ } await new Promise((r) => setTimeout(r, 1500)); }
+      window.removeEventListener('message', on);
+      window.dispatchEvent(new CustomEvent('ss-maint-zoom-done', { detail: { element: el, ok: done } }));
+    };
     const view = (e) => { const d = e.detail || {}; const send = () => { try { fr.current && fr.current.contentWindow.postMessage({ type: 'maint-view', view: d.view }, location.origin); } catch (x) { /* ignore */ } }; if (window.__ssMaintId === d.id && fr.current) { go({ detail: { step: d.step } }); setTimeout(send, 600); } else { open({ detail: { id: d.id, step: d.step } }); setTimeout(send, 2500); } };
     const close = () => { window.__ssMaintId = ''; window.__ssMaintStep = 0; setM(null); };
     const msg = (e) => { if (e.origin === location.origin && e.data && e.data.type === 'maint-step') window.__ssMaintStep = e.data.step; };

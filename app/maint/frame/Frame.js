@@ -73,7 +73,23 @@ export default function Frame({ id, start }) {
     try { const j = await fetch('/api/camviews?job=' + encodeURIComponent(tRef.current.job), { cache: 'no-store' }).then((r) => r.json()); const v = ((j && j.views) || []).find((x) => String(x.n) === String(an)); window.dispatchEvent(new CustomEvent('ss-orbit', { detail: { on: false } })); window.__ssElApproach = true; if (v) await window.__ssGoCam({ cam: v.cam, view: v.view || '' }); } catch (e) { /* ignore */ }
   };
   useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-view' && e.origin === location.origin) showView(String(d.view)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
-  useEffect(() => { const f = (e) => { const d = e.data; if (d && d.type === 'maint-zoom' && e.origin === location.origin) openPop(String(d.element)); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); });
+  // a zoom asked by Sina or by a click: wait until the model and its element numbers are ready (never dropped), go (view first, else the element), then tell the parent the camera arrived
+  const popRef = useRef(null); popRef.current = openPop;
+  const busyRef = useRef('');
+  useEffect(() => {
+    const f = async (e) => {
+      const d = e.data; if (!d || d.type !== 'maint-zoom' || e.origin !== location.origin) return;
+      const el = String(d.element); if (busyRef.current === el) return; busyRef.current = el;
+      try {
+        for (let k = 0; k < 80 && !(window.NOP_VIEWER && window.__ssById && window.__ssById[parseInt(el, 10)] && window.__ssGoCam && tRef.current); k++) await new Promise((r) => setTimeout(r, 500));
+        await popRef.current(el);
+        await new Promise((r) => setTimeout(r, 1300));   // the smooth glide of the camera
+      } catch (x) { /* ignore */ }
+      busyRef.current = '';
+      try { window.parent.postMessage({ type: 'maint-zoom-done', element: el }, location.origin); } catch (x) { /* ignore */ }
+    };
+    window.addEventListener('message', f); return () => window.removeEventListener('message', f);
+  }, []);
   if (err) return <div style={{ padding: 20 }}>{err}</div>;
   if (!item) return <div style={{ padding: 20 }}>Loading…</div>;
   return (

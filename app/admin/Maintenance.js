@@ -222,7 +222,7 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
             <button type="button" className="ph-btn" onClick={() => { keep('Step deleted'); up({ steps: d.steps.filter((_, k) => k !== i) }); }} aria-label="Remove step">{'\u00d7'}</button>
           </div>
           <StepText text={s.text} src={s.src} man={s.man} onChange={(p) => setStep(i, p)} />
-          {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '6px 2px 0', wordBreak: 'break-word' }}><b style={{ color: '#334155' }}>{'Links: '}</b>{previewText(stripAi(s.text), 'pv' + i)}</div>}
+          {s.text && (/\d{5,9}|\[\[/.test(s.text)) && <div style={{ fontSize: 12.5, color: '#5b6b73', margin: '6px 2px 0', wordBreak: 'break-word' }}><b style={{ color: '#334155' }}>{'Links: '}</b>{previewText(stripAi(s.text), 'pv' + i, addr(s.model), d.fq)}</div>}
         </div>}
       </div>);
   };
@@ -439,14 +439,17 @@ function Item({ it, jobs, sel, onOpen, onPreview, onSaved, onDeleted }) {
 
 
 // like the issue card: a part number of the open model is a blue link, and a [[M1.A2]] / [[V1]] tag is shown as a small chip
-function previewText(t0, key) {
+function goView(job, n, el, btn) {   // Admin link: the saved view (camera place) first; no view -> the element
+  fetch('/api/camviews?job=' + encodeURIComponent(job), { cache: 'no-store' }).then((r) => r.json()).then((j) => { const v = ((j && j.views) || []).find((x) => String(x.n) === String(n)); if (v && window.__ssGoCam) window.__ssGoCam({ cam: v.cam, view: v.view || '' }); else if (el) goPart(el, btn); }).catch(() => { if (el) goPart(el, btn); });
+}
+function previewText(t0, key, job, fq) {
   const t = normPairs(t0);
   const out = []; let last = 0, m, k = 0;
   const re = /\[\[\s*([^\]]+?)\s*\]\]|\(EL\s*(\d{1,9})\)|\(AN\s*(\d+)\)/gi;
   while ((m = re.exec(t))) {
     if (m.index > last) out.push(<span key={key + 'a' + k++}>{linkNums(t.slice(last, m.index), key + 'x' + k)}</span>);
-    if (m[2]) out.push(<button key={key + 'e' + k++} type="button" title={'Go to element ' + m[2] + ' in the open model'} onClick={(e) => { e.stopPropagation(); goPart(m[2], e.currentTarget); }} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: '0 2px', font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>{'EL ' + m[2]}</button>);
-    else if (m[3]) out.push(<span key={key + 'n' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} view ' + m[3]}</span>);
+    if (m[2]) out.push(<button key={key + 'e' + k++} type="button" title={'Go to element ' + m[2] + ' (its saved view first, if it has one)'} onClick={(e) => { e.stopPropagation(); const el = m[2], row = (fq || []).find((r) => String(r.el) === String(el)); const vw = row ? (row.views || []).filter((x) => (row.on || []).includes(x)).slice(-1)[0] : (new RegExp('\\(AN\\s*(\\d+)\\)\\s*\\(EL\\s*' + el + '\\)', 'i').exec(t) || [])[1]; if (vw && job) goView(job, vw, el, e.currentTarget); else goPart(el, e.currentTarget); }} style={{ display: 'inline', border: 0, background: 'none', padding: 0, margin: '0 2px', font: 'inherit', color: '#1a6fd4', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>{'EL ' + m[2]}</button>);
+    else if (m[3]) out.push(<button key={key + 'n' + k++} type="button" title="Go to this saved view" onClick={(e) => { e.stopPropagation(); if (job) goView(job, m[3], '', e.currentTarget); }} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12, border: 0, cursor: 'pointer' }}>{'\u{1F4F7} view ' + m[3]}</button>);
     else out.push(<span key={key + 'c' + k++} style={{ background: '#e3f0fd', color: '#1565c0', borderRadius: 6, padding: '0 6px', margin: '0 2px', fontSize: 12 }}>{'\u{1F4F7} ' + m[1]}</span>);
     last = m.index + m[0].length;
   }
