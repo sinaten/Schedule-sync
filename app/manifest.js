@@ -1,8 +1,10 @@
 // Lets the site be installed on a phone like an app (Add to Home Screen).
+import { appInfo } from '../lib/appid';
 export default function manifest() {
+  const ap = appInfo();
   return {
-    name: 'Schedule Sync',
-    short_name: 'Schedule Sync',
+    name: ap ? ap.name : 'Schedule Sync',
+    short_name: ap ? ap.name : 'Schedule Sync',
     description: 'Revit schedules and 3D models',
     start_url: '/',
     scope: '/',

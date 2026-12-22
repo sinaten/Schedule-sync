@@ -1,12 +1,14 @@
 import { ordersDb, agentOn } from '../../../../lib/orders';
 import { checkTracking } from '../../../../lib/trackagent';
 import { syncParcel } from '../../../../lib/parcels';
+import { skipCron } from '../../../../lib/appid';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 // Once a day (Vercel cron): every order with a tracking number that is not delivered yet (made in the last 60 days) is looked up again.
 // Only Vercel's cron may call it: it sends "Authorization: Bearer <CRON_SECRET>". Without CRON_SECRET set in Vercel nothing runs.
 export async function GET(req) {
+  const skipped = skipCron(req); if (skipped) return skipped;
   const sec = process.env.CRON_SECRET;
   if (!sec || req.headers.get('authorization') !== 'Bearer ' + sec) return Response.json({ error: 'No access' }, { status: 401 });
   const sql = await ordersDb();

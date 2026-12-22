@@ -1,6 +1,7 @@
 import { currentUser, isAdmin } from '../../../lib/user';
 import { db } from '../../../lib/db';
 import { REG, findIn, inspect, saveLast } from '../../../lib/siteregistry';
+import { skipCron } from '../../../lib/appid';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 // Site Inspector. READ ONLY: it reports; it never changes a setting and never stops any work.
@@ -8,6 +9,7 @@ export const maxDuration = 60;
 // POST {} : run the check now (admin, no tokens). POST {claude:true} : Claude looks for subtle conflicts (admin, only when pressed).
 async function last(sql) { const [r] = await sql`select value from settings where key = 'inspector:last'`; return (r && r.value) || { at: null, findings: [] }; }
 export async function GET(req) {
+  const skipped = skipCron(req); if (skipped) return skipped;
   const sec = process.env.CRON_SECRET;
   const sql = await db();
   if (sec && req.headers.get('authorization') === 'Bearer ' + sec) { const f = await inspect(); await saveLast(sql, f); return Response.json({ ok: true, n: f.length }); }

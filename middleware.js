@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authOn, readToken } from './lib/auth';
+import { appAllows } from './lib/appid';
 
 // Site gate.
 // - Once ADMIN_USER and ADMIN_PASSWORD are set in Vercel: everything needs a login (cookie), except the login page and the Revit add-in (/api/addin/*, which uses its API key).
@@ -8,6 +9,7 @@ export async function middleware(req) {
   const path = req.nextUrl.pathname;
   if (path.startsWith('/api/addin')) return;
   if (path === '/api/orders/cron') return; // Vercel's daily cron: the route checks its own CRON_SECRET
+  if (!appAllows(path)) { const home = req.nextUrl.clone(); home.pathname = '/'; home.search = ''; return NextResponse.redirect(home); }
   if (!authOn()) {
     if (req.method === 'GET' || req.method === 'HEAD') return;
     const h = req.headers.get('authorization') || '';
