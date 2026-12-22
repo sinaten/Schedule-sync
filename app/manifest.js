@@ -11,7 +11,9 @@ export default function manifest() {
     display: 'standalone',
     background_color: '#16262e',
     theme_color: '#16262e',
-    icons: [
+    icons: ap ? [
+      { src: '/logos/' + ap.id + '.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' },
+    ] : [
       { src: '/icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/icons/512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

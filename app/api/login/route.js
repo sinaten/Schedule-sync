@@ -30,11 +30,12 @@ export async function POST(req) {
     return Response.json({ error: 'Wrong username or password' }, { status: 401 });
   }
   await sql`delete from login_fails where ip = ${ip} or name = ${name}`;
-  const token = await makeToken(name, 24 * 30);
+  const keep = body.remember !== false; // checked (default) = stay signed in 30 days; unchecked = until the browser closes (12 h at most)
+  const token = await makeToken(name, keep ? 24 * 30 : 12);
   return new Response(JSON.stringify({ ok: true }), {
     headers: {
       'content-type': 'application/json',
-      'set-cookie': 'ss=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + 30 * 86400,
+      'set-cookie': 'ss=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax' + (keep ? '; Max-Age=' + 30 * 86400 : ''),
     },
   });
 }
