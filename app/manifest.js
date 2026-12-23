@@ -12,7 +12,9 @@ export default function manifest() {
     background_color: '#16262e',
     theme_color: '#16262e',
     icons: ap ? [
-      { src: '/logos/' + ap.id + '.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' },
+      { src: '/logos/' + ap.id + '-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/logos/' + ap.id + '-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/logos/' + ap.id + '-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ] : [
       { src: '/icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },

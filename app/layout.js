@@ -11,7 +11,7 @@ const AP = appInfo();
 export const metadata = {
   title: AP ? AP.name : 'Schedule Sync',
   robots: { index: false, follow: false },
-  icons: AP ? { icon: '/logos/' + AP.id + '.jpg', apple: '/logos/' + AP.id + '.jpg' } : { icon: '/icons/192', apple: '/icons/180' },
+  icons: AP ? { icon: [{ url: '/logos/' + AP.id + '-192.png', sizes: '192x192', type: 'image/png' }], apple: '/logos/' + AP.id + '-180.png' } : { icon: '/icons/192', apple: '/icons/180' },
   appleWebApp: { capable: true, title: AP ? AP.name : 'Schedule Sync', statusBarStyle: 'black-translucent' },
 };
 export const viewport = { themeColor: '#16262e', width: 'device-width', initialScale: 1, viewportFit: 'cover', maximumScale: 1, userScalable: false };
