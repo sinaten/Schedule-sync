@@ -8,12 +8,14 @@ import AlertBell from './AlertBell';
 import MaintOverlay from './MaintOverlay';
 import { appInfo } from '../lib/appid';
 import AppTabs from './AppTabs';
+import ThemeSwitch from './ThemeSwitch';
 const AP = appInfo();
 // Look of an app deployment (step 1 of the approved UI): this app's background picture, its accent colour and glass bars/cards on the existing pages. SKIN_OFF=1 switches it off. Only Paper white is skinned for now.
 const SKIN = AP && process.env.SKIN_OFF !== '1';
 // every white / near-white inline background (React writes it as #hex on the server and as rgb() after the browser changes it) and the white card classes of the pages
 const WHITES = [['#fff', 'rgb(255, 255, 255)'], ['#ffffff', 'rgb(255, 255, 255)'], ['white', 'white'], ['#fafbfc', 'rgb(250, 251, 252)'], ['#f7f5ef', 'rgb(247, 245, 239)'], ['#fffdf8', 'rgb(255, 253, 248)'], ['#fdfcf9', 'rgb(253, 252, 249)'], ['#faf9f5', 'rgb(250, 249, 245)'], ['#f4f3ee', 'rgb(244, 243, 238)'], ['#f1ede4', 'rgb(241, 237, 228)']];
 const GLASS_SEL = SKIN ? WHITES.flatMap(([h, r]) => ['background', 'background-color'].flatMap((p) => [h, r].flatMap((c) => [`body.app-skin [style*="${p}:${c};"]`, `body.app-skin [style*="${p}: ${c};"]`, `body.app-skin [style$="${p}:${c}"]`, `body.app-skin [style$="${p}: ${c}"]`]))).concat(['body.app-skin .hs .card', 'body.app-skin .hs .bar input', 'body.app-skin .hs .bar select', 'body.app-skin .ph-card', 'body.app-skin .ph-row', 'body.app-skin .ph-sec', 'body.app-skin .ph-in', 'body.app-skin .ph-btn', 'body.app-skin .ph-tabs button', 'body.app-skin .wxcap .cap', 'body.app-skin .list li', 'body.app-skin table']).join(',') : '';
+const GLASS_DARK = SKIN ? GLASS_SEL.replace(/body\.app-skin /g, 'body.app-skin.app-dark ') : '';
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
 const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:#e8f0ef url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:#e8f0ef!important}
@@ -23,6 +25,17 @@ body.app-skin th{background:rgba(95,179,171,.34)!important;color:#12312f!importa
 body.app-skin table{background:rgba(255,255,255,.3)!important}
 body.app-skin td{background:transparent!important;border-bottom-color:rgba(255,255,255,.55)}
 body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(47,127,120,.82)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.app-skin.app-dark{--ink:#e8f4f2;--mut:#9bb6b3;--line:rgba(255,255,255,.16);color:#e8f4f2;background-color:#0f1b1c;background-image:url(/bg/${AP.id}-d.jpg)}
+html:has(body.app-dark){background:#0f1b1c!important}
+@media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
+${GLASS_DARK}{background:rgba(20,40,44,.5)!important;border-color:rgba(255,255,255,.12)!important;color:#e8f4f2}
+body.app-skin.app-dark a{color:color-mix(in srgb,${AP.color} 60%,#fff)}
+body.app-skin.app-dark input,body.app-skin.app-dark select,body.app-skin.app-dark textarea{background:rgba(255,255,255,.08)!important;color:#e8f4f2!important;border-color:rgba(255,255,255,.18)!important}
+body.app-skin.app-dark .ms-top,body.app-skin.app-dark .ms-tabs-wrap,body.app-skin.app-dark .deskbar{background:rgba(18,32,34,.55)!important;color:#e8f4f2!important}
+body.app-skin.app-dark .deskbar a,body.app-skin.app-dark .deskbar span,body.app-skin.app-dark .deskbar svg{color:#e8f4f2!important}
+body.app-skin.app-dark th{background:rgba(95,179,171,.3)!important;color:#e8f4f2!important}
+body.app-skin.app-dark table{background:rgba(20,40,44,.4)!important}
+body.app-skin.app-dark .ms-btn svg{stroke:#e8f4f2}
 body.app-skin .deskbar{background:rgba(215,235,232,.28)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#1d4a46!important;border-bottom:1px solid rgba(255,255,255,.6);position:sticky;top:0;z-index:40;font-family:system-ui,Segoe UI,sans-serif}
 body.app-skin .deskbar a,body.app-skin .deskbar span,body.app-skin .deskbar svg{color:#1d4a46!important;font-weight:600}
 body.app-skin .ms-bot,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -47,11 +60,12 @@ export default async function Layout({ children }) {
     <html lang="en">
       <body className={SKIN ? 'app-skin' : undefined}>
         {SKIN && <style dangerouslySetInnerHTML={{ __html: skinCss }} />}
+        {SKIN && <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('ss-theme')==='dark')document.body.classList.add('app-dark')}catch(e){}" }} />}
         {u && !u.legacy && (
           <nav className="deskbar" style={bar}>
             <a href="/" style={link}>Jobs</a>
             {isAdmin(u) && <a href="/admin" style={link}>Admin</a>}
-            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 14 }}><AlertBell dark /><span style={{ opacity: 0.8 }}>{u.name} · {u.role}</span></span>
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 14 }}><ThemeSwitch /><AlertBell dark /><span style={{ opacity: 0.8 }}>{u.name} · {u.role}</span></span>
             <a href="/api/logout" style={link}>Sign out</a>
           </nav>
         )}
