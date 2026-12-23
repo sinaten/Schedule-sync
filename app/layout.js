@@ -9,6 +9,7 @@ import MaintOverlay from './MaintOverlay';
 import { appInfo } from '../lib/appid';
 import AppTabs from './AppTabs';
 import ThemeSwitch from './ThemeSwitch';
+import { darkTextCss, SINA } from '../lib/theme';
 const AP = appInfo();
 // Look of an app deployment (step 1 of the approved UI): this app's background picture, its accent colour and glass bars/cards on the existing pages. SKIN_OFF=1 switches it off. Only Paper white is skinned for now.
 const SKIN = AP && process.env.SKIN_OFF !== '1';
@@ -47,6 +48,7 @@ body.app-skin.app-dark{--ink:#e8f4f2;--mut:#9bb6b3;--line:rgba(255,255,255,.16);
 html:has(body.app-dark){background:#0f1b1c!important}
 @media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
 ${GLASS_DARK}{background:rgba(20,40,44,.5)!important;border-color:rgba(255,255,255,.12)!important;color:#e8f4f2}
+${darkTextCss()}
 body.app-skin.app-dark a{color:color-mix(in srgb,${AP.color} 60%,#fff)}
 body.app-skin.app-dark input,body.app-skin.app-dark select,body.app-skin.app-dark textarea{background:rgba(255,255,255,.08)!important;color:#e8f4f2!important;border-color:rgba(255,255,255,.18)!important}
 body.app-skin.app-dark .ms-top,body.app-skin.app-dark .ms-tabs-wrap,body.app-skin.app-dark .deskbar{background:rgba(18,32,34,.55)!important;color:#e8f4f2!important}
