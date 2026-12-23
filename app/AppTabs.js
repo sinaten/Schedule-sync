@@ -25,7 +25,7 @@ export default function AppTabs({ id, color }) {
   };
   const on = (p) => (p === '/' ? path === '/' : path.startsWith(p));
   const css = `.at{--ac:${color};--lab:color-mix(in srgb,${color} 70%,#0e2624);position:fixed;z-index:45;left:0;right:0;bottom:0;display:flex;padding:8px 4px max(env(safe-area-inset-bottom),12px);background:rgba(215,235,232,.26);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border-top:1px solid rgba(255,255,255,.55);font-family:system-ui,Segoe UI,Tahoma,sans-serif}
-.at>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font-size:11px;color:var(--lab);text-decoration:none;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.at>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font-size:12px;font-weight:500;color:var(--lab);text-decoration:none;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .at>.on{font-weight:400}
 .at i{display:block;width:42px;height:46px;background:center/contain no-repeat;flex:none}
 .at .ai{color:#6d3fd0;font-weight:600}.at .ai i{width:44px}
