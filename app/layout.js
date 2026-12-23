@@ -7,17 +7,22 @@ import GuidePanel from './GuidePanel';
 import AlertBell from './AlertBell';
 import MaintOverlay from './MaintOverlay';
 import { appInfo } from '../lib/appid';
+import AppTabs from './AppTabs';
 const AP = appInfo();
 // Look of an app deployment (step 1 of the approved UI): this app's background picture, its accent colour and glass bars/cards on the existing pages. SKIN_OFF=1 switches it off. Only Paper white is skinned for now.
 const SKIN = AP && process.env.SKIN_OFF !== '1';
+// every white / near-white inline background (React writes it as #hex on the server and as rgb() after the browser changes it) and the white card classes of the pages
+const WHITES = [['#fff', 'rgb(255, 255, 255)'], ['#ffffff', 'rgb(255, 255, 255)'], ['white', 'white'], ['#fafbfc', 'rgb(250, 251, 252)'], ['#f7f5ef', 'rgb(247, 245, 239)'], ['#fffdf8', 'rgb(255, 253, 248)'], ['#fdfcf9', 'rgb(253, 252, 249)'], ['#faf9f5', 'rgb(250, 249, 245)'], ['#f4f3ee', 'rgb(244, 243, 238)'], ['#f1ede4', 'rgb(241, 237, 228)']];
+const GLASS_SEL = SKIN ? WHITES.flatMap(([h, r]) => ['background', 'background-color'].flatMap((p) => [h, r].flatMap((c) => [`body.app-skin [style*="${p}:${c};"]`, `body.app-skin [style*="${p}: ${c};"]`, `body.app-skin [style$="${p}:${c}"]`, `body.app-skin [style$="${p}: ${c}"]`]))).concat(['body.app-skin .hs .card', 'body.app-skin .hs .bar input', 'body.app-skin .hs .bar select', 'body.app-skin .ph-card', 'body.app-skin .ph-row', 'body.app-skin .ph-sec', 'body.app-skin .ph-in', 'body.app-skin .ph-btn', 'body.app-skin .ph-tabs button', 'body.app-skin .wxcap .cap', 'body.app-skin .list li', 'body.app-skin table']).join(',') : '';
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
 const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:#e8f0ef url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:#e8f0ef!important}
 @media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
-body.app-skin .ms-top,body.app-skin .ms-bot,body.app-skin .ms-tabs-wrap,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:rgba(215,235,232,.28)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+body.app-skin .ms-bot,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.app-skin .ms-bot::after{background:transparent!important}
 body.app-skin .scroll,body.app-skin .status{background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.app-skin [style*="background:#fff"],body.app-skin [style*="background: #fff"],body.app-skin [style*="background:#ffffff"],body.app-skin [style*="background: rgb(255, 255, 255)"],body.app-skin [style*="background-color: rgb(255, 255, 255)"],body.app-skin [style*="background:white"],body.app-skin .hs .card,body.app-skin .hs .bar input,body.app-skin .hs .bar select,body.app-skin .list li,body.app-skin table{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+${GLASS_SEL}{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 body.app-skin .hs .card,body.app-skin .scroll{border-color:rgba(255,255,255,.55)!important}`;
 export const metadata = {
   title: AP ? AP.name : 'Schedule Sync',
@@ -45,6 +50,7 @@ export default async function Layout({ children }) {
           </nav>
         )}
         {u && !u.legacy && <MobileShell name={u.name} role={u.role} admin={isAdmin(u)} />}
+        {SKIN && u && !u.legacy && <AppTabs id={AP.id} color={AP.color} />}
         {isAdmin(u) && <IdScanner />}
         <GuidePanel />
         <MaintOverlay />
