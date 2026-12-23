@@ -1,26 +1,52 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
-// Sign-in form. Look comes from the app this deployment is (logo + colour); two themes: Graphite (dark) and Paper white (light).
-export default function LoginForm({ id, name, sub, color }) {
+// Sign-in page of an app deployment (approved render "login21", 22 Dec 2026).
+// One big sphere (the app logo) behind a glass card; Dark mode / Light mode switch on top; fits any screen without scrolling; starts below the notch.
+// The sphere is drawn twice: sharp outside the card, blurred inside the card (a normal backdrop blur mirrors the picture and makes extra gears).
+export default function LoginForm({ id, name, color }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState('dark');
+  const [clip, setClip] = useState({ a: '', b: '' });
+  const cardRef = useRef(null);
+  const rootRef = useRef(null);
+
   useEffect(() => {
     let t = null;
     try { t = localStorage.getItem('ss-theme'); } catch (e) { /* ignore */ }
-    if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     setTheme(t);
   }, []);
   const flip = (t) => { setTheme(t); try { localStorage.setItem('ss-theme', t); } catch (e) { /* ignore */ } };
+
+  const measure = useCallback(() => {
+    const c = cardRef.current, p = rootRef.current;
+    if (!c || !p) return;
+    const pr = p.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    const x = cr.left - pr.left, y = cr.top - pr.top, w = cr.width, h = cr.height, W = pr.width, H = pr.height, r = 22;
+    const rr = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+    setClip({ a: `path(evenodd,'M0 0H${W}V${H}H0Z ${rr}')`, b: `path('${rr}')` });
+  }, []);
+  useEffect(() => {
+    measure();
+    const t = setTimeout(measure, 120);
+    window.addEventListener('resize', measure);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && cardRef.current) { ro = new ResizeObserver(measure); ro.observe(cardRef.current); }
+    return () => { clearTimeout(t); window.removeEventListener('resize', measure); if (ro) ro.disconnect(); };
+  }, [measure, theme, err]);
+
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setErr('');
+    setInfo('');
     try {
       const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, remember }) });
       const j = await r.json().catch(() => ({}));
@@ -32,44 +58,70 @@ export default function LoginForm({ id, name, sub, color }) {
       setBusy(false);
     }
   }
+
   const dark = theme === 'dark';
-  const v = dark ? { bg: '#151515', card: '#1e1e1e', tx: '#eeeeee', mut: '#9a9a9a', bd: '#323232', inp: '#262626' } : { bg: '#F7F6F2', card: '#ffffff', tx: '#1b1b1b', mut: '#6f6f6f', bd: '#e0ded6', inp: '#ffffff' };
-  const css = `.lg{--ac:${color || '#5fb3ab'};--bg:${v.bg};--tx:${v.tx};--mut:${v.mut};--bd:${v.bd};--inp:${v.inp}}
-.lg{position:fixed;inset:0;overflow:auto;background:var(--bg);color:var(--tx);display:flex;justify-content:center;font-family:system-ui,Tahoma,sans-serif;z-index:50}
-.lg *{box-sizing:border-box}.lg .in{width:100%;max-width:400px;padding:18px 18px 40px}
-.lg .th{display:flex;gap:6px;justify-content:flex-end}.lg .th button{border:1px solid var(--bd);background:none;color:var(--mut);padding:5px 11px;border-radius:16px;font-size:12px}.lg .th button.on{background:var(--ac);color:#10201f;border-color:var(--ac)}
-.lg .logo{display:block;width:170px;height:170px;border-radius:30px;margin:10px auto 0;filter:saturate(.68) brightness(.92)}
-.lg h1{text-align:center;font-size:20px;margin:10px 0 2px}.lg .sub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px}
-.lg label.l{display:block;font-size:13px;color:var(--mut);margin:12px 4px 5px}
-.lg input[type=text],.lg input[type=password]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--inp);color:var(--tx);font-size:16px}
-.lg input:focus{outline:2px solid var(--ac);border-color:var(--ac)}
-.lg .f{position:relative}.lg .eye{position:absolute;right:6px;top:6px;width:42px;height:42px;border:0;background:none;color:var(--mut);font-size:18px}
-.lg .row{display:flex;justify-content:space-between;align-items:center;margin:14px 4px;font-size:14px}.lg .row label{display:flex;gap:8px;align-items:center}
-.lg input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px}
-.lg .go{width:100%;padding:15px;border:0;border-radius:12px;background:var(--ac);color:#10201f;font-size:16px;font-weight:bold}.lg .go:disabled{opacity:.5}
-.lg .note{font-size:12px;color:var(--mut);text-align:center;margin-top:14px;line-height:1.8}.lg .bad{color:#cf7268;text-align:center;margin-top:12px;font-size:14px}`;
+  const ac = color || '#5fb3ab';
+  const v = dark
+    ? { txt: '#eef3f3', mut: '#9fb0b0', card: 'rgba(20,26,28,.14)', bd: 'rgba(255,255,255,.14)', inp: 'rgba(255,255,255,.05)', on: '#0b1112', bgc: '#020809' }
+    : { txt: '#16201f', mut: '#51605f', card: 'rgba(255,255,255,.16)', bd: 'rgba(0,0,0,.12)', inp: 'rgba(255,255,255,.32)', on: '#ffffff', bgc: '#dde8e6' };
+  const css = `.lg{--ac:${ac};--txt:${v.txt};--mut:${v.mut};--card:${v.card};--bd:${v.bd};--in:${v.inp};--on:${v.on};--bgc:${v.bgc}}
+.lg{position:fixed;inset:0;z-index:50;overflow:hidden;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-family:system-ui,Segoe UI,Tahoma,sans-serif;color:var(--txt);
+background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--ac) 16%,var(--bgc)),var(--bgc) 72%);
+padding:max(clamp(34px,7.2cqh,58px),calc(env(safe-area-inset-top) + 14px)) 0 max(clamp(14px,3.4cqh,30px),calc(env(safe-area-inset-bottom) + 8px))}
+.lg *{box-sizing:border-box}
+.lg .L1,.lg .L2{position:absolute;inset:0;pointer-events:none}.lg .L2{filter:blur(16px)}
+.lg .orb{position:absolute;left:50%;top:50%;width:min(108cqw,62cqh);height:min(108cqw,62cqh);transform:translate(-50%,-50%);border-radius:50%;background:url(/logos/${id}-orb.png) center/126% no-repeat;opacity:.42;box-shadow:0 0 80px color-mix(in srgb,var(--ac) 40%,transparent)}
+@media (min-width:900px) and (orientation:landscape){.lg .orb{width:min(90cqw,72cqh);height:min(90cqw,72cqh)}.lg{padding-top:max(clamp(18px,4.5cqh,34px),calc(env(safe-area-inset-top) + 10px))}}
+.lg .tog{position:relative;display:flex;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px;margin-bottom:clamp(8px,2.2cqh,18px);flex:none}
+.lg .tog button{border:0;background:none;color:var(--mut);padding:clamp(4px,.9cqh,7px) 18px;border-radius:99px;font-size:13px;font-family:inherit}
+.lg .tog button.on{background:var(--ac);color:var(--on);font-weight:600}
+.lg .card{position:relative;width:min(92%,380px);flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2.6cqh,26px) 24px;border-radius:22px;background:var(--card);border:1px solid var(--bd)}
+@media (min-width:700px){.lg .card{width:420px;max-height:660px}}
+.lg h1{margin:4px 0 0;text-align:center;font-size:clamp(17px,2.9cqh,22px);color:var(--ac)}
+.lg label.l{display:block;font-size:clamp(10px,1.5cqh,12px);color:var(--mut);margin:0 0 3px}
+.lg .f{position:relative}
+.lg input[type=text],.lg input[type=password]{width:100%;height:clamp(34px,5.8cqh,46px);padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--txt);font-size:16px;font-family:inherit}
+.lg input[type=text]:focus,.lg input[type=password]:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
+.lg .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:34px;border:0;background:none;color:var(--mut);font-size:17px}
+.lg .rm{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);height:clamp(34px,5.8cqh,46px);padding:0 12px;border-radius:12px;background:var(--in);border:1px solid var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent);cursor:pointer}
+.lg .rm input{accent-color:var(--ac);width:16px;height:16px;margin:0}
+.lg .go,.lg .fid{width:100%;height:clamp(36px,6cqh,48px);border-radius:12px;font-size:15px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+.lg .go{border:0;background:var(--ac);color:var(--on);font-weight:700}.lg .go:disabled{opacity:.5}
+.lg .fid{margin-top:clamp(5px,1.2cqh,10px);border:1px solid var(--ac);background:var(--in);color:var(--ac);font-weight:600;font-size:14px;white-space:nowrap}
+.lg .note{font-size:clamp(9px,1.4cqh,11px);color:var(--mut);text-align:center;line-height:1.5}
+.lg .bad{color:#cf7268;text-align:center;font-size:13px;margin:6px 0 0}.lg .inf{color:var(--mut);text-align:center;font-size:12px;margin:6px 0 0}`;
+
   return (
-    <div className="lg">
+    <div className="lg" ref={rootRef}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className="in">
-        <div className="th"><button type="button" className={dark ? 'on' : ''} onClick={() => flip('dark')}>Graphite</button><button type="button" className={!dark ? 'on' : ''} onClick={() => flip('light')}>Paper white</button></div>
-        {id && <img className="logo" src={'/logos/' + id + '.jpg'} alt={name} />}
+      <div className="L1" style={{ clipPath: clip.a || undefined }}><div className="orb" /></div>
+      <div className="L2" style={{ clipPath: clip.b || undefined }}><div className="orb" /></div>
+      <div className="tog">
+        <button type="button" className={dark ? 'on' : ''} onClick={() => flip('dark')}>Dark mode</button>
+        <button type="button" className={!dark ? 'on' : ''} onClick={() => flip('light')}>Light mode</button>
+      </div>
+      <form className="card" ref={cardRef} onSubmit={submit}>
         <h1>{name || 'Schedule Sync'}</h1>
-        {sub && <div className="sub">{sub}</div>}
-        <form onSubmit={submit}>
+        <div>
           <label className="l" htmlFor="username">Username</label>
           <input name="username" id="username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus />
+        </div>
+        <div>
           <label className="l" htmlFor="password">Password</label>
           <div className="f">
             <input name="password" id="password" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
             <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? '🙈' : '👁'}</button>
           </div>
-          <div className="row"><label><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me (30 days)</label></div>
+        </div>
+        <label className="rm"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me (30 days)</label>
+        <div>
           <button type="submit" className="go" disabled={busy || !username || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <button type="button" className="fid" onClick={() => setInfo('Face ID / Fingerprint is not switched on yet. Sign in with your password for now.')}>☺ Sign in with Face ID / Fingerprint</button>
           {err && <p className="bad">{err}</p>}
-        </form>
-        <div className="note">"Remember me" only keeps you signed in on this phone.<br />Your phone can save the password, the site does not.</div>
-      </div>
+          {info && !err && <p className="inf">{info}</p>}
+        </div>
+        <div className="note">"Remember me" only keeps you signed in on this device.<br />Your phone can save the password, the site does not.</div>
+      </form>
     </div>
   );
 }

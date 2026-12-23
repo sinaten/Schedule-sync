@@ -7,5 +7,5 @@ const SUB = { field: 'Field · tools for technicians and inspectors', office: 'O
 export default function Login() {
   const ap = appInfo();
   if (!ap) return <LoginOld />; // the original full site keeps its original sign-in page
-  return <LoginForm id={ap ? ap.id : ''} name={ap ? ap.name : ''} sub={ap ? SUB[ap.id] : ''} color={ap ? ap.color : ''} />;
+  return <LoginForm id={ap.id} name={ap.name} color={ap.color} />;
 }
