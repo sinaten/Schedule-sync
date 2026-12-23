@@ -82,6 +82,7 @@ padding:max(clamp(34px,7.2cqh,58px),calc(env(safe-area-inset-top) + 14px)) 0 max
 .lg .f{position:relative}
 .lg input[type=text],.lg input[type=password]{width:100%;height:clamp(34px,5.8cqh,46px);padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--txt);font-size:16px;font-family:inherit}
 .lg input[type=text]:focus,.lg input[type=password]:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
+.lg input:-webkit-autofill,.lg input:-webkit-autofill:hover,.lg input:-webkit-autofill:focus{-webkit-text-fill-color:var(--txt);caret-color:var(--txt);-webkit-box-shadow:0 0 0 100px ${dark ? '#172224' : '#e3eeec'} inset;box-shadow:0 0 0 100px ${dark ? '#172224' : '#e3eeec'} inset;transition:background-color 600000s 0s}
 .lg .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:34px;border:0;background:none;color:var(--mut);font-size:17px}
 .lg .rm{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);height:clamp(34px,5.8cqh,46px);padding:0 12px;border-radius:12px;background:var(--in);border:1px solid var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent);cursor:pointer}
 .lg .rm input{accent-color:var(--ac);width:16px;height:16px;margin:0}
@@ -110,7 +111,7 @@ padding:max(clamp(34px,7.2cqh,58px),calc(env(safe-area-inset-top) + 14px)) 0 max
           <label className="l" htmlFor="password">Password</label>
           <div className="f">
             <input name="password" id="password" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-            <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? '🙈' : '👁'}</button>
+            <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{show ? (<><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>) : (<><path d="M3 12s3.6-5 9-5 9 5 9 5" /><path d="M6 15.2l-1.6 2M12 17v2.4M18 15.2l1.6 2" /></>)}</svg></button>
           </div>
         </div>
         <label className="rm"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me (30 days)</label>
