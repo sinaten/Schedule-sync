@@ -36,9 +36,9 @@ body.app-skin{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <button type="button" className="at-save" aria-label="Save changes" onClick={() => window.dispatchEvent(new Event('ss-save'))}>
+      {id !== 'office' && <button type="button" className="at-save" aria-label="Save changes" onClick={() => window.dispatchEvent(new Event('ss-save'))}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V3M8 21v-7h8v7" /></svg>
-      </button>
+      </button>}
       <nav className="at" aria-label="Main">
         <a href="/" className={on('/') ? 'on' : ''}><i style={img('home')} />Home</a>
         <a href="/#search" onClick={onSearch}><i className="s" style={search} />Search</a>
