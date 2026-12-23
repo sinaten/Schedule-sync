@@ -19,6 +19,10 @@ const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:#e8f0ef
 html:has(body.app-skin){background:#e8f0ef!important}
 @media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
 body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:rgba(215,235,232,.28)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+body.app-skin th{background:rgba(95,179,171,.34)!important;color:#12312f!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.app-skin table{background:rgba(255,255,255,.3)!important}
+body.app-skin td{background:transparent!important;border-bottom-color:rgba(255,255,255,.55)}
+body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(47,127,120,.82)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.app-skin .deskbar{background:rgba(215,235,232,.28)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#1d4a46!important;border-bottom:1px solid rgba(255,255,255,.6);position:sticky;top:0;z-index:40;font-family:system-ui,Segoe UI,sans-serif}
 body.app-skin .deskbar a,body.app-skin .deskbar span,body.app-skin .deskbar svg{color:#1d4a46!important;font-weight:600}
 body.app-skin .ms-bot,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
