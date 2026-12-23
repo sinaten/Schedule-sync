@@ -16,7 +16,9 @@ html:has(body.app-skin){background:#e8f0ef!important}
 @media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
 body.app-skin .ms-top,body.app-skin .ms-bot,body.app-skin .ms-tabs-wrap,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.app-skin .ms-bot::after{background:transparent!important}
-body.app-skin .scroll,body.app-skin .status{background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}`;
+body.app-skin .scroll,body.app-skin .status{background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.app-skin [style*="background:#fff"],body.app-skin [style*="background: #fff"],body.app-skin [style*="background:#ffffff"],body.app-skin [style*="background: rgb(255, 255, 255)"],body.app-skin [style*="background-color: rgb(255, 255, 255)"],body.app-skin [style*="background:white"],body.app-skin .hs .card,body.app-skin .hs .bar input,body.app-skin .hs .bar select,body.app-skin .list li,body.app-skin table{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.app-skin .hs .card,body.app-skin .scroll{border-color:rgba(255,255,255,.55)!important}`;
 export const metadata = {
   title: AP ? AP.name : 'Schedule Sync',
   robots: { index: false, follow: false },
