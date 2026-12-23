@@ -8,6 +8,15 @@ import AlertBell from './AlertBell';
 import MaintOverlay from './MaintOverlay';
 import { appInfo } from '../lib/appid';
 const AP = appInfo();
+// Look of an app deployment (step 1 of the approved UI): this app's background picture, its accent colour and glass bars/cards on the existing pages. SKIN_OFF=1 switches it off. Only Paper white is skinned for now.
+const SKIN = AP && process.env.SKIN_OFF !== '1';
+const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
+const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:#e8f0ef url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
+html:has(body.app-skin){background:#e8f0ef!important}
+@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
+body.app-skin .ms-top,body.app-skin .ms-bot,body.app-skin .ms-tabs-wrap,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.app-skin .ms-bot::after{background:transparent!important}
+body.app-skin .scroll,body.app-skin .status{background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}`;
 export const metadata = {
   title: AP ? AP.name : 'Schedule Sync',
   robots: { index: false, follow: false },
@@ -23,7 +32,8 @@ export default async function Layout({ children }) {
   const link = { color: '#fff', textDecoration: 'none', fontWeight: 600 };
   return (
     <html lang="en">
-      <body>
+      <body className={SKIN ? 'app-skin' : undefined}>
+        {SKIN && <style dangerouslySetInnerHTML={{ __html: skinCss }} />}
         {u && !u.legacy && (
           <nav className="deskbar" style={bar}>
             <a href="/" style={link}>Jobs</a>
