@@ -90,7 +90,7 @@ export default function Users() {
       <p><button style={{ padding: '8px 14px', fontSize: 15 }} onClick={() => share('')}>🔗 Share / copy site link</button></p>
       {last && <p style={{ background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: 8, padding: '8px 10px' }}>Password for <b>{last.user}</b>: <b style={{ fontFamily: 'monospace', fontSize: 16 }}>{last.pw}</b> <button style={{ marginLeft: 8 }} onClick={() => copyPw(last.pw)}>Copy</button> <button onClick={() => setLast(null)}>Hide</button></p>}
       <div className="scroll">
-        <table style={{ width: '100%' }}>
+        <table className="ut" style={{ width: '100%' }}>
           <thead><tr><th>User</th><th>Role</th><th>Jobs they can open</th><th>Password</th><th></th></tr></thead>
           <tbody>
             {d.users.map((u) => (
