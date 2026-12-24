@@ -126,11 +126,11 @@ export default function MobileShell({ name, role, admin, noTabs }) {
     }
     return () => { window.removeEventListener('scroll', save); clearTimeout(tm); if (t0) clearInterval(t0); };
   }, []);
-  // a fresh start of the app on the first page: open the last job page again (only once per start, so the Home button still works)
+  // (Sina Maint always starts on its Home) a fresh start of the app on the first page: open the last job page again (only once per start, so the Home button still works)
   useEffect(() => {
     let started = false; try { started = !!sessionStorage.getItem('ms-started'); sessionStorage.setItem('ms-started', '1'); } catch (e) {}
     const last = ss.get('ms-last');
-    if (!started && location.pathname === '/' && !location.search && last && /^\/j\//.test(last)) { ss.set('ms-return', last.split('?')[0]); location.replace(last); }
+    if (!noTabs && !started && location.pathname === '/' && !location.search && last && /^\/j\//.test(last)) { ss.set('ms-return', last.split('?')[0]); location.replace(last); }
   }, []);
   const back = () => { const last = ss.get('ms-last'); if (/^\/admin/.test(location.pathname) && last) { ss.set('ms-return', last.split('?')[0]); location.href = last; return; } if (history.length > 1) history.back(); else location.href = '/'; };
   return (
