@@ -1,4 +1,5 @@
 'use client';
+import { hexMix } from '../../lib/theme';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 // Sign-in page of an app deployment (approved render "login21", 22 Dec 2026).
@@ -61,9 +62,10 @@ export default function LoginForm({ id, name, color }) {
 
   const dark = theme === 'dark';
   const ac = color || '#5fb3ab';
+  const T = (pct, base) => hexMix(ac, pct, base);
   const v = dark
-    ? { txt: '#eef3f3', mut: '#9fb0b0', card: 'rgba(20,26,28,.14)', bd: 'rgba(255,255,255,.14)', inp: 'rgba(255,255,255,.05)', on: '#0b1112', bgc: '#020809' }
-    : { txt: '#16201f', mut: '#51605f', card: 'rgba(255,255,255,.16)', bd: 'rgba(0,0,0,.12)', inp: 'rgba(255,255,255,.32)', on: '#ffffff', bgc: '#dde8e6' };
+    ? { txt: T(6, [240, 243, 245]), mut: T(14, [160, 170, 178]), card: 'rgba(20,26,28,.14)', bd: 'rgba(255,255,255,.14)', inp: 'rgba(255,255,255,.05)', on: '#0b1112', bgc: T(8, [2, 6, 8]) }
+    : { txt: T(10, [22, 26, 30]), mut: T(12, [84, 94, 104]), card: 'rgba(255,255,255,.16)', bd: 'rgba(0,0,0,.12)', inp: 'rgba(255,255,255,.32)', on: '#ffffff', bgc: T(8, [222, 227, 231]) };
   const css = `.lg{--ac:${ac};--txt:${v.txt};--mut:${v.mut};--card:${v.card};--bd:${v.bd};--in:${v.inp};--on:${v.on};--bgc:${v.bgc}}
 .lg{position:fixed;inset:0;z-index:50;overflow:hidden;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-family:system-ui,Segoe UI,Tahoma,sans-serif;color:var(--txt);
 background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--ac) 16%,var(--bgc)),var(--bgc) 72%);
