@@ -140,9 +140,6 @@ export default function MobileShell({ name, role, admin }) {
         <div className="ms-right">
           <ThemeSwitch />
           <AlertBell />
-          <a className="ms-btn" href="/" aria-label="Home">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#141413" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7" /><path d="M6 10v9h12v-9" /></svg>
-          </a>
           <button type="button" className="ms-btn ms-av" aria-label="Profile and settings" aria-expanded={open} onClick={() => setOpen(!open)}>{initials(name)}</button>
         </div>
         {open && (

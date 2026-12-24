@@ -54,10 +54,10 @@ body.app-skin td{background:transparent!important;border-bottom-color:${LB(.65)}
 body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(${mixRgb(AC, 80, [24, 28, 32])},.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.app-skin.app-dark{--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK};background-color:${BGD};background-image:url(/bg/${AP.id}-d.jpg)}
 html:has(body.app-dark){background:${BGD}!important}
-body.app-skin .bell-pop{background:#fbfcfc!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body.app-skin.app-dark .bell-pop{background:#262a2f!important;border-color:rgba(255,255,255,.18)!important}
-body.app-skin.app-dark .bell-pop,body.app-skin.app-dark .bell-pop *{color:#e8ecef!important}
-body.app-skin.app-dark .bell-pop button[type=button]:last-child{background:#33383d!important}
+body.app-skin .bell-pop,html body.app-skin .ms-pop{background:${BGL}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.app-skin.app-dark .bell-pop,html body.app-skin.app-dark .ms-pop{background:${BGD}!important;border-color:rgba(255,255,255,.18)!important}
+body.app-skin.app-dark .bell-pop,body.app-skin.app-dark .bell-pop *,body.app-skin.app-dark .ms-pop,body.app-skin.app-dark .ms-pop *:not(.ms-out){color:${INK}!important}
+body.app-skin.app-dark .bell-pop button[type=button]:last-child{background:rgba(255,255,255,.08)!important}
 @media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
 ${GLASS_DARK}{background:${DK(.5)}!important;border-color:rgba(255,255,255,.12)!important;color:${INK}}
 ${darkTextCss().replaceAll('#e8f4f2', INK).replaceAll('#9bb6b3', MUT).replaceAll('#b5cfcc', MUT2)}
