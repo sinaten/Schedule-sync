@@ -1,0 +1,62 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+
+// Sina Maint home (phase 1): four sections, drilling down to equipment. Everyone sees everything for now; per-user access comes next.
+// The old Sites page stays one tap away (/?all=1). Nothing here changes any existing page.
+const S = {
+  mech: { n: 'Mechanical', img: 'mech', cats: { hvac: { n: 'HVAC', l: ['Ducts', 'Dampers', 'Coils', 'Fans'] }, pip: { n: 'Piping', l: ['Flanges and joints', 'Welding', 'Valves'] } } },
+  elec: { n: 'Electrical', img: 'elec', cats: { pow: { n: 'Power distribution', l: ['Panels', 'Transformers', 'Wiring and cables'] }, ctl: { n: 'Control and automation', l: ['PLC', 'Sensors'] }, tray: { n: 'Cable tray', l: ['Straight sections', 'Fittings', 'Covers'] } } },
+  sup: { n: 'Support', img: 'sup', flat: 1, cats: { sup: { n: 'Support', l: ['Base tracks', 'Hangers', 'Anchors', 'Pipe supports', 'Duct supports'] } } },
+  equip: { n: 'Equipment', img: 'equip', eq: 1, groups: [
+    { n: 'Mechanical equipment', l: [['Chiller', 'chiller'], ['AHU', 'ahu'], ['Booster Pump', 'pump']] },
+    { n: 'Electrical equipment', l: [['IMVG', 'imvg'], ['Vacuum Circuit Breaker', 'vcb'], ['Diesel Generator', 'gen']] },
+  ] },
+};
+const count = (d) => (d.eq ? d.groups.reduce((a, g) => a + g.l.length, 0) : Object.values(d.cats).reduce((a, c) => a + c.l.length, 0));
+const css = `
+.mh{max-width:560px;margin:0 auto}
+.mh h1{margin:4px 0 2px}.mh .sb{color:var(--mut);font-size:14px;margin-bottom:14px}
+.mh .bk{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:4px 0;margin-bottom:6px}
+.mh .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mh .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mh .t{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;text-align:center;cursor:pointer;font:inherit;color:var(--ink);display:block;width:100%}
+.mh .t b{display:block;font-size:15px;line-height:1.2}.mh .t small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.mh .g2 .t img{width:100%;height:96px;object-fit:contain;margin-bottom:10px}
+.mh .g3 .t{padding:10px 4px}.mh .g3 .t b{font-size:12.5px}.mh .g3 .t small{font-size:10px}.mh .g3 .t img{width:100%;height:62px;object-fit:contain;margin-bottom:8px}
+.mh .id{display:none}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
+.mh .gh{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:16px 4px 8px}
+.mh .list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}
+.mh .row:first-child{border-top:0}.mh .row small{display:block;color:var(--mut);font-size:12px}
+.mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
+`;
+const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
+export default function MaintHome() {
+  const [d, setD] = useState('');
+  const [c, setC] = useState('');
+  const D = d ? S[d] : null;
+  const back = () => { if (c) setC(''); else setD(''); };
+  const title = c ? D.cats[c].n : D ? D.n : 'Maintenance';
+  const sub = c ? 'Choose an item' : D ? (D.eq ? 'Choose a machine' : D.flat ? 'Choose an item' : 'Choose a category') : 'Pick a section';
+  let body;
+  if (!D) {
+    body = (<div className="g2">{Object.entries(S).map(([k, x]) => (<button key={k} className="t" onClick={() => { setD(k); if (x.flat) setC('sup'); }}><Img k={x.img} /><b>{x.n}</b><small>{count(x)} items</small></button>))}</div>);
+  } else if (D.eq) {
+    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t"><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
+  } else if (c) {
+    body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row"><div>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
+  } else {
+    body = (<div className="g2">{Object.entries(D.cats).map(([k, x]) => (<button key={k} className="t" onClick={() => setC(k)}><b>{x.n}</b><small>{x.l.length} items</small></button>))}</div>);
+  }
+  return (
+    <div className="mh">
+      <style>{css}</style>
+      {D && <button className="bk" onClick={back}>‹ Back</button>}
+      <h1>{title}</h1>
+      <div className="sb">{sub}</div>
+      {body}
+      {!D && <Link className="old" href="/?all=1">Sites and jobs</Link>}
+    </div>
+  );
+}

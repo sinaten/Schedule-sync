@@ -4,12 +4,16 @@ import { currentUser, canEdit } from '../lib/user';
 import { issuesDb } from '../lib/issues';
 import { homeWork } from '../lib/homework';
 import HomeWork from './HomeWork';
+import MaintHome from './MaintHome';
+import { APP_ID } from '../lib/appid';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 // Each Revit project has a job number (for example "8745 CLT"). The home page lists the jobs; a job page shows its 3D model and schedules.
-export default async function Home() {
+export default async function Home({ searchParams }) {
   const u = await currentUser();
+  // Sina Maint: the new sections home; the old Sites page stays at /?all=1
+  if (APP_ID === 'care' && !(searchParams && searchParams.all)) return (<main className="wide"><MaintHome /></main>);
   const sql = await db();
   // a regular user (not admin, not editor) sees only the sites where he has work; admins and editors keep the full Sites page
   if (u && !canEdit(u)) {
