@@ -519,9 +519,9 @@ export default function GuidePanel() {
       if (sw) { try { localStorage.setItem(chatKey(), JSON.stringify({ open: sw.open, msgs: sw.msgs })); } catch (e) { /* ignore */ } }
       const v = JSON.parse(localStorage.getItem(chatKey()) || 'null');
       if (v && Array.isArray(v.msgs)) { R.current.logged = v.msgs.slice(-20).length; const d0 = [...v.msgs].reverse().find((m) => m.draft); if (d0) R.current.dlog = JSON.stringify(d0.draft); setMsgs(v.msgs.slice(-20)); }
-      // a fresh start of the app (no session yet) opens on the page itself; the Sina window comes back only after a reload in the same session
+      // a fresh start of the app (no session yet) opens on the page itself; the Sina window never reopens by itself (only a project switch carries it over)
       let live = false; try { live = !!sessionStorage.getItem('sina-sid'); } catch (e) { /* ignore */ }
-      if (v && v.open && (live || sw)) { R.current.open = true; setOpen(true); fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; } }).catch(() => {}); }
+      if (v && v.open && sw) { R.current.open = true; setOpen(true); fetch('/api/guide', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j) { setSt(j); R.current.on = j.on; R.current.svOk = !!j.voice; } }).catch(() => {}); }
     } catch (e) { /* ignore */ }
     const f = () => {
       const r = R.current;
