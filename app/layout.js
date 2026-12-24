@@ -20,7 +20,7 @@ const GLASS_DARK = SKIN ? GLASS_SEL.replace(/body\.app-skin /g, 'body.app-skin.a
 const AC = AP ? AP.color : '#5fb3ab';
 const DK = (a) => `rgba(${mixRgb(AC, 12, [14, 16, 18])},${a})`;
 const LT = (a) => `rgba(${mixRgb(AC, 14, [225, 228, 231])},${a})`;
-const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]), BGD = hexMix(AC, 8, [12, 14, 16]), BGL = hexMix(AC, 10, [236, 238, 240]), DTX = hexMix(AC, 45, [24, 28, 32]), TXL = hexMix(AC, 30, [20, 24, 28]);
+const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]), MUT2 = hexMix(AC, 20, [182, 188, 194]), BGD = hexMix(AC, 8, [12, 14, 16]), BGL = hexMix(AC, 10, [236, 238, 240]), DTX = hexMix(AC, 45, [24, 28, 32]), TXL = hexMix(AC, 30, [20, 24, 28]);
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
 const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:${BGL}!important}
@@ -51,8 +51,8 @@ body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="b
 body.app-skin.app-dark{--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK};background-color:${BGD};background-image:url(/bg/${AP.id}-d.jpg)}
 html:has(body.app-dark){background:${BGD}!important}
 @media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
-${GLASS_DARK}{background:rgba(20,40,44,.5)!important;border-color:rgba(255,255,255,.12)!important;color:${INK}}
-${darkTextCss()}
+${GLASS_DARK}{background:${DK(.5)}!important;border-color:rgba(255,255,255,.12)!important;color:${INK}}
+${darkTextCss().replaceAll('#e8f4f2', INK).replaceAll('#9bb6b3', MUT).replaceAll('#b5cfcc', MUT2)}
 body.app-skin.app-dark a{color:color-mix(in srgb,${AP.color} 60%,#fff)}
 body.app-skin.app-dark input,body.app-skin.app-dark select,body.app-skin.app-dark textarea{background:rgba(255,255,255,.08)!important;color:${INK}!important;border-color:rgba(255,255,255,.18)!important}
 body.app-skin.app-dark .ms-top,body.app-skin.app-dark .ms-tabs-wrap,body.app-skin.app-dark .deskbar{background:${DK(.55)}!important;color:${INK}!important}

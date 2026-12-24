@@ -27,7 +27,7 @@ export default function ThemeSwitch() {
 .tsw svg{position:relative;z-index:1;width:24px;height:24px;margin:0 5px 0 3px}.tsw svg+svg{margin:0 0 0 4px}
 .tsw .su{color:#1d2b2a}.tsw .mo{color:#777}.tsw.d .su{color:#777}.tsw.d .mo{color:#1d2b2a}
 .tsw .g{position:absolute;left:-6px;right:-6px;bottom:-9px;height:5px;background:radial-gradient(ellipse at center,#fff 0,color-mix(in srgb,var(--acc) 70%,#fff) 18%,color-mix(in srgb,var(--acc) 55%,transparent) 40%,transparent 72%);pointer-events:none}
-body.app-dark .tsw{border-color:#cfe8e5}body.app-dark .tsw .su,body.app-dark .tsw .mo{color:#7a8f8d}body.app-dark .tsw.d .mo,body.app-dark .tsw:not(.d) .su{color:#e8f4f2}`;
+body.app-dark .tsw{border-color:color-mix(in srgb,var(--acc) 25%,#e6e8ea)}body.app-dark .tsw .su,body.app-dark .tsw .mo{color:color-mix(in srgb,var(--acc) 20%,#8a9096)}body.app-dark .tsw.d .mo,body.app-dark .tsw:not(.d) .su{color:#eef0f2}`;
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
