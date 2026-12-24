@@ -73,7 +73,7 @@ padding:max(clamp(34px,7.2cqh,58px),calc(env(safe-area-inset-top) + 14px)) 0 max
 .lg *{box-sizing:border-box}
 .lg .L1,.lg .L2{position:absolute;inset:0;pointer-events:none}.lg .L2{filter:blur(16px)}
 .lg .orb{position:absolute;left:50%;top:50%;width:min(108cqw,62cqh);height:min(108cqw,62cqh);transform:translate(-50%,-50%);border-radius:50%;background:url(/logos/${id}-orb.png) center/126% no-repeat;opacity:.42;box-shadow:0 0 80px color-mix(in srgb,var(--ac) 40%,transparent)}
-@media (min-width:900px) and (orientation:landscape){.lg .orb{width:min(${id === 'field' ? 99 : 90}cqw,${id === 'field' ? 79.2 : 72}cqh);height:min(${id === 'field' ? 99 : 90}cqw,${id === 'field' ? 79.2 : 72}cqh)}.lg{padding-top:max(clamp(18px,4.5cqh,34px),calc(env(safe-area-inset-top) + 10px))}}
+@media (min-width:900px) and (orientation:landscape){.lg .orb{width:min(90cqw,72cqh);height:min(90cqw,72cqh)}.lg{padding-top:max(clamp(18px,4.5cqh,34px),calc(env(safe-area-inset-top) + 10px))}}
 .lg .tog{position:relative;display:flex;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px;margin-bottom:clamp(8px,2.2cqh,18px);flex:none}
 .lg .tog button{border:0;background:none;color:var(--mut);padding:clamp(4px,.9cqh,7px) 18px;border-radius:99px;font-size:13px;font-family:inherit}
 .lg .tog button.on{background:var(--ac);color:var(--on);font-weight:600}

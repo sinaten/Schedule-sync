@@ -26,7 +26,7 @@ const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
 const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:${BGL}!important}
-@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto ${AP.id === 'field' ? 132 : 120}%}}
+@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
 body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
 body.app-skin .scroll:has(.ut){background:transparent!important;border:0!important;max-height:none!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.app-skin table.ut,body.app-skin table.ut tbody{display:block;background:transparent!important;width:100%}
