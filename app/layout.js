@@ -38,6 +38,8 @@ body.app-skin table.ut td:nth-child(3){width:210px}
 body.app-skin table.ut td:nth-child(4){flex:1 1 200px}
 body.app-skin table.ut td:nth-child(4) input{flex:1;min-width:80px;width:auto!important}
 body.app-skin table.ut td:nth-child(4) button{margin:0!important;flex:none}
+body.app-skin table.ut tr{flex-wrap:wrap;row-gap:8px}
+body.app-skin table.ut td:nth-child(4){flex-wrap:wrap;min-width:min(100%,300px)}
 body.app-skin table.ut td:nth-child(5){gap:6px;border-left:1px solid ${LB(.65)}!important;padding-left:10px!important}
 body.app-skin table.ut td:nth-child(3)>div{min-width:0!important;width:100%}
 body.app-skin table.ut button,body.app-skin table.ut input,body.app-skin table.ut select{border-radius:10px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5)!important;font-size:13px;padding:6px 10px;color:inherit;white-space:nowrap}
