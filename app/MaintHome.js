@@ -20,17 +20,18 @@ const css = `
 .mh .bk{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:4px 0;margin-bottom:6px}
 .mh .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mh .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mh .t{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;text-align:center;cursor:pointer;font:inherit;color:var(--ink);display:block;width:100%}
+.mh .t{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,.5) inset;border:1px solid var(--line);border-radius:18px;padding:14px 8px 12px;text-align:center;cursor:pointer;font:inherit;color:var(--ink);display:block;width:100%}
 .mh .t b{display:block;font-size:15px;line-height:1.2}.mh .t small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
 .mh .g2 .t img{width:100%;height:96px;object-fit:contain;margin-bottom:10px}
 .mh .g3 .t{padding:10px 4px}.mh .g3 .t b{font-size:12.5px}.mh .g3 .t small{font-size:10px}.mh .g3 .t img{width:100%;height:62px;object-fit:contain;margin-bottom:8px}
-.mh .id{display:none}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
+.mh .id{display:none}body.app-dark .mh .t,body.app-dark .mh .list{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
 .mh .gh{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:16px 4px 8px}
-.mh .list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mh .list{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}
 .mh .row:first-child{border-top:0}.mh .row small{display:block;color:var(--mut);font-size:12px}
-.mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
+.mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .row{justify-content:flex-start}.mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
+const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 export default function MaintHome() {
   const [d, setD] = useState('');
@@ -45,9 +46,9 @@ export default function MaintHome() {
   } else if (D.eq) {
     body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t"><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
   } else if (c) {
-    body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row"><div>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
+    body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row"><span className="ri"><CI k={c} /></span><div style={{ flex: 1 }}>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
   } else {
-    body = (<div className="g2">{Object.entries(D.cats).map(([k, x]) => (<button key={k} className="t" onClick={() => setC(k)}><b>{x.n}</b><small>{x.l.length} items</small></button>))}</div>);
+    body = (<div className="g2">{Object.entries(D.cats).map(([k, x]) => (<button key={k} className="t" onClick={() => setC(k)}><CI k={k} big /><b>{x.n}</b><small>{x.l.length} items</small></button>))}</div>);
   }
   return (
     <div className="mh">
