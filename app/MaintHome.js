@@ -34,13 +34,23 @@ const css = `
 .mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}
 .mh .row:first-child{border-top:0}.mh .row small{display:block;color:var(--mut);font-size:12px}
 .mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .ri .il,.mh .ri .id{width:44px;height:36px;object-fit:contain}.mh .row{cursor:pointer}.mh .ri img.id{display:none}body.app-dark .mh .ri img.il{display:none}body.app-dark .mh .ri img.id{display:block}.mh .row{justify-content:flex-start}@media (min-width:900px) and (orientation:landscape){.mh{max-width:none;margin-left:calc(50% - 50vw + 44px);margin-right:calc(50% - 50vw + 44px)}.mh .g2,.mh .g3,.mh .list,.mh .gh{width:min(560px,100%);margin-left:auto;margin-right:auto}.mh .gh{margin-top:16px}}
+.mh .jobc{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset}
+body.app-dark .mh .jobc{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}
+.mh .jl{width:60px;height:60px;flex:0 0 60px}.mh .jl img{width:60px;height:60px;object-fit:contain}.mh .jl img.id{display:none}body.app-dark .mh .jl img.il{display:none}body.app-dark .mh .jl img.id{display:block}
+.mh .jt{flex:1;min-width:0}.mh .jt small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)}.mh .jt b{display:block;font-size:16px;line-height:1.25}.mh .jt em{display:block;font-style:normal;font-size:12.5px;color:var(--mut)}.mh .jg{font-size:22px;color:var(--mut)}
+.mh .afm{padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.2)}.mh .afm select,.mh .afm input{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413}.mh .afb{display:flex;gap:8px;flex-wrap:wrap}.mh .afb button{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413;cursor:pointer}
 .mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 export default function MaintHome() {
   const [rec, setRec] = useState([]);
-  useEffect(() => { setRec(readRec()); }, []);
+  const [td, setTd] = useState({ job: null, admin: false, users: [] });
+  const [af, setAf] = useState(null);
+  const loadTd = () => fetch('/api/maint-today', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setTd({ job: j.job || null, admin: !!j.admin, users: j.users || [] }); }).catch(() => {});
+  useEffect(() => { setRec(readRec()); loadTd(); }, []);
+  const saveTd = async (clear) => { const r = await fetch('/api/maint-today', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(clear ? { username: af.username, clear: true } : af) }); if (r.ok) { setAf(null); loadTd(); } else { const j = await r.json().catch(() => ({})); alert(j.error || 'Could not save'); } };
+  const openJob = () => { const j = td.job; if (!j) return; push(j.title, "Today's job" + (j.machine ? ' · ' + j.machine : ''), 'orb'); setD('equip'); };
   const push = (n, sub, img) => { const r = [{ n, sub, img, t: Date.now() }, ...readRec().filter((x) => x.n !== n)].slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} setRec(r); };
   const [d, setD] = useState('');
   const [c, setC] = useState('');
@@ -65,9 +75,12 @@ export default function MaintHome() {
         {D && <button className="bk" onClick={back}>‹ Back</button>}
         <h1>{title}</h1>
         <div className="sb">{sub}</div>
+        {!D && td.job && (<button type="button" className="jobc" onClick={openJob}><span className="jl"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span><span className="jt"><small>TODAY'S JOB</small><b>{td.job.title}</b><em>{[td.job.machine, td.job.place].filter(Boolean).join(' · ')}</em></span><span className="jg">›</span></button>)}
       </div>
       {body}
-      {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
+      {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img === 'orb' ? <span className="ci"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span> : r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
+      {!D && td.admin && !af && <button type="button" className="old" style={{ background: 'none', border: 0, font: 'inherit', cursor: 'pointer', width: '100%' }} onClick={() => setAf({ username: td.users[0] || '', machine: '', title: '', place: '' })}>Assign today's job</button>}
+      {!D && td.admin && af && (<div className="list afm"><select value={af.username} onChange={(e) => setAf({ ...af, username: e.target.value })}>{td.users.map((x) => <option key={x}>{x}</option>)}</select><select value={af.machine} onChange={(e) => setAf({ ...af, machine: e.target.value })}><option value="">Machine (optional)</option>{S.equip.groups.flatMap((g) => g.l.map(([n]) => n)).map((n) => <option key={n}>{n}</option>)}</select><input placeholder="Job, e.g. Repair circuit breaker" value={af.title} onChange={(e) => setAf({ ...af, title: e.target.value })} /><input placeholder="Place, e.g. Panel room 2" value={af.place} onChange={(e) => setAf({ ...af, place: e.target.value })} /><div className="afb"><button type="button" onClick={() => saveTd(false)}>Save</button><button type="button" onClick={() => saveTd(true)}>Clear this person's job</button><button type="button" onClick={() => setAf(null)}>Cancel</button></div></div>)}
       {!D && <Link className="old" href="/?all=1">Sites and jobs</Link>}
     </div>
   );
