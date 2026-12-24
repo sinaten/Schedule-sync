@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 // Sina Maint home (phase 1): four sections, drilling down to equipment. Everyone sees everything for now; per-user access comes next.
@@ -14,6 +14,9 @@ const S = {
   ] },
 };
 const count = (d) => (d.eq ? d.groups.reduce((a, g) => a + g.l.length, 0) : Object.values(d.cats).reduce((a, c) => a + c.l.length, 0));
+const KEY = 'maint_recent_v1';
+const readRec = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+const when = (t) => { const d = Math.floor((Date.now() - t) / 86400000); if (d <= 0) return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString([], { weekday: 'short' }); };
 const css = `
 .mh{max-width:560px;margin:0 auto}
 .mh h1{margin:4px 0 2px}.mh .sb{color:var(--mut);font-size:14px;margin-bottom:14px}
@@ -29,12 +32,15 @@ const css = `
 .mh .list{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}
 .mh .row:first-child{border-top:0}.mh .row small{display:block;color:var(--mut);font-size:12px}
-.mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .row{justify-content:flex-start}@media (min-width:900px) and (orientation:landscape){.mh{max-width:min(500px,38vw);margin-left:calc(50% - 50vw + 44px);margin-right:0}}
+.mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .ri .il,.mh .ri .id{width:44px;height:36px;object-fit:contain}.mh .row{cursor:pointer}.mh .ri img.id{display:none}body.app-dark .mh .ri img.il{display:none}body.app-dark .mh .ri img.id{display:block}.mh .row{justify-content:flex-start}@media (min-width:900px) and (orientation:landscape){.mh{max-width:min(500px,38vw);margin-left:calc(50% - 50vw + 44px);margin-right:0}}
 .mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 export default function MaintHome() {
+  const [rec, setRec] = useState([]);
+  useEffect(() => { setRec(readRec()); }, []);
+  const push = (n, sub, img) => { const r = [{ n, sub, img, t: Date.now() }, ...readRec().filter((x) => x.n !== n)].slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} setRec(r); };
   const [d, setD] = useState('');
   const [c, setC] = useState('');
   const D = d ? S[d] : null;
@@ -45,9 +51,9 @@ export default function MaintHome() {
   if (!D) {
     body = (<div className="g2">{Object.entries(S).map(([k, x]) => (<button key={k} className="t" onClick={() => { setD(k); if (x.flat) setC('sup'); }}><Img k={x.img} /><b>{x.n}</b><small>{count(x)} items</small></button>))}</div>);
   } else if (D.eq) {
-    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t"><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
+    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t" onClick={() => push(n, g.n, k)}><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
   } else if (c) {
-    body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row"><span className="ri"><CI k={c} /></span><div style={{ flex: 1 }}>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
+    body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row" onClick={() => push(x, D.n + ' › ' + D.cats[c].n, 'c-' + c)}><span className="ri"><CI k={c} /></span><div style={{ flex: 1 }}>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
   } else {
     body = (<div className="g2">{Object.entries(D.cats).map(([k, x]) => (<button key={k} className="t" onClick={() => setC(k)}><CI k={k} big /><b>{x.n}</b><small>{x.l.length} items</small></button>))}</div>);
   }
@@ -58,6 +64,7 @@ export default function MaintHome() {
       <h1>{title}</h1>
       <div className="sb">{sub}</div>
       {body}
+      {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
       {!D && <Link className="old" href="/?all=1">Sites and jobs</Link>}
     </div>
   );
