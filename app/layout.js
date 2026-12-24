@@ -66,7 +66,9 @@ ${GLASS_DARK}{background:${DK(.5)}!important;border-color:rgba(255,255,255,.12)!
 ${darkTextCss().replaceAll('#e8f4f2', INK).replaceAll('#9bb6b3', MUT).replaceAll('#b5cfcc', MUT2)}
 body.app-skin.app-dark a{color:color-mix(in srgb,${AP.color} 60%,#fff)}
 body.app-skin.app-dark input,body.app-skin.app-dark select,body.app-skin.app-dark textarea{background:rgba(255,255,255,.08)!important;color:${INK}!important;border-color:rgba(255,255,255,.18)!important}
-body.app-skin.app-dark .ms-top,body.app-skin.app-dark .ms-tabs-wrap,body.app-skin.app-dark .deskbar{background:${DK(.55)}!important;color:${INK}!important}
+body.app-skin.app-dark .ms-top,body.app-skin.app-dark .ms-tabs-wrap,body.app-skin.app-dark .deskbar{background:${DK(.72)}!important;color:${INK}!important}
+body.app-skin.app-dark .ms-top svg{stroke:${INK}!important}
+body.app-skin.app-dark .ms-top .ms-btn,body.app-skin.app-dark .ms-top .ms-av{color:${INK}!important}
 body.app-skin.app-dark .deskbar a,body.app-skin.app-dark .deskbar span,body.app-skin.app-dark .deskbar svg{color:${INK}!important}
 body.app-skin.app-dark th{background:${DK(.5)}!important;color:${INK}!important}
 body.app-skin.app-dark table{background:${DK(.4)}!important}
