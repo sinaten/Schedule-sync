@@ -13,6 +13,7 @@ const SYN = {
   sensor: 'sensors', plc: 'plc control', tray: 'straight sections fittings covers',
 };
 const words = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').split(/\s+/).filter((w) => w.length > 1 && w !== 'and' && w !== 'the' && w !== 'is' && w !== 'my' && w !== 'not');
+const lev = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
 export const searchMaint = (q) => {
   const toks = words(q);
   if (!toks.length) return [];
@@ -21,7 +22,11 @@ export const searchMaint = (q) => {
   const direct = new Set(toks);
   return maintIndex().map((it) => {
     const hay = words(it.n + ' ' + it.sub); let sc = 0;
-    for (const w of ex) { if (hay.some((h) => h === w || (w.length > 3 && (h.startsWith(w) || w.startsWith(h) && h.length > 3)))) sc += direct.has(w) ? 3 : 1; }
+    for (const w of ex) {
+      const isD = direct.has(w);
+      if (hay.some((h) => h === w || (w.length > 3 && w.startsWith(h) && h.length > 3) || h.startsWith(w) && (w.length > 3 || isD))) sc += isD ? 3 : 1;
+      else if (isD && w.length >= 5 && hay.some((h) => lev(h, w) <= 1)) sc += 2; // a small typing mistake (chiler, brekaer)
+    }
     if (it.kind === 'Machine') sc += sc ? 0.5 : 0;
     return { it, sc };
   }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 6).map((x) => x.it);
@@ -29,13 +34,14 @@ export const searchMaint = (q) => {
 const css = `
 .ms2-dim{position:fixed;inset:0;z-index:43;background:rgba(0,0,0,.35)}
 .ms2{position:fixed;z-index:44;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));border-radius:24px;padding:16px;background:var(--bgc,#e2e5e9);color:var(--ink,#1b1f24);box-shadow:0 10px 30px rgba(0,0,0,.28);overflow:auto;border:1px solid rgba(128,128,128,.25)}
+.ms2-kb-x{}@media (max-width:767px){body.ms2-kb .at{display:none!important}}
 .ms2 h3{margin:0 0 8px;font-size:20px}
 .ms2 .sbx{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);border-radius:18px;padding:6px 8px 6px 14px}
 .ms2 input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:inherit;outline:0;padding:8px 0}
 .ms2 .mic{width:42px;height:42px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.7);color:#3a4654;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
 .ms2 .mic.on{background:#7d8a99;color:#fff;box-shadow:0 0 0 6px rgba(125,138,153,.3)}
 .ms2 .msg{margin:10px 0;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.4);border:1px solid rgba(0,0,0,.1);font-size:13.5px}
-.ms2 .rc{display:flex;gap:12px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.4);border:1px solid rgba(0,0,0,.1);cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.ms2 .rl{max-height:204px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}.ms2 .rc{display:flex;gap:12px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.4);border:1px solid rgba(0,0,0,.1);cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
 .ms2 .rc img{width:54px;height:40px;object-fit:contain;flex:none}.ms2 .rc img.id{display:none}.ms2 .rc small{display:block;opacity:.6}
 .ms2 .gh2{font-size:12px;letter-spacing:.08em;opacity:.6;margin:12px 0 4px}.ms2 .chip{display:inline-block;margin:3px 4px 3px 0;padding:6px 10px;border-radius:14px;background:rgba(0,0,0,.07);font-size:13px;cursor:pointer;border:0;color:inherit;font-family:inherit}
 body.app-dark .ms2{border-color:rgba(255,255,255,.14)}body.app-dark .ms2 .sbx,body.app-dark .ms2 .msg,body.app-dark .ms2 .rc{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}body.app-dark .ms2 .chip{background:rgba(255,255,255,.1)}body.app-dark .ms2 .mic{background:rgba(255,255,255,.12);color:#eef1f4;border-color:rgba(255,255,255,.2)}
@@ -48,6 +54,7 @@ export default function MaintSearch() {
   const [kb, setKb] = useState(0);
   const [lis, setLis] = useState(false);
   const [note, setNote] = useState('');
+  const [foc, setFoc] = useState(false);
   const inp = useRef(null), rec = useRef(null);
   useEffect(() => {
     const t = () => setOpen((o) => !o);
@@ -61,6 +68,9 @@ export default function MaintSearch() {
     f(); vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
     return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
   }, [open]);
+  // while the keyboard is up the bottom bar stays hidden (it is under the keyboard, not between the keyboard and the popup)
+  const typing = foc || kb > 0;
+  useEffect(() => { document.body.classList.toggle('ms2-kb', open && typing); return () => document.body.classList.remove('ms2-kb'); }, [open, typing]);
   const res = searchMaint(q);
   const pick = (it) => {
     const p = { n: it.n, sub: it.sub, img: it.img, d: it.d, c: it.c };
@@ -79,21 +89,22 @@ export default function MaintSearch() {
     setNote(''); setLis(true); try { r.start(); } catch { setLis(false); }
   };
   if (!open) return null;
-  const bottom = kb > 0 ? kb + 12 : 96;
+  const phone = typeof window !== 'undefined' && window.innerWidth < 768;
+  const bottom = typing ? (kb > 0 ? kb + 12 : (phone ? 12 : 96)) : 96;
   return (
     <>
       <style>{css}</style>
       <div className="ms2-dim" onClick={() => setOpen(false)} />
-      <div className="ms2" style={{ bottom: `calc(${kb > 0 ? kb + 12 + 'px' : '96px + env(safe-area-inset-bottom)'})`, maxHeight: `calc(100dvh - ${bottom + 80}px)` }} role="dialog" aria-label="Search">
+      <div className="ms2" style={{ bottom: typing && (kb > 0 || phone) ? bottom + 'px' : 'calc(96px + env(safe-area-inset-bottom))', maxHeight: `calc(100dvh - ${bottom + 90}px)` }} role="dialog" aria-label="Search">
         <h3>Search</h3>
         <div className="sbx">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ opacity: 0.6, flex: 'none' }}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.5-4.5" /></svg>
-          <input ref={inp} value={q} onChange={(e) => setQ(e.target.value)} placeholder={lis ? 'Listening… say what you need' : 'e.g. my breaker is not closing'} autoComplete="off" enterKeyHint="search" />
+          <input ref={inp} onFocus={() => setFoc(true)} onBlur={() => setFoc(false)} value={q} onChange={(e) => setQ(e.target.value)} placeholder={lis ? 'Listening… say what you need' : 'e.g. my breaker is not closing'} autoComplete="off" enterKeyHint="search" />
           <button type="button" className={'mic' + (lis ? ' on' : '')} onClick={mic} aria-label="Speak"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7" /></svg></button>
         </div>
         {note && <div className="msg">{note}</div>}
-        {q.trim() && <div className="msg">{res.length ? `Found ${res.length} match${res.length > 1 ? 'es' : ''} in Maintenance for “${q.trim()}”.` : `Nothing found for “${q.trim()}”. Try other words.`}</div>}
-        {res.map((it) => { const [l, d] = imgPair(it.img); return (<button type="button" key={it.n + it.sub} className="rc" onClick={() => pick(it)}><img className="il" src={l} alt="" /><img className="id" src={d} alt="" /><div style={{ flex: 1 }}><b>{it.n}</b><small>{it.sub}</small></div></button>); })}
+        {q.trim() && <div className="msg">{res.length ? (res.length > 1 ? `Is it one of these? (${res.length})` : 'Is this what you need?') : `Nothing found for “${q.trim()}”. Try other words.`}</div>}
+        {res.length > 0 && <div className="rl">{res.map((it) => { const [l, d] = imgPair(it.img); return (<button type="button" key={it.n + it.sub} className="rc" onClick={() => pick(it)}><img className="il" src={l} alt="" /><img className="id" src={d} alt="" /><div style={{ flex: 1 }}><b>{it.n}</b><small>{it.sub}</small></div></button>); })}</div>}
         {!q.trim() && (<><div className="gh2">TRY</div>{['breaker', 'chiller', 'wiring', 'flange'].map((w) => <button type="button" key={w} className="chip" onClick={() => setQ(w)}>{w}</button>)}</>)}
       </div>
     </>
