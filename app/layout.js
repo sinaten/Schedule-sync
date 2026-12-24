@@ -48,7 +48,7 @@ body.app-skin.app-dark table.ut button,body.app-skin.app-dark table.ut input,bod
 body.app-skin th{background:${LT(.34)}!important;color:${TXL}!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 body.app-skin table{background:${LW(.35)}!important}
 body.app-skin td{background:transparent!important;border-bottom-color:rgba(255,255,255,.55)}
-body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(47,127,120,.82)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(${mixRgb(AC, 80, [24, 28, 32])},.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.app-skin.app-dark{--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK};background-color:${BGD};background-image:url(/bg/${AP.id}-d.jpg)}
 html:has(body.app-dark){background:${BGD}!important}
 @media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
