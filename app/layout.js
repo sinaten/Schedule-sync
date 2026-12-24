@@ -7,7 +7,7 @@ import GuidePanel from './GuidePanel';
 import AlertBell from './AlertBell';
 import DeskAvatar from './DeskAvatar';
 import MaintOverlay from './MaintOverlay';
-import { appInfo } from '../lib/appid';
+import { appInfo, APP_ID } from '../lib/appid';
 import AppTabs from './AppTabs';
 import ThemeSwitch from './ThemeSwitch';
 import { darkTextCss, SINA, mixRgb, hexMix } from '../lib/theme';
@@ -113,7 +113,7 @@ export default async function Layout({ children }) {
             <a href="/api/logout" style={link}>Sign out</a>
           </nav>
         )}
-        {u && !u.legacy && <MobileShell name={u.name} role={u.role} admin={isAdmin(u)} />}
+        {u && !u.legacy && <MobileShell name={u.name} role={u.role} admin={isAdmin(u)} noTabs={APP_ID === 'care'} />}
         {SKIN && u && !u.legacy && <AppTabs id={AP.id} color={AP.color} />}
         {isAdmin(u) && <IdScanner />}
         <GuidePanel />

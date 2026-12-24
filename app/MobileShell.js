@@ -16,9 +16,11 @@ function initials(n) {
 // Remembers where the person was while the browser stays open (localStorage): the tab of a job, the last job page (for the way back from Admin) and the scroll place of a page.
 const ss = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
-export default function MobileShell({ name, role, admin }) {
+export default function MobileShell({ name, role, admin, noTabs }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('follow');
+  const [tab, setTab0] = useState(noTabs ? 'ai' : 'follow');
+  // Sina Maint has no Inspection / Follow-up: only the AI page
+  const setTab = (t) => setTab0(noTabs ? 'ai' : t);
   const [pending, setPending] = useState(0);
   // the 3D model window is mounted a moment after the AI tab is shown: the AI page is still hidden in the very first moment, and a model moved into a hidden window stays blank
   const [slotOn, setSlotOn] = useState(false);
@@ -157,8 +159,8 @@ export default function MobileShell({ name, role, admin }) {
         )}
       </header>
       {job && (<div className="ms-tabs-wrap"><div className="ms-tabs" role="tablist" aria-label="Inspection and follow-up">
-        <button type="button" role="tab" aria-selected={tab === 'issues'} className={'ms-tab ms-tab-i' + (tab === 'issues' ? ' on' : '')} onClick={() => setTab('issues')}><i />Inspection</button>
-        <button type="button" role="tab" aria-selected={tab === 'follow'} className={'ms-tab ms-tab-f' + (tab === 'follow' ? ' on' : '')} onClick={() => setTab('follow')}><i />Follow-up</button>
+        {!noTabs && <button type="button" role="tab" aria-selected={tab === 'issues'} className={'ms-tab ms-tab-i' + (tab === 'issues' ? ' on' : '')} onClick={() => setTab('issues')}><i />Inspection</button>}
+        {!noTabs && <button type="button" role="tab" aria-selected={tab === 'follow'} className={'ms-tab ms-tab-f' + (tab === 'follow' ? ' on' : '')} onClick={() => setTab('follow')}><i />Follow-up</button>}
         <button type="button" role="tab" aria-selected={tab === 'ai'} className={'ms-tab ms-tab-a' + (tab === 'ai' ? ' on' : '')} onClick={() => setTab('ai')}><i />AI</button>
       </div></div>)}
       <div className="ms-spacer" />
