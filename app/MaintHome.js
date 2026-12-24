@@ -24,7 +24,7 @@ const css = `
 .mh .t b{display:block;font-size:15px;line-height:1.2}.mh .t small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
 .mh .g2 .t img{width:100%;height:96px;object-fit:contain;margin-bottom:10px}
 .mh .g3 .t{padding:10px 4px}.mh .g3 .t b{font-size:12.5px}.mh .g3 .t small{font-size:10px}.mh .g3 .t img{width:100%;height:62px;object-fit:contain;margin-bottom:8px}
-.mh .id{display:none}body.app-dark .mh .t,body.app-dark .mh .list{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
+.mh .id{display:none}body.app-dark .mh .bk,body.app-dark .mh .sb,body.app-dark .mh .old{color:#fff}body.app-dark .mh .t,body.app-dark .mh .list{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
 .mh .gh{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:16px 4px 8px}
 .mh .list{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}

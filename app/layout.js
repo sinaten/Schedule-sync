@@ -24,7 +24,7 @@ const LW = (a) => `rgba(${mixRgb(AC, 5, [240, 242, 245])},${a})`;
 const LT = (a) => `rgba(${mixRgb(AC, 14, [225, 228, 231])},${a})`;
 const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]), MUT2 = hexMix(AC, 20, [182, 188, 194]), BGD = hexMix(AC, 6, [31, 34, 38]), BGL = hexMix(AC, 6, [232, 235, 238]), DTX = hexMix(AC, 45, [24, 28, 32]), TXL = hexMix(AC, 30, [20, 24, 28]);
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
-const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
+const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};min-height:100vh;min-height:100dvh;background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:${BGL}!important}
 @media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
 body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
