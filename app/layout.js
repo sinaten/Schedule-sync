@@ -67,7 +67,13 @@ body.app-skin .ms-bot,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .
 body.app-skin .ms-bot::after{background:transparent!important}
 body.app-skin .scroll,body.app-skin .status{background:${LW(.7)}!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 ${GLASS_SEL}{background:${LW(.55)}!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-body.app-skin .hs .card,body.app-skin .scroll{border-color:rgba(255,255,255,.55)!important}`;
+body.app-skin .hs .card,body.app-skin .scroll{border-color:rgba(255,255,255,.55)!important}
+.gf{position:relative;width:104px;height:84px;margin:0 auto}
+.gl{position:absolute;inset:0;clip-path:url(#gfc);-webkit-clip-path:url(#gfc);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(${mixRgb(AC, 60, [150, 156, 164])},.3))}
+.gf .ol{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(60,70,80,.25))}.gf .ol path{stroke:#fff;stroke-opacity:.95}
+body.app-skin.app-dark .gl{background:linear-gradient(135deg,rgba(${mixRgb(AC, 25, [220, 226, 234])},.38),rgba(${mixRgb(AC, 40, [120, 130, 142])},.12))}
+body.app-skin.app-dark .gf .ol{filter:drop-shadow(0 0 5px rgba(${mixRgb(AC, 30, [190, 204, 218])},.25))}body.app-skin.app-dark .gf .ol path{stroke:${INK};stroke-opacity:.6}
+`;
 export const metadata = {
   title: AP ? AP.name : 'Schedule Sync',
   robots: { index: false, follow: false },
@@ -85,6 +91,7 @@ export default async function Layout({ children }) {
     <html lang="en">
       <body className={SKIN ? 'app-skin' : undefined}>
         {SKIN && <style dangerouslySetInnerHTML={{ __html: skinCss }} />}
+        {SKIN && <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><clipPath id="gfc" clipPathUnits="objectBoundingBox"><path transform="scale(0.015625 0.019231)" d="M2 8a4 4 0 0 1 4-4h16l6 6h30a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" /></clipPath></svg>}
         {SKIN && <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('ss-theme')==='dark')document.body.classList.add('app-dark')}catch(e){}" }} />}
         {u && !u.legacy && (
           <nav className="deskbar" style={bar}>

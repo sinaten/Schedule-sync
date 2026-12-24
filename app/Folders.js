@@ -1,3 +1,4 @@
+import GlassFolder from './GlassFolder';
 import { visitsDb, canManage } from '../lib/visits';
 import { getRules, limitFor, within } from '../lib/mediarules';
 import { getLoc } from '../lib/locrules';
@@ -25,7 +26,7 @@ function Folder({ href, children, sub, pct }) {
   const tot = pct ? pct.g + pct.o + pct.r : 0;
   return (
     <a href={href} style={{ width: 140, textDecoration: 'none', color: 'inherit', textAlign: 'center', display: 'block' }}>
-      <svg width="72" height="58" viewBox="0 0 64 52" aria-hidden="true"><path d="M2 8a4 4 0 0 1 4-4h16l6 6h30a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#F2B63A" /></svg>
+      <GlassFolder />
       <div style={{ fontSize: 14, fontWeight: 600, wordBreak: 'break-word' }}>{children}</div>
       <div className="muted" style={{ fontSize: 12 }}>{sub}</div>
       {tot > 0 && (

@@ -1,3 +1,4 @@
+import GlassFolder from '../GlassFolder';
 import { notFound } from 'next/navigation';
 import { currentUser, canJob, canEdit } from '../../lib/user';
 import { visitsDb } from '../../lib/visits';
@@ -32,7 +33,7 @@ export default async function Media({ searchParams }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
         {jobs.map((r) => (
           <a key={r.job} href={'/media?job=' + encodeURIComponent(r.job)} style={{ width: 140, textDecoration: 'none', color: 'inherit', textAlign: 'center', display: 'block' }}>
-            <svg width="72" height="58" viewBox="0 0 64 52" aria-hidden="true"><path d="M2 8a4 4 0 0 1 4-4h16l6 6h30a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#F2B63A" /></svg>
+            <GlassFolder />
             <div style={{ fontSize: 14, fontWeight: 600, wordBreak: 'break-word' }}>{r.job}</div>
             <div className="muted" style={{ fontSize: 12 }}>{r.files} {r.files === 1 ? 'file' : 'files'}</div>
           </a>
