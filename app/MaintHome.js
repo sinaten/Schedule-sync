@@ -13,6 +13,15 @@ const S = {
     { n: 'Electrical equipment', l: [['IMVG', 'imvg'], ['Vacuum Circuit Breaker', 'vcb'], ['Diesel Generator', 'gen']] },
   ] },
 };
+// Search index (used by MaintSearch): every machine and item with where it lives
+export const maintIndex = () => {
+  const out = [];
+  for (const [dk, d] of Object.entries(S)) {
+    if (d.eq) for (const g of d.groups) for (const [n, k] of g.l) out.push({ n, sub: g.n, img: k, d: 'equip', c: '', kind: 'Machine' });
+    else for (const [ck, c] of Object.entries(d.cats)) { for (const x of c.l) out.push({ n: x, sub: d.n + ' › ' + c.n, img: 'c-' + ck, d: dk, c: ck, kind: 'Item' }); }
+  }
+  return out;
+};
 const count = (d) => (d.eq ? d.groups.reduce((a, g) => a + g.l.length, 0) : Object.values(d.cats).reduce((a, c) => a + c.l.length, 0));
 const KEY = 'maint_recent_v1';
 const readRec = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
@@ -49,6 +58,14 @@ export default function MaintHome() {
   const [af, setAf] = useState(null);
   const loadTd = () => fetch('/api/maint-today', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : (setTd((t) => ({ ...t, err: 'Today\'s job: error ' + r.status })), null))).then((j) => { if (j) setTd({ job: j.job || null, admin: !!j.admin, users: j.users || [] }); }).catch(() => {});
   useEffect(() => { setRec(readRec()); loadTd(); }, []);
+  // a result picked in the Search popup: remember it as recently opened and go to its place
+  useEffect(() => {
+    const go = (p) => { if (!p || !p.n) return; push(p.n, p.sub, p.img); setD(p.d || ''); setC(p.c || ''); };
+    try { const raw = sessionStorage.getItem('maint_pick'); if (raw) { sessionStorage.removeItem('maint_pick'); go(JSON.parse(raw)); } } catch {}
+    const f = (e) => go(e.detail);
+    window.addEventListener('maint-pick', f);
+    return () => window.removeEventListener('maint-pick', f);
+  }, []);
   const saveTd = async (clear) => { const r = await fetch('/api/maint-today', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(clear ? { username: af.username, clear: true } : af) }); if (r.ok) { setAf(null); loadTd(); } else { const j = await r.json().catch(() => ({})); alert(j.error || 'Could not save'); } };
   const openJob = () => { const j = td.job; if (!j) return; push(j.title, "Today's job" + (j.machine ? ' · ' + j.machine : ''), 'orb'); setD('equip'); };
   const push = (n, sub, img) => { const r = [{ n, sub, img, t: Date.now() }, ...readRec().filter((x) => x.n !== n)].slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} setRec(r); };
