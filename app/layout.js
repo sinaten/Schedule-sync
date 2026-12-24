@@ -5,6 +5,7 @@ import MobileShell from './MobileShell';
 import IdScanner from './IdScanner';
 import GuidePanel from './GuidePanel';
 import AlertBell from './AlertBell';
+import DeskAvatar from './DeskAvatar';
 import MaintOverlay from './MaintOverlay';
 import { appInfo } from '../lib/appid';
 import AppTabs from './AppTabs';
@@ -24,9 +25,10 @@ const LW = (a) => `rgba(${mixRgb(AC, 5, [240, 242, 245])},${a})`;
 const LT = (a) => `rgba(${mixRgb(AC, 14, [225, 228, 231])},${a})`;
 const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]), MUT2 = hexMix(AC, 20, [182, 188, 194]), BGD = hexMix(AC, 6, [31, 34, 38]), BGL = hexMix(AC, 6, [232, 235, 238]), DTX = hexMix(AC, 45, [24, 28, 32]), TXL = hexMix(AC, 30, [20, 24, 28]);
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
-const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};min-height:100vh;min-height:100dvh;background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
+const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};--bgc:${BGL};min-height:100vh;min-height:100dvh;background:transparent}
+body.app-skin::before{content:"";position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat}
 html:has(body.app-skin){background:${BGL}!important}
-@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
+@media (min-width:900px){body.app-skin::before{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
 body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
 body.app-skin .scroll:has(.ut){background:transparent!important;border:0!important;max-height:none!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.app-skin table.ut,body.app-skin table.ut tbody{display:block;background:transparent!important;width:100%}
@@ -52,13 +54,14 @@ body.app-skin th{background:${LT(.34)}!important;color:${TXL}!important;-webkit-
 body.app-skin table{background:${LW(.35)}!important}
 body.app-skin td{background:transparent!important;border-bottom-color:${LB(.65)}}
 body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(${mixRgb(AC, 80, [24, 28, 32])},.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.app-skin.app-dark{--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK};background-color:${BGD};background-image:url(/bg/${AP.id}-d.jpg)}
+body.app-skin.app-dark{--bgc:${BGD};--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK}}
+body.app-skin.app-dark::before{background-image:url(/bg/${AP.id}-d.jpg)}
 html:has(body.app-dark){background:${BGD}!important}
 html body.app-skin .bell-pop,html body.app-skin .ms-pop{background:${BGL}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html body.app-skin.app-dark .bell-pop,html body.app-skin.app-dark .ms-pop{background:${BGD}!important;border-color:rgba(255,255,255,.18)!important}
 html body.app-skin.app-dark .bell-pop,html body.app-skin.app-dark .bell-pop *,body.app-skin.app-dark .ms-pop,body.app-skin.app-dark .ms-pop *:not(.ms-out){color:${INK}!important}
 body.app-skin.app-dark .bell-pop button[type=button]:last-child{background:rgba(255,255,255,.08)!important}
-@media (min-width:900px){body.app-skin.app-dark{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
+@media (min-width:900px){body.app-skin.app-dark::before{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'dw' : 'd'}.jpg)}}
 ${GLASS_DARK}{background:${DK(.5)}!important;border-color:rgba(255,255,255,.12)!important;color:${INK}}
 ${darkTextCss().replaceAll('#e8f4f2', INK).replaceAll('#9bb6b3', MUT).replaceAll('#b5cfcc', MUT2)}
 body.app-skin.app-dark a{color:color-mix(in srgb,${AP.color} 60%,#fff)}
@@ -104,7 +107,7 @@ export default async function Layout({ children }) {
           <nav className="deskbar" style={bar}>
             <a href="/" style={link}>Jobs</a>
             {isAdmin(u) && <a href="/admin" style={link}>Admin</a>}
-            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 14 }}><ThemeSwitch /><AlertBell dark /><span style={{ opacity: 0.8 }}>{u.name} · {u.role}</span></span>
+            <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 14 }}><ThemeSwitch /><AlertBell dark /><DeskAvatar name={u.name} role={u.role} admin={isAdmin(u)} /><span style={{ opacity: 0.8 }}>{u.name} · {u.role}</span></span>
             <a href="/api/logout" style={link}>Sign out</a>
           </nav>
         )}

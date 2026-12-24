@@ -20,6 +20,7 @@ const when = (t) => { const d = Math.floor((Date.now() - t) / 86400000); if (d <
 const css = `
 .mh{max-width:560px;margin:0 auto}
 .mh h1{margin:4px 0 2px}.mh .sb{color:var(--mut);font-size:14px;margin-bottom:14px}
+.mh .mhh{position:sticky;top:var(--ms-hh,60px);z-index:5;padding:6px 8px 16px;margin:0 -8px 0;background:linear-gradient(to bottom,color-mix(in srgb,var(--bgc,#e8ebee) 82%,transparent) 68%,transparent)}@media (min-width:900px){.mh .mhh{top:54px}}
 .mh .bk{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:4px 0;margin-bottom:6px}
 .mh .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mh .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -60,9 +61,11 @@ export default function MaintHome() {
   return (
     <div className="mh">
       <style>{css}</style>
-      {D && <button className="bk" onClick={back}>‹ Back</button>}
-      <h1>{title}</h1>
-      <div className="sb">{sub}</div>
+      <div className="mhh">
+        {D && <button className="bk" onClick={back}>‹ Back</button>}
+        <h1>{title}</h1>
+        <div className="sb">{sub}</div>
+      </div>
       {body}
       {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
       {!D && <Link className="old" href="/?all=1">Sites and jobs</Link>}
