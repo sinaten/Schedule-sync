@@ -19,13 +19,14 @@ const GLASS_SEL = SKIN ? WHITES.flatMap(([h, r]) => ['background', 'background-c
 const GLASS_DARK = SKIN ? GLASS_SEL.replace(/body\.app-skin /g, 'body.app-skin.app-dark ') : '';
 const AC = AP ? AP.color : '#5fb3ab';
 const DK = (a) => `rgba(${mixRgb(AC, 8, [38, 41, 46])},${a})`;
+const LB = (a) => `rgba(${mixRgb(AC, 22, [255, 255, 255])},${a})`;
 const LW = (a) => `rgba(${mixRgb(AC, 5, [240, 242, 245])},${a})`;
 const LT = (a) => `rgba(${mixRgb(AC, 14, [225, 228, 231])},${a})`;
 const INK = hexMix(AC, 8, [245, 247, 248]), MUT = hexMix(AC, 25, [165, 172, 178]), MUT2 = hexMix(AC, 20, [182, 188, 194]), BGD = hexMix(AC, 6, [31, 34, 38]), BGL = hexMix(AC, 6, [232, 235, 238]), DTX = hexMix(AC, 45, [24, 28, 32]), TXL = hexMix(AC, 30, [20, 24, 28]);
 const WIDE = { ai: 1, field: 1, supply: 1, care: 1, safety: 1 };
 const skinCss = !SKIN ? '' : `body.app-skin{--acc:${AP.color};background:${BGL} url(/bg/${AP.id}-l.jpg) center 72%/auto 80% no-repeat fixed}
 html:has(body.app-skin){background:${BGL}!important}
-@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto 120%}}
+@media (min-width:900px){body.app-skin{background-image:url(/bg/${AP.id}-${WIDE[AP.id] ? 'lw' : 'l'}.jpg);background-position:center 62%;background-size:auto ${AP.id === 'field' ? 132 : 120}%}}
 body.app-skin .ms-top,body.app-skin .ms-tabs-wrap{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
 body.app-skin .scroll:has(.ut){background:transparent!important;border:0!important;max-height:none!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.app-skin table.ut,body.app-skin table.ut tbody{display:block;background:transparent!important;width:100%}
@@ -37,7 +38,7 @@ body.app-skin table.ut td:nth-child(3){width:210px}
 body.app-skin table.ut td:nth-child(4){flex:1 1 200px}
 body.app-skin table.ut td:nth-child(4) input{flex:1;min-width:80px;width:auto!important}
 body.app-skin table.ut td:nth-child(4) button{margin:0!important;flex:none}
-body.app-skin table.ut td:nth-child(5){gap:6px;border-left:1px solid rgba(255,255,255,.55)!important;padding-left:10px!important}
+body.app-skin table.ut td:nth-child(5){gap:6px;border-left:1px solid ${LB(.65)}!important;padding-left:10px!important}
 body.app-skin table.ut td:nth-child(3)>div{min-width:0!important;width:100%}
 body.app-skin table.ut button,body.app-skin table.ut input,body.app-skin table.ut select{border-radius:10px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5)!important;font-size:13px;padding:6px 10px;color:inherit;white-space:nowrap}
 body.app-skin table.ut button{margin:0!important}
@@ -47,7 +48,7 @@ body.app-skin.app-dark table.ut button,body.app-skin.app-dark table.ut input,bod
 @media (max-width:1000px){body.app-skin table.ut tr{flex-wrap:wrap}body.app-skin table.ut td:nth-child(1){flex:1}body.app-skin table.ut td:nth-child(3),body.app-skin table.ut td:nth-child(4),body.app-skin table.ut td:nth-child(5){width:100%;flex:1 1 100%;border-left:0!important;padding-left:0!important}}
 body.app-skin th{background:${LT(.34)}!important;color:${TXL}!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 body.app-skin table{background:${LW(.35)}!important}
-body.app-skin td{background:transparent!important;border-bottom-color:rgba(255,255,255,.55)}
+body.app-skin td{background:transparent!important;border-bottom-color:${LB(.65)}}
 body.app-skin button[style*="background:#16262e"],body.app-skin button[style*="background: rgb(22, 38, 46)"]{background:rgba(${mixRgb(AC, 80, [24, 28, 32])},.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.app-skin.app-dark{--ink:${INK};--mut:${MUT};--line:rgba(255,255,255,.16);color:${INK};background-color:${BGD};background-image:url(/bg/${AP.id}-d.jpg)}
 html:has(body.app-dark){background:${BGD}!important}
@@ -61,13 +62,13 @@ body.app-skin.app-dark .deskbar a,body.app-skin.app-dark .deskbar span,body.app-
 body.app-skin.app-dark th{background:${DK(.5)}!important;color:${INK}!important}
 body.app-skin.app-dark table{background:${DK(.4)}!important}
 body.app-skin.app-dark .ms-btn svg{stroke:${INK}}
-body.app-skin .deskbar{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:${DTX}!important;border-bottom:1px solid rgba(255,255,255,.6);position:sticky;top:0;z-index:40;font-family:system-ui,Segoe UI,sans-serif}
+body.app-skin .deskbar{background:${LT(.28)}!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:${DTX}!important;border-bottom:1px solid ${LB(.65)};position:sticky;top:0;z-index:40;font-family:system-ui,Segoe UI,sans-serif}
 body.app-skin .deskbar a,body.app-skin .deskbar span,body.app-skin .deskbar svg{color:${DTX}!important;font-weight:600}
 body.app-skin .ms-bot,body.app-skin .ms-pop,body.app-skin .ms-sm,body.app-skin .ms-qr{background:${LW(.66)}!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.app-skin .ms-bot::after{background:transparent!important}
 body.app-skin .scroll,body.app-skin .status{background:${LW(.7)}!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 ${GLASS_SEL}{background:${LW(.55)}!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-body.app-skin .hs .card,body.app-skin .scroll{border-color:rgba(255,255,255,.55)!important}
+body.app-skin .hs .card,body.app-skin .scroll{border-color:${LB(.65)}!important}
 .gf{position:relative;width:104px;height:84px;margin:0 auto}
 .gl{position:absolute;inset:0;clip-path:url(#gfc);-webkit-clip-path:url(#gfc);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(${mixRgb(AC, 60, [150, 156, 164])},.14))}
 .gf .ol{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(60,70,80,.25))}.gf .ol path{stroke:#fff;stroke-opacity:.95}
