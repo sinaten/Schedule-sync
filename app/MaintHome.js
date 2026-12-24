@@ -29,7 +29,8 @@ const css = `
 .mh .list{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .mh .row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;font:inherit;color:var(--ink);text-align:left}
 .mh .row:first-child{border-top:0}.mh .row small{display:block;color:var(--mut);font-size:12px}
-.mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .row{justify-content:flex-start}.mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
+.mh .ci img{object-fit:contain;display:block;margin:0 auto}.mh .ci img.id{display:none}body.app-dark .mh .ci img.il{display:none}body.app-dark .mh .ci img.id{display:block}.mh .ci.big img{width:100%;height:72px;margin-bottom:10px}.mh .ri{width:44px;flex:0 0 44px;margin-right:12px}.mh .ri img{width:44px;height:36px;object-fit:contain}.mh .row{justify-content:flex-start}@media (min-width:900px) and (orientation:landscape){.mh{max-width:min(500px,38vw);margin-left:calc(50% - 50vw + 44px);margin-right:0}}
+.mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
