@@ -60,7 +60,7 @@ export default function MaintHome() {
   useEffect(() => { setRec(readRec()); loadTd(); }, []);
   // a result picked in the Search popup: remember it as recently opened and go to its place
   useEffect(() => {
-    const go = (p) => { if (!p || !p.n) return; push(p.n, p.sub, p.img); setD(p.d || ''); setC(p.c || ''); };
+    const go = (p) => { if (!p || !p.n) return; setM(''); setS(''); if (p.n === 'Vacuum Circuit Breaker') { setD('equip'); setC(''); setM('vcb'); return; } push(p.n, p.sub, p.img); setD(p.d || ''); setC(p.c || ''); };
     try { const raw = sessionStorage.getItem('maint_pick'); if (raw) { sessionStorage.removeItem('maint_pick'); go(JSON.parse(raw)); } } catch {}
     const f = (e) => go(e.detail);
     window.addEventListener('maint-pick', f);
@@ -71,15 +71,22 @@ export default function MaintHome() {
   const push = (n, sub, img) => { const r = [{ n, sub, img, t: Date.now() }, ...readRec().filter((x) => x.n !== n)].slice(0, 8); try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} setRec(r); };
   const [d, setD] = useState('');
   const [c, setC] = useState('');
+  const [m, setM] = useState('');
+  const [s, setS] = useState('');
   const D = d ? S[d] : null;
-  const back = () => { if (c) setC(''); else setD(''); };
-  const title = c ? D.cats[c].n : D ? D.n : 'Maintenance';
-  const sub = c ? 'Choose an item' : D ? (D.eq ? 'Choose a machine' : D.flat ? 'Choose an item' : 'Choose a category') : 'Pick a section';
+  const back = () => { if (s) setS(''); else if (m) setM(''); else if (c) setC(''); else setD(''); };
+  const title = s ? (s === 'mech' ? 'Mechanical' : 'Electrical') : m ? 'Vacuum Circuit Breaker' : c ? D.cats[c].n : D ? D.n : 'Maintenance';
+  const sub = s ? 'Vacuum Circuit Breaker' : m ? 'Choose a section' : c ? 'Choose an item' : D ? (D.eq ? 'Choose a machine' : D.flat ? 'Choose an item' : 'Choose a category') : 'Pick a section';
   let body;
   if (!D) {
     body = (<div className="g2">{Object.entries(S).map(([k, x]) => (<button key={k} className="t" onClick={() => { setD(k); if (x.flat) setC('sup'); }}><Img k={x.img} /><b>{x.n}</b><small>{count(x)} items</small></button>))}</div>);
+  } else if (m && s) {
+    body = (<div className="list"><div className="row"><div style={{ flex: 1 }}>Nothing added yet<small>Content for this section comes next</small></div></div></div>);
+  } else if (m) {
+    const open = (k) => { setS(k); push('VCB · ' + (k === 'mech' ? 'Mechanical' : 'Electrical'), 'Vacuum Circuit Breaker', 'vcb-' + k); };
+    body = (<div className="g2"><button className="t" onClick={() => open('mech')}><Img k="vcb-mech" /><b>Mechanical</b><small>spring, linkage</small></button><button className="t" onClick={() => open('elec')}><Img k="vcb-elec" /><b>Electrical</b><small>coil, wiring</small></button></div>);
   } else if (D.eq) {
-    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t" onClick={() => push(n, g.n, k)}><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
+    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t" onClick={() => (k === 'vcb' ? setM('vcb') : push(n, g.n, k))}><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
   } else if (c) {
     body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row" onClick={() => push(x, D.n + ' › ' + D.cats[c].n, 'c-' + c)}><span className="ri"><CI k={c} /></span><div style={{ flex: 1 }}>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
   } else {
