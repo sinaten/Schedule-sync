@@ -10,7 +10,7 @@ const S = {
   sup: { n: 'Support', img: 'sup', flat: 1, cats: { sup: { n: 'Support', l: ['Base tracks', 'Hangers', 'Anchors', 'Pipe supports', 'Duct supports'] } } },
   equip: { n: 'Equipment', img: 'equip', eq: 1, groups: [
     { n: 'Mechanical equipment', l: [['Chiller', 'chiller'], ['AHU', 'ahu'], ['Booster Pump', 'pump']] },
-    { n: 'Electrical equipment', l: [['IMVG', 'imvg'], ['Vacuum Circuit Breaker', 'vcb'], ['Diesel Generator', 'gen']] },
+    { n: 'Electrical equipment', l: [['IMVG', 'imvg'], ['Vacuum Circuit Breaker', 'vcb'], ['Cradle', 'cradle'], ['Diesel Generator', 'gen']] },
   ] },
 };
 // Search index (used by MaintSearch): every machine and item with where it lives
@@ -23,7 +23,7 @@ export const maintIndex = () => {
   return out;
 };
 const count = (d) => (d.eq ? d.groups.reduce((a, g) => a + g.l.length, 0) : Object.values(d.cats).reduce((a, c) => a + c.l.length, 0));
-const PAGES = { vcb: 'Vacuum Circuit Breaker', imvg: 'IMVG' };
+const PAGES = { vcb: 'Vacuum Circuit Breaker', imvg: 'IMVG', cradle: 'Cradle' };
 const KEY = 'maint_recent_v1';
 const readRec = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 const when = (t) => { const d = Math.floor((Date.now() - t) / 86400000); if (d <= 0) return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString([], { weekday: 'short' }); };
@@ -87,7 +87,7 @@ export default function MaintHome() {
     const open = (k) => { setS(k); push((m === 'vcb' ? 'VCB' : PAGES[m]) + ' · ' + (k === 'mech' ? 'Mechanical' : 'Electrical'), PAGES[m], m + '-' + k); };
     body = (<div className="g2"><button className="t" onClick={() => open('mech')}><Img k={m + '-mech'} /><b>Mechanical</b><small>spring, linkage</small></button><button className="t" onClick={() => open('elec')}><Img k={m + '-elec'} /><b>Electrical</b><small>coil, wiring</small></button></div>);
   } else if (D.eq) {
-    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g3">{g.l.map(([n, k]) => (<div key={n} className="t" onClick={() => (PAGES[k] ? setM(k) : push(n, g.n, k))}><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
+    body = D.groups.map((g) => (<div key={g.n}><div className="gh">{g.n}</div><div className="g2">{g.l.map(([n, k]) => (<div key={n} className="t" onClick={() => (PAGES[k] ? setM(k) : push(n, g.n, k))}><Img k={k} /><b>{n}</b><small>mech + elec</small></div>))}</div></div>));
   } else if (c) {
     body = (<div className="list">{D.cats[c].l.map((x) => (<div key={x} className="row" onClick={() => push(x, D.n + ' › ' + D.cats[c].n, 'c-' + c)}><span className="ri"><CI k={c} /></span><div style={{ flex: 1 }}>{x}<small>{D.n}</small></div><span style={{ color: 'var(--mut)' }}>›</span></div>))}</div>);
   } else {
@@ -103,7 +103,7 @@ export default function MaintHome() {
         {!D && (td.job ? (<button type="button" className="jobc" onClick={openJob}><span className="jl"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span><span className="jt"><small>TODAY'S JOB</small><b>{td.job.title}</b><em>{[td.job.machine, td.job.place].filter(Boolean).join(' · ')}</em></span><span className="jg">›</span></button>) : (<div className="jobc"><span className="jl"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span><span className="jt"><small>TODAY'S JOB</small><b>Not assigned</b></span></div>))}
       </div>
       {body}
-      {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img === 'orb' ? <span className="ci"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span> : r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={/^(vcb|imvg)-(mech|elec)$/.test(r.img) ? r.img + '-sm' : r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
+      {!D && rec.length > 0 && (<><div className="gh">Recently opened</div><div className="list">{rec.slice(0, 4).map((r) => (<div key={r.n} className="row"><span className="ri">{r.img === 'orb' ? <span className="ci"><img className="il" src="/maint/orb-light.png" alt="" /><img className="id" src="/maint/orb-dark.png" alt="" /></span> : r.img.startsWith('c-') ? <CI k={r.img.slice(2)} /> : <Img k={/^(vcb|imvg|cradle)-(mech|elec)$/.test(r.img) ? r.img + '-sm' : r.img} />}</span><div style={{ flex: 1 }}>{r.n}<small>{r.sub}</small></div><span style={{ color: 'var(--mut)', fontSize: 12, whiteSpace: 'nowrap', marginLeft: 8 }}>{when(r.t)}</span></div>))}</div></>)}
       {!D && <Link className="old" href="/?all=1">Sites and jobs</Link>}
     </div>
   );
