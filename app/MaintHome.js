@@ -25,6 +25,8 @@ export const maintIndex = () => {
 const count = (d) => (d.eq ? d.groups.reduce((a, g) => a + g.l.length, 0) : Object.values(d.cats).reduce((a, c) => a + c.l.length, 0));
 const MODELS = [{ id: 'susol', n: 'Susol VH 4000A', d: '17.5 kV · 50 kA · P275' }, { id: 'ul12', n: 'UL UVH 1200–2000A', d: '38 kV · 31.5–40 kA · P300' }, { id: 'ul30', n: 'UL UVH 3000A', d: '38 kV · 31.5–40 kA · P300' }];
 const HAS_MODELS = { vcb: 1, cradle: 1 };
+const FN = ['Drawings', 'Photos and Pictures', 'Tools', 'Checklist'];
+const FH = ['Add PDF plans and drawings', 'Add photos and pictures', 'Add the tools needed', 'Add checklist steps'];
 const PAGES = { vcb: 'Vacuum Circuit Breaker', imvg: 'IMVG', cradle: 'Cradle' };
 const KEY = 'maint_recent_v1';
 const readRec = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
@@ -40,6 +42,7 @@ const css = `
 .mh .t b{display:block;font-size:15px;line-height:1.2}.mh .t small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
 .mh .g2 .t img{width:100%;height:96px;object-fit:contain;margin-bottom:10px}
 .mh .g3 .t{padding:10px 4px}.mh .g3 .t b{font-size:12.5px}.mh .g3 .t small{font-size:10px}.mh .g3 .t img{width:100%;height:62px;object-fit:contain;margin-bottom:8px}
+.mh .fwrap{display:flex;flex-direction:column;min-height:calc(100vh - 300px)}.mh .f4{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;gap:6px;padding-bottom:14px;width:100%;max-width:560px;align-self:center}.mh .fb{background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:center;width:100%}.mh .fb img{width:60px;height:auto;display:block;margin:0 auto 4px}.mh .fb img.id{display:none}body.app-dark .mh .fb img.il{display:none}body.app-dark .mh .fb img.id{display:block}.mh .fb span{display:block;font-size:11.5px;font-weight:600;line-height:1.2}@media (min-width:700px){.mh .fb img{width:83px}}@media (min-width:1100px){.mh .fb img{width:96px}}
 .mh .id{display:none}body.app-dark .mh .bk,body.app-dark .mh .sb,body.app-dark .mh .old{color:#fff}body.app-dark .mh .t,body.app-dark .mh .list{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgba(255,255,255,.1) inset}body.app-dark .mh .il{display:none}body.app-dark .mh .id{display:block}
 .mh .gh{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:16px 4px 8px}
 .mh .list{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -64,7 +67,7 @@ export default function MaintHome() {
   useEffect(() => { setRec(readRec()); loadTd(); }, []);
   // a result picked in the Search popup: remember it as recently opened and go to its place
   useEffect(() => {
-    const go = (p) => { if (!p || !p.n) return; setM(''); setS(''); setMod(''); setQ(''); const pk = Object.keys(PAGES).find((k) => PAGES[k] === p.n); if (pk) { setD('equip'); setC(''); setM(pk); return; } push(p.n, p.sub, p.img); setD(p.d || ''); setC(p.c || ''); };
+    const go = (p) => { if (!p || !p.n) return; setM(''); setS(''); setFo(null); setMod(''); setQ(''); const pk = Object.keys(PAGES).find((k) => PAGES[k] === p.n); if (pk) { setD('equip'); setC(''); setM(pk); return; } push(p.n, p.sub, p.img); setD(p.d || ''); setC(p.c || ''); };
     try { const raw = sessionStorage.getItem('maint_pick'); if (raw) { sessionStorage.removeItem('maint_pick'); go(JSON.parse(raw)); } } catch {}
     const f = (e) => go(e.detail);
     window.addEventListener('maint-pick', f);
@@ -78,20 +81,23 @@ export default function MaintHome() {
   const [m, setM] = useState('');
   const [s, setS] = useState('');
   const [mod, setMod] = useState('');
+  const [fo, setFo] = useState(null);
   const [q, setQ] = useState('');
   const MD = MODELS.find((x) => x.id === mod);
   const D = d ? S[d] : null;
-  const back = () => { if (s) setS(''); else if (mod) setMod(''); else if (m) { setM(''); setQ(''); } else if (c) setC(''); else setD(''); };
-  const title = s ? (s === 'mech' ? 'Mechanical' : 'Electrical') : mod ? MD.n : m ? PAGES[m] : c ? D.cats[c].n : D ? D.n : 'Maintenance';
-  const sub = s ? (MD ? MD.n + ' · ' : '') + PAGES[m] : mod ? PAGES[m] + ' · Choose a section' : m ? (HAS_MODELS[m] ? 'Choose a model' : 'Choose a section') : c ? 'Choose an item' : D ? (D.eq ? 'Choose a machine' : D.flat ? 'Choose an item' : 'Choose a category') : 'Pick a section';
+  const back = () => { if (fo !== null) setFo(null); else if (s) setS(''); else if (mod) setMod(''); else if (m) { setM(''); setQ(''); } else if (c) setC(''); else setD(''); };
+  const title = fo !== null ? FN[fo] : s ? (s === 'mech' ? 'Mechanical' : 'Electrical') : mod ? MD.n : m ? PAGES[m] : c ? D.cats[c].n : D ? D.n : 'Maintenance';
+  const sub = fo !== null ? (s === 'mech' ? 'Mechanical' : 'Electrical') + ' · ' + (MD ? MD.n : PAGES[m]) : s ? (MD ? MD.n + ' · ' : '') + PAGES[m] : mod ? PAGES[m] + ' · Choose a section' : m ? (HAS_MODELS[m] ? 'Choose a model' : 'Choose a section') : c ? 'Choose an item' : D ? (D.eq ? 'Choose a machine' : D.flat ? 'Choose an item' : 'Choose a category') : 'Pick a section';
   let body;
   if (!D) {
     body = (<div className="g2">{Object.entries(S).map(([k, x]) => (<button key={k} className="t" onClick={() => { setD(k); if (x.flat) setC('sup'); }}><Img k={x.img} /><b>{x.n}</b><small>{count(x)} items</small></button>))}</div>);
   } else if (m && HAS_MODELS[m] && !mod) {
     const ql = q.toLowerCase(); const L = MODELS.filter((x) => (x.n + ' ' + x.d).toLowerCase().includes(ql));
     body = (<><div className="msr"><span>⌕</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search model, kV, amps" /></div>{L.length ? <div className="g2">{L.map((x) => (<div key={x.id} className="t" onClick={() => setMod(x.id)}><Img k={m} /><b>{x.n}</b><small>{x.d}</small></div>))}</div> : <div className="old">No model found</div>}</>);
+  } else if (m && s && HAS_MODELS[m] && fo === null) {
+    body = (<div className="fwrap"><div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => setFo(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div></div>);
   } else if (m && s) {
-    body = (<div className="list"><div className="row"><div style={{ flex: 1 }}>Nothing added yet<small>Content for this section comes next</small></div></div></div>);
+    body = (<div className="list"><div className="row"><div style={{ flex: 1 }}>{fo !== null ? 'Nothing here yet' : 'Nothing added yet'}<small>{fo !== null ? FH[fo] : 'Content for this section comes next'}</small></div></div></div>);
   } else if (m) {
     const open = (k) => { setS(k); push((m === 'vcb' ? 'VCB' : PAGES[m]) + ' · ' + (k === 'mech' ? 'Mechanical' : 'Electrical'), MD ? MD.n : PAGES[m], m + '-' + k); };
     body = (<div className="g2"><button className="t" onClick={() => open('mech')}><Img k={m + '-mech'} /><b>Mechanical</b><small>spring, linkage</small></button><button className="t" onClick={() => open('elec')}><Img k={m + '-elec'} /><b>Electrical</b><small>coil, wiring</small></button></div>);
