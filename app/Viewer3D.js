@@ -725,7 +725,10 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
           paint();
           const mo = new MutationObserver(paint);
           mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-          vw0.addEventListener(window.Autodesk.Viewing.GEOMETRY_LOADED_EVENT, paint, { once: true });
+          const AV = window.Autodesk.Viewing;
+          // the viewer puts its own preset background back while a model loads: paint again on every load step and for a few seconds after
+          [AV.MODEL_ROOT_LOADED_EVENT, AV.GEOMETRY_LOADED_EVENT, AV.OBJECT_TREE_CREATED_EVENT, AV.VIEWER_INITIALIZED].filter(Boolean).forEach((ev) => vw0.addEventListener(ev, paint));
+          [300, 1000, 2500, 5000, 9000].forEach((ms) => setTimeout(paint, ms));
         } catch (e) { /* keep the default background */ }
         if (HOUSE_LOADER) { setLd(true); clearTimeout(ldEnd.current); ldEnd.current = setTimeout(() => setLd(false), HOUSE_MIN_MS); }
         A.Document.load(
