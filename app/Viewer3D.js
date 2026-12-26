@@ -711,6 +711,22 @@ export default function Viewer3D({ job = '', kiosk = null, hideSheet = false }) 
         if (viewer.current) viewer.current.finish();
         viewer.current = new A.GuiViewer3D(box.current);
         viewer.current.start();
+        // paint the viewer with this site's own background colour (light/dark), so the model looks like part of the page; only where the app skin sets --bgc
+        try {
+          const vw0 = viewer.current;
+          const paint = () => {
+            if (!document.body.classList.contains('app-skin')) return;
+            const raw = getComputedStyle(document.body).getPropertyValue('--bgc').trim();
+            const m = /^#?([0-9a-f]{6})$/i.exec(raw);
+            if (!m) return;
+            const n = parseInt(m[1], 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, bl = n & 255;
+            vw0.setBackgroundColor(r, g, bl, r, g, bl);
+          };
+          paint();
+          const mo = new MutationObserver(paint);
+          mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+          vw0.addEventListener(window.Autodesk.Viewing.GEOMETRY_LOADED_EVENT, paint, { once: true });
+        } catch (e) { /* keep the default background */ }
         if (HOUSE_LOADER) { setLd(true); clearTimeout(ldEnd.current); ldEnd.current = setTimeout(() => setLd(false), HOUSE_MIN_MS); }
         A.Document.load(
           'urn:' + info.model.urn,
