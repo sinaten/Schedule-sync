@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPSO-4571.8 · Feeder 1 · live schematic (render)</title>
+<style>
+:root{--bg:#0d1117;--p:#161b22;--b:#30363d;--t:#e6edf3;--m:#8b949e;--hv:#ff9d2e;--cur:#36c5f0;--dead:#4a5260;--gnd:#3fb950;--bad:#ff4d4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 system-ui,sans-serif}
+header{padding:10px 14px;border-bottom:1px solid var(--b)}h1{font-size:16px;margin:0}small{color:var(--m)}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:12px;padding:12px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:10px}
+.sv{overflow:auto}svg{display:block;min-width:760px;width:100%;height:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+select,input[type=number]{background:#0d1117;color:var(--t);border:1px solid var(--b);border-radius:8px;padding:6px;width:120px}
+button{background:#21262d;color:var(--t);border:1px solid var(--b);border-radius:8px;padding:8px 10px;cursor:pointer}
+button.on{background:#1f6feb;border-color:#1f6feb}
+.leg span{display:inline-flex;align-items:center;gap:6px;margin-right:12px;font-size:12px;color:var(--m)}
+.leg i{width:22px;height:4px;border-radius:2px;display:inline-block}
+.dev{cursor:pointer}.dev:hover rect.hit,.dev:hover circle.hit{stroke:#fff}
+.warn{color:var(--bad);font-weight:600}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px 4px;border-bottom:1px solid var(--b);text-align:left}
+@keyframes fl{to{stroke-dashoffset:-16}}.flow{stroke-dasharray:6 10;animation:fl .8s linear infinite}
+@keyframes bl{50%{opacity:.25}}.blink{animation:bl .6s infinite}
+</style></head><body>
+<header><h1>Feeder 1 · three-line (sheet E3, 2 of 18) <small>· SPSO-4571.8 · interactive render, wires colour by live state</small></h1></header>
+<div class="wrap">
+<div class="card"><div class="leg"><span><i style="background:var(--hv)"></i>Energized 34.5 kV</span><span><i style="background:var(--dead)"></i>De-energized</span><span><i style="background:var(--cur)"></i>CT secondary carrying current</span><span><i style="background:var(--bad)"></i>OPEN CT circuit (danger)</span><span><i style="background:var(--gnd)"></i>Ground</span></div>
+<div class="sv"><svg id="sv" viewBox="0 0 900 690"></svg></div></div>
+<div>
+<div class="card"><b>Scenario</b>
+<div class="row"><span>Source bus (Section 1)</span><button id="bSrc" class="on">ON</button></div>
+<div class="row"><span>Breaker 52F1</span><button id="bBrk" class="on">CLOSED</button></div>
+<div class="row"><span>Load current (A, primary)</span><input id="iLoad" type="number" value="600" min="0" max="1200"></div>
+<div class="row"><span>Source voltage (kV)</span><input id="vSrc" type="number" value="34.5" step="0.1"></div></div>
+<div class="card" style="margin-top:12px"><b>Selected device</b><div id="sel"><small>Click a CT, test switch, breaker or arrester on the drawing.</small></div></div>
+<div class="card" style="margin-top:12px"><b>What each relay sees</b><table id="tb"></table></div>
+</div></div>
+<script>
+// ---------- MODEL (parameters live here; later this comes from the database) ----------
+const M={src:true,brk:true,load:600,kv:34.5,
+ ct:{CT1:{ratio:'1200:5',cls:'C400',ph:'A',side:'up'},CT2:{ratio:'1200:5',cls:'C400',ph:'B',side:'up'},CT3:{ratio:'1200:5',cls:'C400',ph:'C',side:'up'},
+     CT4:{ratio:'2000:5',cls:'C400',ph:'A',side:'down'},CT5:{ratio:'2000:5',cls:'C400',ph:'B',side:'down'},CT6:{ratio:'2000:5',cls:'C400',ph:'C',side:'down'}},
+ ts:{A:'normal',B:'normal',C:'normal'},  // -TS1/5051F1 per phase: normal | shorted | open
+ sa:{A:'ok',B:'ok',C:'ok'}};
+const X={A:130,B:200,C:270};const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const nom=r=>{const[a,b]=r.split(':').map(Number);return a/b};
+function state(){
+ const up=M.src, down=M.src&&M.brk, I=down?M.load:0, S={};
+ for(const k in M.ct){const c=M.ct[k];const prim=c.side==='up'?up:down;const Ip=c.side==='up'?(up&&down?M.load:0):I;S[k]={prim,Isec:Ip/nom(c.ratio)}}
+ return{up,down,S}}
+// ---------- DRAW ----------
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('sv')).appendChild(e);return e}
+function txt(x,y,s,o){const e=el('text',Object.assign({x,y,fill:'#8b949e','font-size':11},o||{}));e.textContent=s;return e}
+function draw(){const sv=$('sv');sv.innerHTML='';const st=state();
+ // buses at top
+ ['A','B','C'].forEach((p,i)=>{const y=40+i*22;el('line',{x1:60,y1:y,x2:840,y2:y,stroke:st.up?'#ff9d2e':'#4a5260','stroke-width':4});txt(20,y+4,p+'Ø',{fill:'#e6edf3'});txt(850,y+4,'to Sect. 3',{'font-size':10})});
+ txt(60,28,'FROM SECTION 1  (34.5 kV bus)',{fill:'#e6edf3'});
+ // vertical phases: upper (bus->breaker) and lower (breaker->feeder)
+ ['A','B','C'].forEach((p,i)=>{const x=X[p],yb=40+i*22;
+  el('line',{x1:x,y1:yb,x2:x,y2:335,stroke:st.up?'#ff9d2e':'#4a5260','stroke-width':4});
+  el('line',{x1:x,y1:395,x2:x,y2:640,stroke:st.down?'#ff9d2e':'#4a5260','stroke-width':4});
+  if(st.up)el('line',{x1:x,y1:yb,x2:x,y2:335,stroke:'#ffd9a0','stroke-width':1,class:'flow'});
+  if(st.down)el('line',{x1:x,y1:395,x2:x,y2:640,stroke:'#ffd9a0','stroke-width':1,class:'flow'});
+  txt(x-8,665,p+'Ø',{fill:'#e6edf3'})});
+ txt(120,682,'FEEDER 1',{fill:'#e6edf3'});
+ // breaker
+ const g=el('g',{class:'dev'});g.onclick=()=>pick('brk');
+ ['A','B','C'].forEach(p=>{const x=X[p];el('rect',{x:x-10,y:350,width:20,height:30,fill:M.brk?'#1f2a3a':'none',stroke:M.brk?'#ff9d2e':'#8b949e','stroke-width':2,class:'hit'},g);
+  if(!M.brk)el('line',{x1:x-9,y1:352,x2:x+9,y2:378,stroke:'#ff4d4d','stroke-width':2},g)});
+ txt(16,355,'-52F1',{fill:'#e6edf3'});txt(16,369,'1200A · 38kV',{});txt(16,382,'40kA · 150kV BIL',{});
+ // CTs
+ const rows={CT1:170,CT2:215,CT3:260,CT4:440,CT5:490,CT6:540};
+ for(const k in rows){const c=M.ct[k],x=X[c.ph],y=rows[k],s=st.S[k];
+  const gg=el('g',{class:'dev'});gg.onclick=()=>pick(k);
+  el('circle',{cx:x,cy:y,r:11,fill:'#0d1117',stroke:s.prim?'#ff9d2e':'#8b949e','stroke-width':2,class:'hit'},gg);txt(x-24,y-14,k,{fill:'#e6edf3'});
+  // secondary row
+  const ph=c.ph,open=M.ts[ph]==='open',sh=M.ts[ph]==='shorted',cur=s.Isec>0.01;
+  const stb='STB'+k.slice(2);let col=cur?(open?'#ff4d4d':'#36c5f0'):'#4a5260';
+  const xe=k<'CT4'?600:760;
+  el('line',{x1:x+11,y1:y,x2:380,y2:y,stroke:col,'stroke-width':2.4});
+  if(cur&&!open)el('line',{x1:x+11,y1:y,x2:380,y2:y,stroke:'#bff0ff','stroke-width':1,class:'flow'});
+  const bx=el('rect',{x:380,y:y-12,width:50,height:24,rx:4,fill:'#1a2230',stroke:'#58657a'});txt(386,y+4,stb,{fill:'#e6edf3'});
+  el('line',{x1:430,y1:y,x2:k<'CT4'?560:700,y2:y,stroke:col,'stroke-width':2.4});
+  if(k<'CT4'){ // test switch + relay input
+   const tg=el('g',{class:'dev'});tg.onclick=()=>pick('TS'+ph);
+   el('rect',{x:560,y:y-12,width:70,height:24,rx:4,fill:'#1a2230',stroke:open?'#ff4d4d':sh?'#d29922':'#58657a','stroke-width':2,class:'hit'},tg);txt(566,y+4,'TS1 '+(open?'OPEN':sh?'SHORT':'ok'),{fill:'#e6edf3','font-size':10});
+   const rc=(open&&cur)?'#ff4d4d':(sh||!cur)?'#4a5260':'#36c5f0';
+   el('line',{x1:630,y1:y,x2:760,y2:y,stroke:rc,'stroke-width':2.4});
+   if(rc==='#36c5f0')el('line',{x1:630,y1:y,x2:760,y2:y,stroke:'#bff0ff','stroke-width':1,class:'flow'});
+   el('rect',{x:760,y:y-12,width:90,height:24,rx:4,fill:'#10241a',stroke:'#3fb950'});txt(766,y+4,'50/51 I'+ph,{fill:'#e6edf3'});
+   if(open&&cur){const w=txt(630,y-18,'OPEN CT SECONDARY!',{fill:'#ff4d4d','font-size':10});w.setAttribute('class','blink')}
+  }else{el('rect',{x:700,y:y-12,width:150,height:24,rx:4,fill:'#10241a',stroke:'#3fb950'});txt(706,y+4,'DIFF  I'+ph+' (E3-'+(k==='CT4'?'1-3':k==='CT5'?'1-3':'4-4')+')',{fill:'#e6edf3','font-size':10})}
+  txt(436,y-16,s.Isec.toFixed(2)+' A sec',{fill:cur?'#9fe3ff':'#6b7686','font-size':10})}
+ txt(380,150,'CT secondaries 1200:5 → test switch → 50/51 (5051F1)',{fill:'#e6edf3'});txt(380,418,'CT secondaries 2000:5 → differential (sect.1 ↔ sect.3)',{fill:'#e6edf3'});
+ // common return 142
+ el('line',{x1:880,y1:170,x2:880,y2:260,stroke:'#4a5260','stroke-width':2});txt(884,215,'142/12 IN',{'font-size':9,transform:'rotate(90 884 215)'});
+ // arresters
+ ['A','B','C'].forEach(p=>{const x=X[p],bad=M.sa[p]!=='ok';const a=el('g',{class:'dev'});a.onclick=()=>pick('SA'+p);
+  el('rect',{x:x-8,y:585,width:16,height:26,fill:'#0d1117',stroke:bad?'#ff4d4d':'#3fb950','stroke-width':2,class:'hit'},a);
+  el('line',{x1:x,y1:611,x2:x,y2:625,stroke:'#3fb950','stroke-width':2});});
+ el('line',{x1:X.A,y1:625,x2:X.C,y2:625,stroke:'#3fb950','stroke-width':2});txt(300,600,'27kV / 22kV MCOV surge arresters',{});
+ el('line',{x1:60,y1:300,x2:60,y2:300,stroke:'#3fb950'});
+ // ground
+ el('line',{x1:330,y1:300,x2:330,y2:312,stroke:'#3fb950','stroke-width':2});txt(280,326,'-GNDBAR (GND/10 GN)',{fill:'#3fb950'});
+ table(st)}
+function table(st){let h='<tr><th>Device</th><th>Ratio</th><th>I prim</th><th>I sec</th></tr>';
+ for(const k in M.ct){const s=st.S[k];h+=`<tr><td>${k} (${M.ct[k].ph})</td><td>${M.ct[k].ratio}</td><td>${(s.Isec*nom(M.ct[k].ratio)).toFixed(0)} A</td><td>${s.Isec.toFixed(2)} A</td></tr>`}
+ $('tb').innerHTML=h}
+function pick(id){const s=$('sel');
+ if(id==='brk'){s.innerHTML=`<b>-52F1</b><br><small>1200A · 38kV · 40kA · 150kV BIL</small><div class=row><span>State</span><button onclick="M.brk=!M.brk;sync()">${M.brk?'CLOSED – click to open':'OPEN – click to close'}</button></div>`}
+ else if(id.startsWith('CT')){const c=M.ct[id];s.innerHTML=`<b>-${id}</b> (phase ${c.ph}, ${c.side==='up'?'bus side':'feeder side'})<div class=row><span>Ratio</span><select onchange="M.ct['${id}'].ratio=this.value;sync()">${['600:5','1000:5','1200:5','1500:5','2000:5'].map(r=>`<option ${r===c.ratio?'selected':''}>${r}</option>`).join('')}</select></div><div class=row><span>Class</span><select onchange="M.ct['${id}'].cls=this.value;pick('${id}')">${['C100','C200','C400','C800'].map(r=>`<option ${r===c.cls?'selected':''}>${r}</option>`).join('')}</select></div><small>10kV BIL · secondary taps X1–X5 → STB${id.slice(2)}</small>`}
+ else if(id.startsWith('TS')){const p=id[2];s.innerHTML=`<b>-TS1/5051F1 phase ${p}</b><div class=row><span>Position</span><select onchange="M.ts['${p}']=this.value;sync()">${['normal','shorted','open'].map(r=>`<option ${r===M.ts[p]?'selected':''}>${r}</option>`).join('')}</select></div><small>normal = CT feeds relay · shorted = CT shorted, relay isolated (test) · open = CT secondary open (dangerous under load)</small>`}
+ else if(id.startsWith('SA')){const p=id[2];s.innerHTML=`<b>Surge arrester ${p}Ø</b><br><small>27kV · 22kV MCOV · intermediate class</small><div class=row><span>Condition</span><select onchange="M.sa['${p}']=this.value;sync()">${['ok','failed'].map(r=>`<option ${r===M.sa[p]?'selected':''}>${r}</option>`).join('')}</select></div>`}}
+function sync(){$('bSrc').textContent=M.src?'ON':'OFF';$('bSrc').classList.toggle('on',M.src);$('bBrk').textContent=M.brk?'CLOSED':'OPEN';$('bBrk').classList.toggle('on',M.brk);draw()}
+$('bSrc').onclick=()=>{M.src=!M.src;sync()};$('bBrk').onclick=()=>{M.brk=!M.brk;sync()};
+$('iLoad').oninput=e=>{M.load=+e.target.value||0;draw()};$('vSrc').oninput=e=>{M.kv=+e.target.value;draw()};
+sync();
+</script></body></html>

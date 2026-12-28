@@ -55,10 +55,36 @@ body.app-dark .mh .jobc{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgb
 .mh .jt{flex:1;min-width:0}.mh .jt small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)}.mh .jt b{display:block;font-size:16px;line-height:1.25}.mh .jt em{display:block;font-style:normal;font-size:12.5px;color:var(--mut)}.mh .jg{font-size:22px;color:var(--mut)}
 .mh .afm{padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.2)}.mh .afm select,.mh .afm input{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413}.mh .afb{display:flex;gap:8px;flex-wrap:wrap}.mh .afb button{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413;cursor:pointer}
 .mh .msr{display:flex;align-items:center;gap:8px;padding:0 14px;margin-bottom:12px;border-radius:14px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);color:var(--mut)}.mh .msr input{flex:1;border:0;background:none;outline:0;color:var(--ink);font:inherit;font-size:15px;padding:11px 0}body.app-dark .mh .msr{background:rgba(255,255,255,.045)}.mh .g2 .t small{font-size:11.5px}
+.mh .imodel{height:200px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,#2b3138,#12151a);color:#cfd6dd;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;gap:6px}.mh .imodel b{font-size:15px}.mh .imodel span{font-size:12.5px;color:#8a95a1}
+.mh .idd button.row{cursor:pointer}.mh .iar{color:var(--mut);transition:.2s}.mh .idd.open .iar{transform:rotate(180deg)}.mh .ifr{width:100%;height:640px;border:0;border-top:1px solid var(--line);display:block;background:#0d1117}
 .mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
+// IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
+function ImvgElec({ onFolder }) {
+  const [dd, setDd] = useState(false);
+  const [it, setIt] = useState('');
+  return (
+    <div className="fwrap">
+      <div className="gh">Model</div>
+      <div className="imodel"><b>IMVG · Electrical model</b><span>The 3D model is not linked yet. Publish it from Revit as Library-IMVG-1 and it opens here.</span></div>
+      <div className="gh">Drawing</div>
+      <div className={'list idd' + (dd ? ' open' : '')}>
+        <button type="button" className="row" onClick={() => setDd(!dd)}><div style={{ flex: 1 }}>Drawing<small>SPSO-4571.8 · 38 sheets</small></div><span className="iar">▾</span></button>
+        {dd && (<>
+          <button type="button" className="row" onClick={() => setIt(it === 'pdf' ? '' : 'pdf')}><div style={{ flex: 1 }}>Electrical drawings (PDF)<small>All 38 sheets</small></div></button>
+          {it === 'pdf' && <div className="row"><div style={{ flex: 1 }}>Nothing added yet<small>The PDF is added here next</small></div></div>}
+          <button type="button" className="row" onClick={() => setIt(it === 'lib' ? '' : 'lib')}><div style={{ flex: 1 }}>Equipment library<small>Tap a symbol for its parameters and tag numbers</small></div></button>
+          {it === 'lib' && <iframe className="ifr" title="Equipment library" src="/maint/equipment-library.html" />}
+          <button type="button" className="row" onClick={() => setIt(it === 'f1' ? '' : 'f1')}><div style={{ flex: 1 }}>Feeder 1 live diagram<small>Wires change colour with energized state</small></div></button>
+          {it === 'f1' && <iframe className="ifr" title="Feeder 1" src="/maint/feeder1-diagram.html" />}
+        </>)}
+      </div>
+      <div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => onFolder(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div>
+    </div>
+  );
+}
 export default function MaintHome() {
   const [rec, setRec] = useState([]);
   const [td, setTd] = useState({ job: null, admin: false, users: [] });
@@ -94,6 +120,8 @@ export default function MaintHome() {
   } else if (m && HAS_MODELS[m] && !mod) {
     const ql = q.toLowerCase(); const L = MODELS.filter((x) => (x.n + ' ' + x.d).toLowerCase().includes(ql));
     body = (<><div className="msr"><span>⌕</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search model, kV, amps" /></div>{L.length ? <div className="g2">{L.map((x) => (<div key={x.id} className="t" onClick={() => setMod(x.id)}><Img k={m} /><b>{x.n}</b><small>{x.d}</small></div>))}</div> : <div className="old">No model found</div>}</>);
+  } else if (m === 'imvg' && s === 'elec' && fo === null) {
+    body = <ImvgElec onFolder={setFo} />;
   } else if (m && s && HAS_MODELS[m] && fo === null) {
     body = (<div className="fwrap"><div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => setFo(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div></div>);
   } else if (m && s) {
