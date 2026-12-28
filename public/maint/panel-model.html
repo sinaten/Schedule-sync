@@ -2,7 +2,7 @@
 <style>html,body{margin:0;height:100%;background:#151a21;color:#e6edf3;font:13px/1.4 system-ui,sans-serif;overflow:hidden}
 #v{position:absolute;inset:0}#v canvas{display:block;width:100%;height:100%}
 #info{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(22,27,34,.92);border:1px solid #30363d;border-radius:12px;padding:8px 10px;max-height:38%;overflow:auto}
-.k{color:#8b949e}.tg{font-family:ui-monospace,monospace;background:#21262d;border-radius:5px;padding:0 5px}.ok{color:#3fb950}.no{color:#d29922}
+.k{color:#8b949e}.chw{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ch{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer}.ch:hover{border-color:#ff9d2e}.tg{font-family:ui-monospace,monospace;background:#21262d;border-radius:5px;padding:0 5px}.ok{color:#3fb950}.no{color:#d29922}
 .bt{position:absolute;right:8px;top:8px;display:flex;gap:6px}.bt button{background:rgba(33,38,45,.9);color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:5px 9px}
 #hint{position:absolute;left:10px;top:10px;color:#8b949e;font-size:11px}</style></head><body>
 <div id="v"></div><div id="hint">Drag = rotate · pinch/wheel = zoom · tap a part</div>
@@ -71,7 +71,9 @@ $('cl').onclick=()=>{clearSel();parent.postMessage({sw:1,type:'clear'},'*')};
 const wiresOfDev=t=>Object.entries(D.WI).filter(([m,w])=>(w.SW_From+' '+w.SW_To).split(/ /).some(s=>new RegExp('-'+t+':').test(s)||new RegExp('-'+t+'$').test(s))).map(x=>x[0]);
 function selectDev(t,fromModel){resetAll(true);lite(t,new THREE.Color(0xffb347),0x663300);const ws=wiresOfDev(t);ws.forEach(m=>{const w=wires[m];if(w){w.material.opacity=1;w.material.color.copy(ORG);w.material.emissive.set(0x442200)}});
  const d=D.DI[t]||{};const nos=[...new Set(ws.map(m=>D.WI[m]&&D.WI[m].SW_WireNo))].filter(Boolean);
- $('info').innerHTML=`<b><span class=tg>${t}</span></b> <span class=ok>● in the Revit model</span><br><span class=k>Mark</span> ${t} · <span class=k>SW_Device</span> ${d.SW_Device||t} · <span class=k>Part</span> ${d.SW_PartNo||'–'} · ${d.SW_Manufacturer||''} · ${d.SW_Rating||''}<br><span class=k>Wires on it:</span> ${ws.length} (${nos.slice(0,14).join(', ')}${nos.length>14?'…':''})`;
+ const own=ws.filter(m=>m.indexOf(t+'-')===0).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const chips=own.map(m=>{const w=D.WI[m]||{};const dif=w.SW_DiffVsDrawing?' ⚠':'';return `<button class="ch" data-m="${m}">${m.slice(t.length+1)} · ${w.SW_WireNo||'?'}${dif}</button>`}).join('');
+ $('info').innerHTML=`<b><span class=tg>${t}</span></b> <span class=ok>● in the Revit model</span> <span class=k>${d.SW_PartNo||''} ${d.SW_Manufacturer||''} · ${d.SW_Rating||''}</span><br><span class=k>${own.length} cables – tap one (terminal-side · wire no.; ⚠ = differs from drawing):</span><div class="chw">${chips}</div>`;
  if(fromModel)say('dev',t)}
 function selectWire(no,fromModel){resetAll(true);
  const ms=Object.entries(D.WI).filter(([m,w])=>w.SW_WireNo===no).map(x=>x[0]);ms.forEach(m=>{const w=wires[m];if(w){w.material.opacity=1;w.material.color.copy(RED);w.material.emissive.set(0x551111)}});
@@ -79,6 +81,13 @@ function selectWire(no,fromModel){resetAll(true);
  const w=D.WI[ms[0]]||{};
  $('info').innerHTML=`<b>Wire <span class=tg>${no}</span></b> ${ms.length?`<span class=ok>● ${ms.length} wire(s) in the model: ${ms.slice(0,8).join(', ')}</span>`:'<span class=no>● not found in this panel model</span>'}<br><span class=k>From</span> ${w.SW_From||'–'} → <span class=k>To</span> ${w.SW_To||'–'} · ${w.SW_Gauge||''}<br><span class=k>Circuit</span> ${w.SW_Circuit||'–'} · <span class=k>Nominal</span> ${w.SW_Nominal||'–'}<br><span class=k>Test</span> ${w.SW_TestMethod||'–'}${w.SW_DiffVsDrawing?'<br><span class=no>Differs from drawing:</span> '+w.SW_DiffVsDrawing:''}`;
  if(fromModel)say('wire',no)}
+function selectCable(mk,fromModel){resetAll(true);const w=D.WI[mk]||{};
+ Object.entries(D.WI).forEach(([m,x])=>{if(x.SW_WireNo===w.SW_WireNo&&m!==mk&&wires[m]){wires[m].material.opacity=.55;wires[m].material.color.copy(ORG)}});
+ if(wires[mk]){wires[mk].material.opacity=1;wires[mk].material.color.copy(RED);wires[mk].material.emissive.set(0x551111)}
+ const devs=new Set();(w.SW_From+' '+w.SW_To).replace(/-([A-Z]+\d*[A-Z]*\d*):/g,(a,b)=>{devs.add(b);return ''});devs.forEach(t=>lite(t,new THREE.Color(0xffd08a),0x442200));
+ $('info').innerHTML=`<b>Cable <span class=tg>${mk}</span></b> · wire <span class=tg>${w.SW_WireNo||'?'}</span><br><span class=k>From</span> ${w.SW_From||'–'} → <span class=k>To</span> ${w.SW_To||'–'} · ${w.SW_Gauge||''}<br><span class=k>Circuit</span> ${w.SW_Circuit||'–'} · <span class=k>Nominal</span> ${w.SW_Nominal||'–'}<br><span class=k>Test</span> ${w.SW_TestMethod||'–'}${w.SW_DiffVsDrawing?'<br><span class=no>Differs from drawing:</span> '+w.SW_DiffVsDrawing:'<br><span class=ok>Matches the drawing</span>'}`;
+ if(w.SW_WireNo)say('wire',w.SW_WireNo)}
+$('info').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)selectCable(b.dataset.m)});
 function selectExt(t){resetAll(false);$('info').innerHTML=`<b><span class=tg>${t}</span></b> <span class=no>● not in this panel's Revit model</span><br><span class=k>This device sits in another compartment. It is clickable on the drawing only until its own model is linked.</span>`}
 addEventListener('message',e=>{const m=e.data;if(!m||!m.sw)return;if(m.type==='clear')clearSel();else if(m.type==='sel'){m.kind==='wire'?selectWire(m.tag):m.kind==='dev'?selectDev(m.tag):selectExt(m.tag)}});
 (function loop(){R.render(S,C);requestAnimationFrame(loop)})();
