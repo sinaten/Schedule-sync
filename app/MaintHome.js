@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 
 // Sina Maint home (phase 1): four sections, drilling down to equipment. Everyone sees everything for now; per-user access comes next.
@@ -56,7 +56,7 @@ body.app-dark .mh .jobc{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgb
 .mh .afm{padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.2)}.mh .afm select,.mh .afm input{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413}.mh .afb{display:flex;gap:8px;flex-wrap:wrap}.mh .afb button{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413;cursor:pointer}
 .mh .msr{display:flex;align-items:center;gap:8px;padding:0 14px;margin-bottom:12px;border-radius:14px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);color:var(--mut)}.mh .msr input{flex:1;border:0;background:none;outline:0;color:var(--ink);font:inherit;font-size:15px;padding:11px 0}body.app-dark .mh .msr{background:rgba(255,255,255,.045)}.mh .g2 .t small{font-size:11.5px}
 .mh .imodel{height:200px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,#2b3138,#12151a);color:#cfd6dd;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;gap:6px}.mh .imodel b{font-size:15px}.mh .imodel span{font-size:12.5px;color:#8a95a1}
-.mh .idd button.row{cursor:pointer}.mh .iar{color:var(--mut);transition:.2s}.mh .idd.open .iar{transform:rotate(180deg)}.mh .ifr{width:100%;height:640px;border:0;border-top:1px solid var(--line);display:block;background:#0d1117}
+.mh .imf{width:100%;height:56vh;min-height:340px;border:1px solid var(--line);border-radius:18px;background:#151a21;display:block}.mh .idd button.row{cursor:pointer}.mh .iar{color:var(--mut);transition:.2s}.mh .idd.open .iar{transform:rotate(180deg)}.mh .ifr{width:100%;height:640px;border:0;border-top:1px solid var(--line);display:block;background:#0d1117}
 .mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
@@ -65,14 +65,28 @@ const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt=
 function ImvgElec({ onFolder }) {
   const [dd, setDd] = useState(false);
   const [it, setIt] = useState('');
+  const mf = useRef(null);
+  const df = useRef(null);
+  // the model and the drawing talk to each other: a tap on one lights up the same device / wire number on the other
+  useEffect(() => {
+    const h = (e) => {
+      const m = e.data; if (!m || !m.sw) return;
+      const mw = mf.current && mf.current.contentWindow; const dw = df.current && df.current.contentWindow;
+      if (e.source === mw && dw) dw.postMessage(m, '*'); else if (e.source === dw && mw) mw.postMessage(m, '*');
+    };
+    window.addEventListener('message', h);
+    return () => window.removeEventListener('message', h);
+  }, []);
   return (
     <div className="fwrap">
       <div className="gh">Model</div>
-      <div className="imodel"><b>IMVG · Electrical model</b><span>The 3D model is not linked yet. Publish it from Revit as Library-IMVG-1 and it opens here.</span></div>
+      <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />
       <div className="gh">Drawing</div>
       <div className={'list idd' + (dd ? ' open' : '')}>
         <button type="button" className="row" onClick={() => setDd(!dd)}><div style={{ flex: 1 }}>Drawing<small>SPSO-4571.8 · 38 sheets</small></div><span className="iar">▾</span></button>
         {dd && (<>
+          <button type="button" className="row" onClick={() => setIt(it === 'p3' ? '' : 'p3')}><div style={{ flex: 1 }}>Section 1 Main three-line (sheet 3)<small>Tap a device or wire number: it lights up in the model above</small></div></button>
+          {it === 'p3' && <iframe ref={df} className="ifr" style={{ height: '70vh' }} title="Sheet 3" src="/maint/panel-drawing.html" />}
           <button type="button" className="row" onClick={() => setIt(it === 'pdf' ? '' : 'pdf')}><div style={{ flex: 1 }}>Electrical drawings (PDF)<small>All 38 sheets</small></div></button>
           {it === 'pdf' && <div className="row"><div style={{ flex: 1 }}>Nothing added yet<small>The PDF is added here next</small></div></div>}
           <button type="button" className="row" onClick={() => setIt(it === 'lib' ? '' : 'lib')}><div style={{ flex: 1 }}>Equipment library<small>Tap a symbol for its parameters and tag numbers</small></div></button>
