@@ -99,7 +99,7 @@ function ImvgElec({ onFolder }) {
         </div>
       )}
       {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <div className="gh">Model</div>}
-      {SHOW_PANEL_V4 && (!SHOW_PANEL_CARD || po) && <iframe className="imf" style={{ height: '88vh', width: '100%', border: 0, borderRadius: 16 }} title="Main Panel 3D + drawing" src="/maint/panel-v4.html" />}
+      {SHOW_PANEL_V4 && (!SHOW_PANEL_CARD || po) && <iframe allowTransparency="true" style={{ height: '88vh', width: '100%', border: 0, background: 'transparent', display: 'block' }} title="Main Panel 3D + drawing" src="/maint/panel-v4.html" />}
       {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
       {SHOW_DRAWING_DD && (!SHOW_PANEL_CARD || po) && (<>
       <div className="gh">Drawing</div>
