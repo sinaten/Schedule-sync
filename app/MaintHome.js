@@ -63,11 +63,11 @@ const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img classNa
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 // IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
 // set to true to bring the 3D panel model back on IMVG > Electrical
-const SHOW_PANEL_MODEL = false;
+const SHOW_PANEL_MODEL = true; // shown only inside Main Panel
 // glass card with the Main Panel picture on IMVG > Electrical (set false to hide)
 const SHOW_PANEL_CARD = true;
 // set to true to bring the Drawing dropdown back on IMVG > Electrical
-const SHOW_DRAWING_DD = false;
+const SHOW_DRAWING_DD = true; // shown only inside Main Panel
 function ImvgElec({ onFolder }) {
   const [dd, setDd] = useState(false);
   const [po, setPo] = useState(false);
@@ -97,9 +97,9 @@ function ImvgElec({ onFolder }) {
           </button>
         </div>
       )}
-      {SHOW_PANEL_MODEL && <div className="gh">Model</div>}
-      {SHOW_PANEL_MODEL && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
-      {SHOW_DRAWING_DD && (<>
+      {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <div className="gh">Model</div>}
+      {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
+      {SHOW_DRAWING_DD && (!SHOW_PANEL_CARD || po) && (<>
       <div className="gh">Drawing</div>
       <div className={'list idd' + (dd ? ' open' : '')}>
         <button type="button" className="row" onClick={() => setDd(!dd)}><div style={{ flex: 1 }}>Drawing<small>SPSO-4571.8 · 38 sheets</small></div><span className="iar">▾</span></button>
