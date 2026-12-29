@@ -63,7 +63,7 @@ const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img classNa
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 // IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
 // set to true to bring the 3D panel model back on IMVG > Electrical
-const SHOW_PANEL_MODEL = true; // shown only inside Main Panel
+const SHOW_PANEL_MODEL = false; // 3D model hidden inside Main Panel (waiting for the new model folder)
 // glass card with the Main Panel picture on IMVG > Electrical (set false to hide)
 const SHOW_PANEL_CARD = true;
 // set to true to bring the Drawing dropdown back on IMVG > Electrical
