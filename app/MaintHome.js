@@ -56,7 +56,7 @@ body.app-dark .mh .jobc{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgb
 .mh .afm{padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.2)}.mh .afm select,.mh .afm input{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413}.mh .afb{display:flex;gap:8px;flex-wrap:wrap}.mh .afb button{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.5);color:#141413;cursor:pointer}
 .mh .msr{display:flex;align-items:center;gap:8px;padding:0 14px;margin-bottom:12px;border-radius:14px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);color:var(--mut)}.mh .msr input{flex:1;border:0;background:none;outline:0;color:var(--ink);font:inherit;font-size:15px;padding:11px 0}body.app-dark .mh .msr{background:rgba(255,255,255,.045)}.mh .g2 .t small{font-size:11.5px}
 .mh .imodel{height:200px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,#2b3138,#12151a);color:#cfd6dd;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;gap:6px}.mh .imodel b{font-size:15px}.mh .imodel span{font-size:12.5px;color:#8a95a1}
-.mh .mpc{cursor:default;padding:22px 14px 16px;margin:6px 0 14px}.mh .mpc img{width:min(100%,430px);height:auto;margin:0 auto 10px;display:block}.mh .mpc img.id{display:none}body.app-dark .mh .mpc img.il{display:none}body.app-dark .mh .mpc img.id{display:block}.mh .mpc b{font-size:20px}.mh .imf{width:100%;height:56vh;min-height:340px;border:1px solid var(--line);border-radius:18px;background:#151a21;display:block}.mh .idd button.row{cursor:pointer}.mh .iar{color:var(--mut);transition:.2s}.mh .idd.open .iar{transform:rotate(180deg)}.mh .ifr{width:100%;height:640px;border:0;border-top:1px solid var(--line);display:block;background:#0d1117}
+.mh .mpc{cursor:pointer}.mh .mpc img{width:100%;height:96px;object-fit:contain;margin:0 auto 10px;display:block}.mh .mpc img.id{display:none}body.app-dark .mh .mpc img.il{display:none}body.app-dark .mh .mpc img.id{display:block}.mh .imf{width:100%;height:56vh;min-height:340px;border:1px solid var(--line);border-radius:18px;background:#151a21;display:block}.mh .idd button.row{cursor:pointer}.mh .iar{color:var(--mut);transition:.2s}.mh .idd.open .iar{transform:rotate(180deg)}.mh .ifr{width:100%;height:640px;border:0;border-top:1px solid var(--line);display:block;background:#0d1117}
 .mh .old{display:block;margin-top:22px;text-align:center;color:var(--mut);font-size:14px}
 `;
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
@@ -70,6 +70,7 @@ const SHOW_PANEL_CARD = true;
 const SHOW_DRAWING_DD = false;
 function ImvgElec({ onFolder }) {
   const [dd, setDd] = useState(false);
+  const [po, setPo] = useState(false);
   const [it, setIt] = useState('');
   const mf = useRef(null);
   const df = useRef(null);
@@ -86,10 +87,13 @@ function ImvgElec({ onFolder }) {
   return (
     <div className="fwrap">
       {SHOW_PANEL_CARD && (
-        <div className="t mpc">
-          <img className="il" src="/maint/main-panel-light.png" alt="Main Panel" />
-          <img className="id" src="/maint/main-panel-dark.png" alt="Main Panel" />
-          <b>Main Panel</b>
+        <div className="g2">
+          <button type="button" className="t mpc" onClick={() => setPo(!po)}>
+            <img className="il" src="/maint/main-panel-light.png" alt="Main Panel" />
+            <img className="id" src="/maint/main-panel-dark.png" alt="Main Panel" />
+            <b>Main Panel</b>
+            <small>{po ? 'tap to close' : 'tap to open'}</small>
+          </button>
         </div>
       )}
       {SHOW_PANEL_MODEL && <div className="gh">Model</div>}
@@ -110,7 +114,7 @@ function ImvgElec({ onFolder }) {
         </>)}
       </div>
       </>)}
-      <div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => onFolder(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div>
+      {(!SHOW_PANEL_CARD || po) && <div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => onFolder(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div>}
     </div>
   );
 }
