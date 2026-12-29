@@ -62,6 +62,8 @@ body.app-dark .mh .jobc{background:rgba(255,255,255,.045);box-shadow:0 1px 0 rgb
 const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img className="il" src={`/maint/c-${k}-light.png`} alt="" /><img className="id" src={`/maint/c-${k}-dark.png`} alt="" /></span>);
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 // IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
+// set to true to bring the 3D panel model back on IMVG > Electrical
+const SHOW_PANEL_MODEL = false;
 function ImvgElec({ onFolder }) {
   const [dd, setDd] = useState(false);
   const [it, setIt] = useState('');
@@ -79,8 +81,8 @@ function ImvgElec({ onFolder }) {
   }, []);
   return (
     <div className="fwrap">
-      <div className="gh">Model</div>
-      <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />
+      {SHOW_PANEL_MODEL && <div className="gh">Model</div>}
+      {SHOW_PANEL_MODEL && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
       <div className="gh">Drawing</div>
       <div className={'list idd' + (dd ? ' open' : '')}>
         <button type="button" className="row" onClick={() => setDd(!dd)}><div style={{ flex: 1 }}>Drawing<small>SPSO-4571.8 · 38 sheets</small></div><span className="iar">▾</span></button>
