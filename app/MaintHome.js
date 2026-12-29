@@ -86,13 +86,14 @@ function ImvgElec({ onFolder }) {
   }, []);
   return (
     <div className="fwrap">
-      {SHOW_PANEL_CARD && (
+      {SHOW_PANEL_CARD && po && <button type="button" className="bk" onClick={() => setPo(false)}>‹ Main Panel</button>}
+      {SHOW_PANEL_CARD && !po && (
         <div className="g2">
           <button type="button" className="t mpc" onClick={() => setPo(!po)}>
             <img className="il" src="/maint/main-panel-light.png" alt="Main Panel" />
             <img className="id" src="/maint/main-panel-dark.png" alt="Main Panel" />
             <b>Main Panel</b>
-            <small>{po ? 'tap to close' : 'tap to open'}</small>
+            <small>tap to open</small>
           </button>
         </div>
       )}
