@@ -64,6 +64,8 @@ const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt=
 // IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
 // set to true to bring the 3D panel model back on IMVG > Electrical
 const SHOW_PANEL_MODEL = false;
+// set to true to bring the Drawing dropdown back on IMVG > Electrical
+const SHOW_DRAWING_DD = false;
 function ImvgElec({ onFolder }) {
   const [dd, setDd] = useState(false);
   const [it, setIt] = useState('');
@@ -83,6 +85,7 @@ function ImvgElec({ onFolder }) {
     <div className="fwrap">
       {SHOW_PANEL_MODEL && <div className="gh">Model</div>}
       {SHOW_PANEL_MODEL && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
+      {SHOW_DRAWING_DD && (<>
       <div className="gh">Drawing</div>
       <div className={'list idd' + (dd ? ' open' : '')}>
         <button type="button" className="row" onClick={() => setDd(!dd)}><div style={{ flex: 1 }}>Drawing<small>SPSO-4571.8 · 38 sheets</small></div><span className="iar">▾</span></button>
@@ -97,6 +100,7 @@ function ImvgElec({ onFolder }) {
           {it === 'f1' && <iframe className="ifr" title="Feeder 1" src="/maint/feeder1-diagram.html" />}
         </>)}
       </div>
+      </>)}
       <div className="f4">{FN.map((n, i) => (<button key={n} type="button" className="fb" onClick={() => onFolder(i)}><img className="il" src={'/maint/fol/f' + i + '-l.png'} alt="" /><img className="id" src={'/maint/fol/f' + i + '-d.png'} alt="" /><span>{n}</span></button>))}</div>
     </div>
   );
