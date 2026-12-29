@@ -63,6 +63,7 @@ const CI = ({ k, big }) => (<span className={big ? 'ci big' : 'ci'}><img classNa
 const Img = ({ k }) => (<><img className="il" src={`/maint/${k}-light.png`} alt="" /><img className="id" src={`/maint/${k}-dark.png`} alt="" /></>);
 // IMVG > Electrical page: model first, then a Drawing dropdown (PDF, Equipment library, Feeder 1), then the 4 folders
 // set to true to bring the 3D panel model back on IMVG > Electrical
+const SHOW_PANEL_V4 = true; // Version-4 3D panel + wiring drawing inside Main Panel (set false to hide)
 const SHOW_PANEL_MODEL = false; // 3D model hidden inside Main Panel (waiting for the new model folder)
 // glass card with the Main Panel picture on IMVG > Electrical (set false to hide)
 const SHOW_PANEL_CARD = true;
@@ -98,6 +99,7 @@ function ImvgElec({ onFolder }) {
         </div>
       )}
       {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <div className="gh">Model</div>}
+      {SHOW_PANEL_V4 && (!SHOW_PANEL_CARD || po) && <iframe className="imf" style={{ height: '88vh', width: '100%', border: 0, borderRadius: 16 }} title="Main Panel 3D + drawing" src="/maint/panel-v4.html" />}
       {SHOW_PANEL_MODEL && (!SHOW_PANEL_CARD || po) && <iframe ref={mf} className="imf" title="IMVG electrical model" src="/maint/panel-model.html" />}
       {SHOW_DRAWING_DD && (!SHOW_PANEL_CARD || po) && (<>
       <div className="gh">Drawing</div>
