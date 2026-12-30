@@ -1,0 +1,25 @@
+/* Only the Electrical view opts in. The existing wallpaper and header stay in the host. */
+[data-panel2-page] { position:relative; }
+[data-panel2-page] [data-panel2-title] {
+  position:absolute; inset:0 auto auto 0; width:max-content; max-width:100%;
+  background:transparent; z-index:4; margin:0; pointer-events:none; user-select:none;
+  text-shadow:0 1px 4px var(--bgc,#f8fbff),0 0 9px var(--bgc,#f8fbff);
+}
+[data-panel2-page] [data-panel2-title] :is(button,a,input,select,[role=button]) { pointer-events:auto; }
+[data-panel2-page][data-panel2-overlay] [data-panel2-title] { visibility:hidden; }
+imvg-panel2 {
+  display:block; position:relative; box-sizing:border-box; width:100%; min-width:0;
+  height:var(--panel2-height,clamp(485px,73dvh,1120px));
+  flex:none; background:transparent; margin:0; border:0; padding:0;
+}
+imvg-panel2[data-expanded] { position:fixed;inset:0;z-index:1000;width:100%;height:100dvh; }
+[data-panel2-page][data-panel2-expanded] [data-panel2-title] {position:fixed;z-index:1001;}
+:is(body.app-dark,[data-theme="dark"],html.dark) [data-panel2-page] [data-panel2-title] {
+  text-shadow:0 1px 4px #0e1728,0 0 8px #0e1728;
+}
+
+/* Temporarily clear only opted-in host tools while a view uses the full screen. */
+body:has([data-panel2-page][data-panel2-expanded]) [data-panel2-shelf] {
+  visibility:hidden;
+  pointer-events:none;
+}
