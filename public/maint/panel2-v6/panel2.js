@@ -1425,6 +1425,7 @@ function syncSheetPicker(trace){
  }
 }
 function sheetStep(delta){
+ if(activeScenario&&!scBusy){const gids=scGroupSheets(activeScenario);if(gids.length>1)return scGroupStep(gids,delta)}
  const ids=hasTrace()?currentTrace.track.choices.map(v=>v.j):visiblePages()
  if(ids.length<2)return
  const idx=ids.indexOf(activePage)
@@ -2115,6 +2116,31 @@ function scBeforeSheet(j){
  }
  editingScenario=false;activateScenario(null);return true
 }
+const scGroupKey='Panel2:scgroup:v1'
+function scGroupRead(){try{return JSON.parse(localStorage.getItem(scGroupKey)||'{}')||{}}catch{return {}}}
+function scGroupSet(name,list){try{const g=scGroupRead();g[name.toLowerCase()]=list;localStorage.setItem(scGroupKey,JSON.stringify(g))}catch{}}
+function scGroupSheets(sc){
+ if(!sc||sc.id===scDemo.id)return sc?[sc.sheet]:[]
+ const n=sc.name.toLowerCase(),set=new Set([sc.sheet])
+ for(const o of scenarioList)if(o.id!==scDemo.id&&o.name.toLowerCase()===n)set.add(o.sheet)
+ if(scAdmin)for(const j of scGroupRead()[n]||[])set.add(j)
+ return prefs.order.filter(j=>set.has(j)&&!prefs.hidden.has(j))
+}
+function scGroupStep(ids,delta){
+ const sc=activeScenario,idx=ids.indexOf(sc.sheet),n=sc.name.toLowerCase()
+ if(scBusy||editingScenario&&scDirty){$('scMessage').textContent='Save or cancel first';return}
+ for(let k=1;k<ids.length;k++){
+  const j=ids[((idx+delta*k)%ids.length+ids.length)%ids.length]
+  const next=scenarioList.find(o=>o.id!==scDemo.id&&o.sheet===j&&o.name.toLowerCase()===n)
+  const pending=scAdmin&&(scGroupRead()[n]||[]).includes(j)
+  if(editingScenario||pending&&!next){
+   editingScenario=false;activateScenario(null)
+   if(next)scEditStart(next);else scEditStart(null,j,sc.name)
+   return
+  }
+  if(next){scVersion(j,next);return}
+ }
+}
 function scSuggested(j){
  let n=1
  while(scenarioList.some(x=>x.sheet===j&&x.name.toLowerCase()==='scenario '+n))n++
@@ -2169,15 +2195,34 @@ function scNew(){
  for(const j of prefs.order)sel.add(new Option(S[j-1].name+' · '+info[j-1][0]+(prefs.hidden.has(j)?' (hidden)':''),String(j)))
  sel.value=String(activePage)
  $('scNewName').value=scSuggested(activePage)
+ let gbox=$('scSheetsBox');if(!gbox){gbox=dom.createElement('div');gbox.id='scSheetsBox';sel.closest('label').after(gbox)}
+ gbox.style.cssText='margin:10px 0 0;font-size:13px;color:#384f6a'
+ gbox.replaceChildren()
+ const gh=dom.createElement('div');gh.textContent='Sheets in this scenario (arrows step through the checked ones):';gh.style.fontWeight='600';gbox.append(gh)
+ const gl=dom.createElement('div');gl.style.cssText='max-height:150px;overflow:auto;margin-top:4px;border:1px solid #dbe3ec;border-radius:10px;background:#fff;padding:2px 8px'
+ for(const j of prefs.order){
+  if(prefs.hidden.has(j))continue
+  const r=dom.createElement('label'),c=dom.createElement('input'),t=dom.createElement('span')
+  r.style.cssText='display:flex;align-items:center;gap:8px;margin:0;padding:5px 0;font-weight:500'
+  c.type='checkbox';c.value=String(j);c.style.cssText='width:16px;height:16px;margin:0;flex:none'
+  t.textContent=S[j-1].name+' · '+info[j-1][0]
+  r.append(c,t);gl.append(r)
+ }
+ gbox.append(gl)
+ const syncG=()=>{for(const c of gl.querySelectorAll('input')){if(c.value===sel.value){c.checked=true;c.disabled=true}else c.disabled=false}}
+ syncG()
  let typed=false
- sel.onchange=()=>{if(!typed)$('scNewName').value=scSuggested(+sel.value);scNewPreview()}
+ sel.onchange=()=>{if(!typed)$('scNewName').value=scSuggested(+sel.value);syncG();scNewPreview()}
  $('scNewName').oninput=()=>{typed=true;scNewPreview()}
  $('scNewCancel').onclick=$('scDismiss').onclick=()=>$('scNewDialog').close()
  $('scNewOpen').onclick=()=>{
   scNewPreview()
   if($('scNewOpen').disabled)return
   $('scNewDialog').close()
-  scEditStart(null,+sel.value,$('scNewName').value.trim())
+  const gset=new Set([+sel.value]);for(const c of gl.querySelectorAll('input'))if(c.checked)gset.add(+c.value)
+  const gname=$('scNewName').value.trim()
+  if(gset.size>1)scGroupSet(gname,prefs.order.filter(j=>gset.has(j)))
+  scEditStart(null,+sel.value,gname)
  }
  $('scNewDialog').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===$('scNewName'))$('scNewOpen').click()}
  $('newTab').onclick=()=>scPageTab(false);$('savedTab').onclick=()=>scPageTab(true)
